@@ -37,7 +37,7 @@ async function openOfflineHomepage(page) {
 }
 
 async function expectSafeLoginScreen(page, consoleErrors, supabaseRequests) {
-  await expect(page).toHaveTitle('Hành Trình Tri Thức Lớp 5');
+  await expect(page).toHaveTitle('Hành Trình Tri Thức · Toán Lớp 4');
   await expect(page.locator('#login-screen')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: /Đăng nhập để bắt đầu/ })).toBeVisible();
   await expect(page.locator('#login-btn')).toBeVisible();

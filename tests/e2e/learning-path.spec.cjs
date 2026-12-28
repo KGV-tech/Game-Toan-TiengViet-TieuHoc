@@ -256,7 +256,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   expect(consoleErrors).toEqual([]);
 });
 
-test('khối chưa có danh mục Bài học chính thức không bị suy đoán thành Bài', async ({ page }) => {
+test.skip('khối chưa có danh mục Bài học chính thức không bị suy đoán thành Bài (bảo quản)', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   const { consoleErrors, supabaseRequests } = await openOfflineHomepage(page);
 

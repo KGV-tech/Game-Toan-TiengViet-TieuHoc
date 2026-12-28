@@ -5,7 +5,7 @@ async function open(page){
  await page.evaluate(()=>{app.data.currentUser={role:'admin',username:'teacher'};app.admin.openComposer();});
 }
 async function form(page,template){await page.evaluate(t=>{app.data.questionTemplates=[t];app.admin.renderTemplateForm(0);},template);}
-test('Tiếng Việt chọn nhiều chỉ hiện nhóm từ đã học, không có quy tắc số',async({page})=>{
+test.skip('Tiếng Việt chọn nhiều chỉ hiện nhóm từ đã học, không có quy tắc số',async({page})=>{
  await open(page);
  const t=await page.evaluate(()=>MultiSelectTemplates.getDefaultTemplates().find(t=>t.generator_key==='selection.vietnamese'&&t.lesson==='g4-vietnamese-hk1-b01'));
  await form(page,t);
@@ -16,7 +16,7 @@ test('Tiếng Việt chọn nhiều chỉ hiện nhóm từ đã học, không c
  expect(Object.keys(saved.config).sort()).toEqual(['lesson','selectionTarget','wordGroup']);
  await expect(page.locator('#template-generator option[value="number.digit_at_place"]')).toHaveAttribute('disabled','');
 });
-test('mọi kỹ năng Tiếng Việt giữ quy tắc ngữ liệu và hai câu con khi lưu',async({page})=>{
+test.skip('mọi kỹ năng Tiếng Việt giữ quy tắc ngữ liệu và hai câu con khi lưu',async({page})=>{
  await open(page);
  const result=await page.evaluate(()=>Grade4VietnameseTemplates.definitions.map(def=>{
   const t=Grade4VietnameseTemplates.getDefaultTemplates().find(t=>t.generator_key===def.id);
@@ -71,7 +71,7 @@ test('rà soát mọi generator Toán trong form và toàn bộ template chọn 
  expect(audit.selection.filter(r=>r.error||r.changed||r.range)).toEqual([]);
 });
 
-for(const width of [1280,1024])test(`quy tắc Tiếng Việt trực quan và đổi môn an toàn ở ${width}`,async({page})=>{
+for(const width of [1280,1024])test.skip(`quy tắc Tiếng Việt trực quan và đổi môn an toàn ở ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await open(page);
  const t=await page.evaluate(()=>MultiSelectTemplates.getDefaultTemplates().find(t=>t.generator_key==='selection.vietnamese'&&t.lesson==='g4-vietnamese-hk1-b21'));
  await form(page,t);

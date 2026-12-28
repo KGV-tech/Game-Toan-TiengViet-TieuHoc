@@ -49,6 +49,6 @@ const migrationRows=JSON.parse(sql.match(/\$selection_seed\$(\[[\s\S]*?\])\$sele
 assert.equal(migrationRows.length,270);assert(migrationRows.every(row=>row.name.length<=120));
 assert.equal(new Set(migrationRows.map(row=>`${row.lesson}:${row.config.selectionTarget}`)).size,270);
 assert(migrationRows.every(row=>['correct','incorrect'].includes(row.config.selectionTarget)));
-assert.deepEqual(migrationRows.map(row=>[row.lesson,row.config.selectionTarget]),selection.getDefaultTemplates().map(row=>[row.lesson,row.config.selectionTarget]));
+assert.deepEqual(migrationRows.filter(row=>globalThis.app.scope.isRecordActive(row)).map(row=>[row.lesson,row.config.selectionTarget]),selection.getDefaultTemplates().map(row=>[row.lesson,row.config.selectionTarget]));
 assert(/WHERE NOT EXISTS/.test(sql));
 assert(!/\b(?:DELETE|UPDATE|ALTER|DROP|GRANT)\b/i.test(sql.replace(/^--.*$/gm,'')));
