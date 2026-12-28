@@ -196,6 +196,18 @@ test('tạo Phiếu từ form không sửa Kho Đề hoặc bổ sung vào Kho C
   expect(result.pending).toBe(false);
 });
 
+test('xuất Excel không tự đóng trình soạn phiếu mới', async ({ page }) => {
+  await openWorksheetLibrary(page);
+  await page.clock.install();
+  await page.evaluate(() => {
+    app.ui.exportToExcel = () => {};
+    app.admin.renderWSubTab('exp');
+    app.admin.renderWSubTab('add');
+  });
+  await page.clock.fastForward(1500);
+  expect(await page.locator('.ws-studio, #add-w-name').count()).toBeGreaterThan(0);
+});
+
 test('nhập Phiếu bỏ dòng hướng dẫn và không xóa kho khi file ghi đè không hợp lệ', async ({ page }) => {
   await openWorksheetLibrary(page);
   const result = await page.evaluate(async () => {
@@ -211,6 +223,7 @@ test('nhập Phiếu bỏ dòng hướng dẫn và không xóa kho khi file ghi 
     input.files = files.files;
     document.querySelector('input[name="w-import-mode"][value="overwrite"]').checked = true;
     let rows = [{ 'Tên phiếu': 'Tên phiếu hướng dẫn', 'Môn': 'Nhập: Toán hoặc Tiếng Việt', 'Cấp lớp': 'Nhập: Lớp 1–5' }];
+    rows.push({ 'Tên đề': 'Đề khác', 'Môn': 'Toán', 'Cấp lớp': 'Lớp 4' });
     app.ui.importFromExcel = (file, callback) => { window.importDone = callback(rows); };
     app.admin.submitImportWorksheets();
     await window.importDone;

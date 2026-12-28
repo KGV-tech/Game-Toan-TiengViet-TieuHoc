@@ -123,7 +123,7 @@
     const pool=[],seen=new Set(),required=plan.rows.reduce((s,r)=>s+r.parts,0);
     const add=q=>flatten(q).forEach(p=>{const key=app.data.getQuestionContentKey(p);if(!seen.has(key)){seen.add(key);pool.push(p);}});
     (app.data.libraryQuestions||[]).filter(eligible).forEach(add);
-    const templates=(app.data.questionTemplates||[]).filter(t=>eligible(t)&&t.is_active!==false);
+    const templates=app.data.practiceTemplates().filter(t=>eligible(t)&&t.is_active!==false);
     for(let n=0;pool.length<required&&templates.length&&n<Math.max(200,required*30);n++)add(app.data.generateTemplateQuestion(templates[n%templates.length]));
     try{
       const queues=topics.map(topic=>pool.filter(q=>q.topic===topic));
