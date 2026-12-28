@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
 globalThis.app = {};
-require('./src/modules/constants.js');
-require('./src/question-templates/grade-4/vietnamese/content.js');
-require('./src/question-templates/grade-4/vietnamese/verification.js');
-require('./src/question-templates/grade-4/vietnamese/reviewed-content.js');
-require('./src/question-templates/grade-4/vietnamese/index.js');
+require('../../../../src/modules/constants.js');
+require('../curriculum-data.js');
+require('../question-templates/content.js');
+require('../question-templates/verification.js');
+require('../question-templates/reviewed-content.js');
+require('../question-templates/index.js');
 const bank = globalThis.VietnamesePracticeContent;
 const registry = globalThis.Grade4VietnameseTemplates;
 

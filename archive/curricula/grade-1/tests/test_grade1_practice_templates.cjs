@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
-require('./src/question-templates/grade-1/catalog');
-require('./src/question-templates/grade-1/math');
-require('./src/question-templates/grade-1/vietnamese');
-require('./src/question-templates/grade-1/index');
-require('./src/modules/constants');
-require('./src/modules/curriculum');
+require('../question-templates/catalog');
+require('../question-templates/math');
+require('../question-templates/vietnamese');
+require('../question-templates/index');
+require('../../../../src/modules/constants');
+require('../curriculum-data');
+require('../../../../src/modules/curriculum');
 
 const { curriculum } = globalThis.app;
 const templates = globalThis.Grade1PracticeTemplates;
@@ -73,7 +74,7 @@ const defaults = templates.getDefaultTemplates();
 assert.equal(defaults.length, 337);
 assert.equal(new Set(defaults.map(item => item.lesson)).size, 97);
 assert.equal(new Set(defaults.map(item => item.lesson + ':' + item.generator_key)).size, defaults.length);
-const sql = readFileSync(require('node:path').join(__dirname, 'supabase/migrations/20261109130956_grade1_practice_templates.sql'), 'utf8');
+const sql = readFileSync(require('node:path').join(__dirname, '../../../../supabase/migrations/20261109130956_grade1_practice_templates.sql'), 'utf8');
 const quoted = value => "'" + value.replaceAll("'", "''") + "'";
 const seedRows = sql.split('\n').filter(line => /^        \('g1-/.test(line)).map(line => line.trim().replace(/,$/, ''));
 assert.deepEqual(seedRows, defaults.map(row => '(' + [

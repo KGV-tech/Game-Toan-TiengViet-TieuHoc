@@ -4,7 +4,8 @@
     root.MultiSelectTemplates = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
     const TYPE = 'Chọn nhiều Đúng/Sai';
-    const templateIds = ['selection.math', 'selection.vietnamese'];
+    const templateIds = ['selection.math'];
+    const subjectAdapters = new Map();
     const weights = [1, 2, 3, 16, 20, 16, 3, 2, 1];
     const integer = (min, max, random) => min + Math.floor(random() * (max - min + 1));
     const shuffle = (values, random) => {
@@ -17,6 +18,15 @@
     const number = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     const normalized = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().normalize('NFC').toLocaleLowerCase('vi-VN');
     const previousPromptIsCommon = (prompt, common) => normalized(String(prompt || '').split(/<br\s*\/?\s*>/i)[0]) === normalized(common);
+
+    function registerSubjectAdapter(subjectKey, adapter) {
+        const key = String(subjectKey || '').trim().toLowerCase();
+        if (!key || !adapter || typeof adapter.buildPool !== 'function') return;
+        subjectAdapters.set(key, adapter);
+        const id = `selection.${key}`;
+        if (!templateIds.includes(id)) templateIds.push(id);
+    }
+
     function normalizePrompts(question) {
         const parts = question?.subquestions;
         if (!Array.isArray(parts) || parts.length < 2 || question.sharedPrompt === true) return question;
@@ -24,7 +34,6 @@
         const common = firstLines[0][0].trim();
         if (typeof question.sharedPrompt === 'string' && previousPromptIsCommon(question.q, common)) return question;
         if (!common || !firstLines.every(lines => normalized(lines[0]) === normalized(common))) return question;
-        // Remaining lines may contain distinct data or a diagram and must survive.
         const previous = String(question.q || '');
         const hasContext = !question.quickPractice && /<svg\b|<img\b|\d+|Dãy số:/i.test(previous) && normalized(previous) !== normalized(common);
         question.q = hasContext ? `${common}<br>${previous}` : common;
@@ -32,12 +41,14 @@
         if (question.templateVariables) question.templateVariables.question = question.q;
         return question;
     }
+
     function correctCount(maximum, minimum, random) {
         const available = weights.map((weight, i) => ({count: i + 1, weight})).filter(item => item.count >= minimum && item.count <= maximum);
         let value = random() * available.reduce((sum, item) => sum + item.weight, 0);
         for (const item of available) { value -= item.weight; if (value < 0) return item.count; }
         return available[available.length - 1].count;
     }
+
     function mathPool(lesson, random) {
         const n = Number(lesson.match(/b(\d+)$/)?.[1]);
         const choices = [], add = (text, correct, visual = '') => choices.push({text, correct, visual});
@@ -137,124 +148,148 @@
         }
         return {prompt, choices};
     }
-    function vietnamesePrompt(target, incorrect = false) {
-        const group = target === 'person' || target === 'object';
-        const label = group ? `danh từ ${target === 'person' ? 'chỉ người' : 'chỉ vật'}` : target.toLocaleLowerCase('vi-VN');
-        return `Trong các từ dưới đây, hãy chọn tất cả ${incorrect ? `từ KHÔNG phải là ${label}` : label}.`;
-    }
-    function vietnamesePool(lesson, random, config) {
-        const corpus = root.VietnameseParameterCorpus;
-        if (corpus?.reviewStatus !== 'reviewed') throw new Error('Thiếu nguồn từ đã kiểm chứng.');
-        const maximumLesson = lesson.includes('-hk2-') ? 32 : Number(lesson.match(/b(\d+)$/)?.[1]);
-        const atoms = corpus.atoms.filter(atom => atom.kind === 'lexeme').map(atom => corpus.resolve(atom.id)).filter(atom => atom.lesson <= maximumLesson);
-        const categories = maximumLesson < 9 ? ['person','object'] : ['Danh từ','Động từ', ...(maximumLesson >= 21 ? ['Tính từ'] : [])];
-        const requested = {noun:'Danh từ',verb:'Động từ',adjective:'Tính từ',person:'person',object:'object'}[config.wordGroup];
-        if (config.wordGroup && config.wordGroup !== 'mixed' && !requested) throw new Error('Nhóm từ không hợp lệ.');
-        if (requested && ![...categories,'person','object'].includes(requested)) throw new Error('Nhóm từ này chưa thuộc kiến thức đã học của bài đã chọn.');
-        const frequentGroups = categories.filter(category => atoms.filter(atom => ['person','object'].includes(category) ? atom.category === category : atom.pos === category).length >= 6);
-        const target = requested || frequentGroups[integer(0, frequentGroups.length - 1, random)];
-        const group = target === 'person' || target === 'object';
-        return {
-            criterion: {kind:'word-group',target},
-            prompt: vietnamesePrompt(target),
-            choices: atoms.map(atom => ({text: atom.word, correct: group ? atom.category === target : atom.pos === target, sourceId: atom.id, evidence: {recordId: atom.sourceRecord, excerpt: atom.context, pages: atom.pages}}))
-        };
-    }
+
+    registerSubjectAdapter('math', {
+        defaultLesson: 'g4-math-hk1-b03',
+        maxLesson: 73,
+        subjectLabel: 'Toán',
+        buildPool: (lesson, random) => mathPool(lesson, random),
+        formatIncorrectPrompt: pool => /đúng/.test(pool.prompt)
+            ? pool.prompt.replace(/đúng/g, 'sai')
+            : `${pool.prompt.replace(/hãy chọn tất cả/i, 'xét nhóm').replace(/[.]$/, '')}. Hãy chọn các ô KHÔNG thuộc nhóm này.`,
+        validateSubject: () => ''
+    });
+
     function generateQuestion(templateId, config = {}, random = Math.random) {
         if (!templateIds.includes(templateId)) throw new Error('Template chọn nhiều không hợp lệ.');
-        const subject = templateId.endsWith('math') ? 'math' : 'vietnamese';
-        const lesson = config.lesson || (subject === 'math' ? 'g4-math-hk1-b03' : 'g4-vietnamese-hk1-b21');
+        const subject = templateId.slice('selection.'.length);
+        const adapter = subjectAdapters.get(subject);
+        if (!adapter) throw new Error('Môn học của template chọn nhiều đang ở chế độ bảo quản.');
+        const lesson = config.lesson || adapter.defaultLesson;
         if (!new RegExp(`^g4-${subject}-hk[12]-b\\d{2}$`).test(lesson)) throw new Error('Hãy chọn bài học phù hợp.');
         const lessonNumber = Number(lesson.match(/b(\d+)$/)[1]);
-        if (lessonNumber < 1 || lessonNumber > (subject === 'math' ? 73 : 32) || subject === 'math' && lesson.includes('-hk1-') !== (lessonNumber <= 37)) throw new Error('Bài học không thuộc chương trình hỗ trợ.');
-        const pool = subject === 'math' ? mathPool(lesson, random) : vietnamesePool(lesson, random, config);
+        if (lessonNumber < 1 || lessonNumber > adapter.maxLesson || (subject === 'math' && lesson.includes('-hk1-') !== (lessonNumber <= 37))) {
+            throw new Error('Bài học không thuộc chương trình hỗ trợ.');
+        }
+        const pool = adapter.buildPool(lesson, random, config);
         const mode = config.selectionTarget || 'correct';
-        if (!['correct','incorrect'].includes(mode)) throw new Error('Mỗi template chỉ chọn một chế độ: Đúng hoặc Sai.');
+        if (!['correct', 'incorrect'].includes(mode)) throw new Error('Mỗi template chỉ chọn một chế độ: Đúng hoặc Sai.');
         const selectIncorrect = mode === 'incorrect';
         if (selectIncorrect) {
             pool.choices = pool.choices.map(item => ({...item, correct: !item.correct}));
-            pool.prompt = subject === 'vietnamese' ? vietnamesePrompt(pool.criterion.target, true) : /đúng/.test(pool.prompt) ? pool.prompt.replace(/đúng/g, 'sai') : `${pool.prompt.replace(/hãy chọn tất cả/i, 'xét nhóm').replace(/[.]$/, '')}. Hãy chọn các ô KHÔNG thuộc nhóm này.`;
+            pool.prompt = adapter.formatIncorrectPrompt(pool);
         }
         const unique = [...new Map(pool.choices.map(item => [item.text, item])).values()];
         const correct = unique.filter(item => item.correct), wrong = unique.filter(item => !item.correct);
         const minimum = Math.max(1, 10 - wrong.length), maximum = Math.min(9, correct.length);
         if (maximum < minimum) throw new Error('Nguồn chưa đủ 10 ô với cả đáp án đúng và sai.');
         const count = correctCount(maximum, minimum, random);
-        const selectionItems = shuffle([...shuffle(correct, random).slice(0, count), ...shuffle(wrong, random).slice(0, 10-count)], random).map((item, index) => ({...item, id: `s${index}`}));
+        const selectionItems = shuffle([...shuffle(correct, random).slice(0, count), ...shuffle(wrong, random).slice(0, 10 - count)], random).map((item, index) => ({...item, id: `s${index}`}));
         const correctIds = selectionItems.filter(item => item.correct).map(item => item.id).sort();
         const groups = root.app?.constants?.lessonCatalog?.['4']?.[subject]?.[lesson.includes('-hk2-') ? 'hk2' : 'hk1'] || [];
         const topic = groups.find(group => group.lessons.some(item => item.id === lesson))?.topic || '1. Ôn tập và bổ sung';
-        return {classlevel:'Lớp 4', subject:subject === 'math' ? 'Toán' : 'Tiếng Việt', semester: lesson.includes('-hk2-') ? 'Học kỳ 2' : 'Học kỳ 1', topic, lesson, templateId, type:TYPE, selectionCriterion:pool.criterion || null, selectionTarget:selectIncorrect ? 'incorrect' : 'correct', q:pool.prompt, selectionItems, correctIds, options: selectionItems.map(item => item.text), ans: correctIds.join(';'), partAnswerCounts:[1], explanation:`Các ô cần chọn: ${selectionItems.filter(item => item.correct).map(item => item.text).join(' · ')}.`, templateVariables:{question:pool.prompt}};
+        return {
+            classlevel: 'Lớp 4',
+            subject: adapter.subjectLabel,
+            semester: lesson.includes('-hk2-') ? 'Học kỳ 2' : 'Học kỳ 1',
+            topic,
+            lesson,
+            templateId,
+            type: TYPE,
+            selectionCriterion: pool.criterion || null,
+            selectionTarget: selectIncorrect ? 'incorrect' : 'correct',
+            q: pool.prompt,
+            selectionItems,
+            correctIds,
+            options: selectionItems.map(item => item.text),
+            ans: correctIds.join(';'),
+            partAnswerCounts: [1],
+            explanation: `Các ô cần chọn: ${selectionItems.filter(item => item.correct).map(item => item.text).join(' · ')}.`,
+            templateVariables: {question: pool.prompt}
+        };
     }
+
     const decode = value => Array.isArray(value) ? value : String(value || '').split(';').filter(Boolean);
     const serialize = values => [...values].sort().join(';');
+
     function validate(question) {
         const items = question?.selectionItems, ids = question?.correctIds;
-        if (question?.type !== TYPE || !Array.isArray(items) || items.length !== 10 || !Array.isArray(ids) || ids.length < 1 || ids.length > 9) return 'Chọn nhiều cần 10 ô và từ 1–9 đáp án đúng.';
-        if (new Set(items.map(item => item.id)).size !== 10 || new Set(items.map(item => normalized(item.text))).size !== 10 || items.some(item => !/^s\d$/.test(item.id) || !String(item.text || '').trim()) || new Set(ids).size !== ids.length || ids.some(id => !items.some(item => item.id === id)) || question.ans !== serialize(ids)) return 'Ô lựa chọn hoặc đáp án chọn nhiều không hợp lệ.';
-        if (question.subject === 'Tiếng Việt') {
-            try {
-                const criterion = question.selectionCriterion;
-                if (criterion?.kind !== 'word-group' || !['person','object','Danh từ','Động từ','Tính từ'].includes(criterion.target)) return 'Thiếu nhóm từ đã kiểm chứng.';
-                if (!['correct','incorrect'].includes(question.selectionTarget) || normalized(question.q) !== normalized(vietnamesePrompt(criterion.target, question.selectionTarget === 'incorrect'))) return 'Câu dẫn không khớp nhóm từ và chế độ chọn.';
-                const lesson = question.lesson?.includes('-hk2-') ? 32 : Number(question.lesson?.match(/b(\d+)$/)?.[1]);
-                for (const item of items) {
-                    const atom = root.VietnameseParameterCorpus.resolve(item.sourceId);
-                    const matches = ['person','object'].includes(criterion.target) ? atom.category === criterion.target : atom.pos === criterion.target;
-                    const expected = question.selectionTarget === 'incorrect' ? !matches : matches;
-                    if (atom.lesson > lesson || atom.word !== item.text || item.evidence?.recordId !== atom.sourceRecord || item.evidence?.excerpt !== atom.context || JSON.stringify(item.evidence?.pages) !== JSON.stringify(atom.pages) || ids.includes(item.id) !== expected) return 'Từ hoặc đáp án không khớp nguồn đã kiểm chứng.';
-                }
-            } catch { return 'Nguồn từ chưa được kiểm chứng.'; }
+        if (question?.type !== TYPE || !Array.isArray(items) || items.length !== 10 || !Array.isArray(ids) || ids.length < 1 || ids.length > 9) {
+            return 'Chọn nhiều cần 10 ô và từ 1–9 đáp án đúng.';
+        }
+        if (new Set(items.map(item => item.id)).size !== 10
+            || new Set(items.map(item => normalized(item.text))).size !== 10
+            || items.some(item => !/^s\d$/.test(item.id) || !String(item.text || '').trim())
+            || new Set(ids).size !== ids.length
+            || ids.some(id => !items.some(item => item.id === id))
+            || question.ans !== serialize(ids)) {
+            return 'Ô lựa chọn hoặc đáp án chọn nhiều không hợp lệ.';
+        }
+        for (const adapter of subjectAdapters.values()) {
+            if (question.subject === adapter.subjectLabel && typeof adapter.validateSubject === 'function') {
+                const err = adapter.validateSubject(question, items, ids);
+                if (err) return err;
+            }
+        }
+        if (question.subject === 'Tiếng Việt' && !subjectAdapters.has('vietnamese')) {
+            return 'Môn Tiếng Việt đang ở chế độ bảo quản.';
         }
         return '';
     }
+
     function score(question, selected) {
         const chosen = decode(selected);
         const isCorrect = !validate(question) && chosen.length === question.correctIds.length && new Set(chosen).size === chosen.length && chosen.every(id => question.correctIds.includes(id));
-        return {answerCount:1, correctCount:isCorrect ? 1 : 0, points:isCorrect ? 1 : 0, isCorrect};
+        return {answerCount: 1, correctCount: isCorrect ? 1 : 0, points: isCorrect ? 1 : 0, isCorrect};
     }
+
     const labelAnswers = (question, value) => decode(value).map(id => question.selectionItems.find(item => item.id === id)?.text || '').filter(Boolean).join(' · ');
+
     function render(question, container, state, checkButton) {
         container.className = 'selection-board';
         const selected = new Set(); state.selectedAns = '';
         const instruction = document.createElement('p'); instruction.className = 'selection-help'; instruction.textContent = 'Bấm chọn các ô theo yêu cầu của câu hỏi. Bấm lại để bỏ chọn.'; container.append(instruction);
         const grid = document.createElement('div'); grid.className = 'selection-grid'; container.append(grid);
         for (const item of question.selectionItems) {
-            const button = document.createElement('button'); button.type = 'button'; button.className = 'selection-tile'; button.dataset.selectionId = item.id; button.setAttribute('aria-pressed','false');
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'selection-tile'; button.dataset.selectionId = item.id; button.setAttribute('aria-pressed', 'false');
             if (item.visual) { const visual = document.createElement('span'); visual.innerHTML = root.app.data.formatMathHTML(item.visual); button.append(visual); }
             const label = document.createElement('span'); label.textContent = item.text; button.append(label);
             button.onclick = () => { if (state.answerSubmitted) return; if (selected.has(item.id)) selected.delete(item.id); else selected.add(item.id); button.setAttribute('aria-pressed', String(selected.has(item.id))); state.selectedAns = serialize(selected); checkButton.disabled = selected.size === 0; };
             grid.append(button);
         }
     }
+
     function reveal(question, container) {
         container.querySelectorAll('[data-selection-id]').forEach(button => { button.disabled = true; const correct = question.correctIds.includes(button.dataset.selectionId); button.classList.add(correct ? 'selection-tile--correct' : 'selection-tile--wrong'); const mark = document.createElement('small'); mark.textContent = correct ? '✓ Cần chọn' : 'Không chọn'; button.append(mark); });
     }
+
     function examMarkup(question, index) {
         const esc = value => root.app.data.sanitizeHTML(value);
         return `<div class="selection-grid">${question.selectionItems.map(item => `<label class="selection-tile selection-tile--exam"><input type="checkbox" name="exam_selection_${index}" value="${item.id}">${item.visual ? root.app.data.formatMathHTML(item.visual) : ''}<span>${esc(item.text)}</span></label>`).join('')}</div>`;
     }
+
     function generateRound(templates, count, random = Math.random) {
         if (!templates.length) return [];
         let seed = Math.floor(random() * 4294967296) >>> 0;
         const roundRandom = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const questions = [], seen = new Set(), orderedTemplates = shuffle(templates, roundRandom);
-        for (let attempt=0; questions.length<count && attempt<count*30; attempt++) {
-            const template=orderedTemplates[attempt % orderedTemplates.length];
-            const q=generateQuestion(template.generator_key,template.config,roundRandom);
-            const key=JSON.stringify([q.q,q.selectionItems.map(item=>item.text).sort()]);
-            if (!seen.has(key)) {seen.add(key); questions.push(q);}
+        for (let attempt = 0; questions.length < count && attempt < count * 30; attempt++) {
+            const template = orderedTemplates[attempt % orderedTemplates.length];
+            const q = generateQuestion(template.generator_key, template.config, roundRandom);
+            const key = JSON.stringify([q.q, q.selectionItems.map(item => item.text).sort()]);
+            if (!seen.has(key)) { seen.add(key); questions.push(q); }
         }
         return questions;
     }
+
     function getDefaultTemplates() {
-        return ['math','vietnamese'].flatMap(subject => {
+        return [...subjectAdapters.entries()].flatMap(([subject, adapter]) => {
             const semesters = root.app?.constants?.lessonCatalog?.['4']?.[subject] || {};
             return Object.entries(semesters).flatMap(([semester, groups]) => groups.flatMap(group =>
-                group.lessons.flatMap(lesson => ['correct','incorrect'].map(selectionTarget => ({
+                group.lessons.flatMap(lesson => ['correct', 'incorrect'].map(selectionTarget => ({
                     id: `built-in-selection-${lesson.id}${selectionTarget === 'incorrect' ? '-incorrect' : ''}`,
                     name: `${lesson.label} · ${TYPE} · Chọn ${selectionTarget === 'correct' ? 'Đúng' : 'Sai'}`,
-                    classlevel: 'Lớp 4', subject: subject === 'math' ? 'Toán' : 'Tiếng Việt',
+                    classlevel: 'Lớp 4', subject: adapter.subjectLabel,
                     semester: semester === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2', topic: group.topic, lesson: lesson.id,
                     question_type: TYPE, generator_key: `selection.${subject}`, prompt_template: '{question}',
                     config: {lesson: lesson.id, selectionTarget}, is_active: true
@@ -262,5 +297,22 @@
             ));
         });
     }
-    return Object.freeze({TYPE,templateIds,generateQuestion,getDefaultTemplates,generateRound,normalizePrompts,validate,score,serialize,decode,labelAnswers,render,reveal,examMarkup});
+
+    return Object.freeze({
+        TYPE,
+        templateIds,
+        registerSubjectAdapter,
+        generateQuestion,
+        getDefaultTemplates,
+        generateRound,
+        normalizePrompts,
+        validate,
+        score,
+        serialize,
+        decode,
+        labelAnswers,
+        render,
+        reveal,
+        examMarkup
+    });
 });

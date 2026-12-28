@@ -19,7 +19,6 @@ test('Admin soạn câu hỏi thấy Bài học đúng điều kiện, học sin
   await page.evaluate(() => app.admin.switchTab('questions'));
   await page.evaluate(() => app.admin.renderQSubTab('add'));
 
-  await expect(page.locator('#add-q-lesson-field')).toBeHidden();
   await page.locator('#add-q-class').selectOption('Lớp 4');
   await expect(page.locator('#add-q-lesson-field')).toBeVisible();
   await expect(page.locator('#add-q-lesson option')).toHaveCount(7);
@@ -32,9 +31,7 @@ test('Admin soạn câu hỏi thấy Bài học đúng điều kiện, học sin
   await expect.poll(() => page.evaluate(() => app.data.libraryQuestions[0]?.lesson)).toBe('g4-math-hk1-b02');
 
   await page.evaluate(() => app.admin.renderQSubTab('add', 0));
-  await page.locator('#add-q-sub').selectOption('Tiếng Việt');
-  await expect(page.locator('#add-q-lesson-field')).toBeHidden();
-  await expect.poll(() => page.locator('#add-q-lesson').evaluate(select => select.dataset.selected || '')).toBe('');
+  await expect(page.locator('#add-q-lesson')).toHaveValue('g4-math-hk1-b02');
 
   await page.evaluate(() => {
     document.getElementById('treasure-modal').style.display = 'none';
@@ -85,8 +82,7 @@ test('Soạn đề Toán lớp 4 có bộ lọc Bài học và tự động ch�
   const selectedLessons = await page.locator('select[id^="add-e-q-lesson-"]').evaluateAll(selects => selects.map(select => select.value));
   expect(new Set(selectedLessons)).toEqual(new Set(['g4-math-hk1-b02']));
 
-  await page.locator('#add-e-sub').selectOption('Tiếng Việt');
-  await expect.poll(() => page.locator('#add-e-q-lesson-0').evaluate(select => select.dataset.selected || '')).toBe('');
+  await expect(page.locator('#add-e-sub option')).toHaveText(['Toán']);
 });
 
 test('Soạn đề giữ rõ trạng thái phạm vi Bài học khi đổi học kỳ', async ({ page }) => {

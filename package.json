@@ -1,7 +1,7 @@
 {
   "name": "game-lop5",
   "version": "1.0.0",
-  "description": "",
+  "description": "Hành Trình Tri Thức · Chuyên đề Toán Lớp 4 (kèm kho bảo quản đa khối lớp)",
   "main": "index.html",
   "directories": {
     "doc": "docs"
@@ -10,7 +10,10 @@
     "icons:admin": "node scripts/build-admin-icons.cjs",
     "test": "npm run test:contracts && npm run test:browser",
     "test:contracts": "node scripts/run-contract-tests.cjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "vault:status": "node scripts/curriculum-vault.cjs status",
+    "vault:restore": "node scripts/curriculum-vault.cjs restore",
+    "test:vault": "node scripts/curriculum-vault.cjs test"
   },
   "repository": {
     "type": "git",

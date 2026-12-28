@@ -37,8 +37,8 @@
         Promise.all(pending).then(results => resolveTemplates(
             results.every(Boolean)
             && typeof window.Grade4MathTemplates?.generateQuestion === 'function'
-            && typeof window.Grade4VietnameseTemplates?.generateQuestion === 'function'
-            && typeof window.Grade5PracticeTemplates?.generateQuestion === 'function'
+            && (!window.app?.scope?.isSubjectActive('vietnamese') || typeof window.Grade4VietnameseTemplates?.generateQuestion === 'function')
+            && (!window.app?.scope?.isClassActive('5') || typeof window.Grade5PracticeTemplates?.generateQuestion === 'function')
         ));
     };
     // Deferred scripts run while readyState is "interactive", before the DOM

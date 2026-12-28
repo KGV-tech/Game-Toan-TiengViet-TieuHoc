@@ -7,7 +7,7 @@ test('mọi cấu hình template sinh câu hợp lệ và giữ đúng sức ch�
   await page.goto('/');
   const results = await page.evaluate(() => {
     const results = [];
-    for (const [subject, registry] of [['Toán', window.Grade4MathTemplates], ['Tiếng Việt', window.Grade4VietnameseTemplates]]) {
+    for (const [subject, registry] of [['Toán', window.Grade4MathTemplates], ...(window.Grade4VietnameseTemplates ? [['Tiếng Việt', window.Grade4VietnameseTemplates]] : [])]) {
       const seen = new Set();
       const templates = subject === 'Tiếng Việt' ? registry.getDefaultTemplates() : registry.templateIds.map(key => ({ generator_key: key, config: {} }));
       for (const template of templates) {
@@ -54,7 +54,7 @@ test('mỗi bài Toán và Tiếng Việt tạo được lượt 10 câu qua lu�
     app.daily.getEnergy = () => 5;
     app.daily.consumeEnergy = () => {};
     const results = [];
-    for (const subject of ['math', 'vietnamese']) {
+    for (const subject of (app.scope?.getActiveSubjectKeys?.() || ['math'])) {
       app.game.openConfig(subject);
       const groups = app.constants.lessonCatalog['4'][subject].hk1;
       for (const group of groups) for (const lesson of group.lessons) {
