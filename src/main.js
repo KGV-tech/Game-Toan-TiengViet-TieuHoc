@@ -797,7 +797,7 @@ const app = {
             }
             const registry = window.CompleteTableTemplates?.templateIds.includes(template?.generator_key) ? window.CompleteTableTemplates : window.MultiSelectTemplates?.templateIds.includes(template?.generator_key) ? window.MultiSelectTemplates : app.data.normalizeQuestionPart(template?.subject) === app.data.normalizeQuestionPart('Tiếng Việt')
                 ? window.Grade4VietnameseTemplates
-                : window.Grade4MathTemplates;
+                : window.Grade4MathHK2?.templateIds.includes(template?.generator_key) ? window.Grade4MathHK2 : window.Grade4MathTemplates;
             if (!registry?.templateIds?.includes(template?.generator_key)) return null;
             try {
                 let generated = registry.generateQuestion(template.generator_key, template.config || {});
@@ -843,6 +843,11 @@ const app = {
                 console.error(`Không thể sinh câu hỏi từ template ${template?.generator_key}:`, error);
                 return null;
             }
+        },
+        practiceTemplates() {
+            const saved = this.questionTemplates || [];
+            const defaults = window.Grade4MathHK2?.getDefaultTemplates() || [];
+            return saved.concat(defaults.filter(item => !saved.some(t => t.generator_key === item.generator_key)));
         },
         validateQuestionMetadata(question) {
             const classlevel = String(question.classlevel || '').trim();
@@ -3532,7 +3537,7 @@ const app = {
             }
 
             const grade5Registry = window.Grade5PracticeTemplates;
-            let dynamicTemplates = (app.data.questionTemplates || []).filter(template => {
+            let dynamicTemplates = app.data.practiceTemplates().filter(template => {
                 if (template.is_active === false || window.Grade1PracticeTemplates?.isTemplate(template)
                     || grade5Registry?.templateIds.includes(template.generator_key)) return false;
                 const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
@@ -9545,6 +9550,7 @@ const app = {
 
             const tableTemplate=window.CompleteTableTemplates.getDefaultTemplates()[0];
             if ((!filters.subject||filters.subject==='Toán')&&(!filters.lesson||filters.lesson===tableTemplate.lesson)&&(!filters.topic||filters.topic===tableTemplate.topic)) box.insertAdjacentHTML('beforeend','<section class="template-selection-library"><h3>Bài 10 · Hoàn thành Bảng</h3><p>4 dòng · Viết số, Đọc số và chữ số theo hàng · 0,25 điểm/dòng</p><button class="btn btn-primary" type="button" onclick="app.admin.openCompleteTableTemplate()">Xem và tùy chỉnh bảng</button></section>');
+            window.Grade4MathHK2?.appendCatalog(box, filters);
             window.VietnameseQuickPractice?.appendCatalog(box);
             this.renderGrade5TemplateCatalog(box);
         },
@@ -12550,7 +12556,7 @@ const app = {
                 library: [...(app.data.libraryQuestions || [])]
                     .filter(question => eligible(question) && same(question.topic, topic))
                     .sort(() => Math.random() - 0.5),
-                templates: (app.data.questionTemplates || [])
+                templates: app.data.practiceTemplates()
                     .filter(template => template.is_active !== false && eligible(template) && same(template.topic, topic))
                     .sort(() => Math.random() - 0.5),
                 libraryIndex: 0,
@@ -12800,7 +12806,7 @@ const app = {
 
             app.ui.importFromExcel(fileInput.files[0], async data => {
                 const importedWorksheets = data.flatMap(row => {
-                    const name = String(row['Tên phiếu'] || row['Tên đề'] || '').trim();
+                    const name = String(row['Tên phiếu'] || '').trim();
                     const subject = String(row['Môn'] || '').trim();
                     const classlevel = String(row['Cấp lớp'] || (app.scope?.defaultClassLabel || 'Lớp 4')).trim();
                     if (!name || !(app.scope?.getActiveSubjectLabels?.() || ['Toán']).includes(subject) || !(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).includes(classlevel)) return [];
