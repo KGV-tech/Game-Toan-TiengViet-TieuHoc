@@ -20,6 +20,9 @@ window.openWorksheetA4 = function (exam, markup) {
             top:['Trên',8,30,10], bottom:['Dưới',8,30,10], left:['Trái',8,30,12], right:['Phải',8,30,12]
         }
     };
+    const alignment = (id,label) => `<label>${label}<select id="${id}">
+        <option value="left">Trái</option><option value="center" selected>Giữa</option>
+        <option value="right">Phải</option></select></label>`;
     const field = ([id,[label,min,max,value,step=1]]) =>
         `<label>${label}<input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
     const styles = Array.from(document.styleSheets).find(s=>s.href?.includes('/src/style.css'));
@@ -37,6 +40,10 @@ window.openWorksheetA4 = function (exam, markup) {
         <button type="button" data-art="none">Không ảnh</button>
         ${headers.map(h=>`<button type="button" data-art="${h.id}" title="${h.label}"><img src="" alt="${h.label}"></button>`).join('')}</div>
         ${field(['banner',['Cao tối đa (mm)',10,55,24]])}
+        ${alignment('artAlign','Căn ảnh tiêu đề')}
+        <label><input type="checkbox" id="behind"> Ảnh sau chữ (Behind Text)</label>
+        ${alignment('titleAlign','Căn tên phiếu')}
+        ${alignment('metaAlign','Căn môn và lớp')}
         <label><input type="checkbox" id="repeat"> Lặp ảnh trên mỗi trang</label></details>
         ${Object.entries(groups).map(([title,items],i)=>`<details ${i?'':'open'}><summary>${title}</summary>${Object.entries(items).map(field).join('')}</details>`).join('')}
         <details><summary>Cột và phần đầu, cuối trang</summary>
@@ -109,6 +116,10 @@ window.openWorksheetA4 = function (exam, markup) {
         for (const b of form.querySelectorAll('[data-art]')) b.setAttribute('aria-pressed',b.dataset.art===art);
         const source = $('original').content.cloneNode(true);
         const head = source.querySelector('header');
+        head.style.textAlign = $('titleAlign').value;
+        head.querySelector('.exam-print__meta').style.justifyContent =
+            {left:'flex-start',center:'center',right:'flex-end'}[$('metaAlign').value];
+        const behind = $('behind').checked;
         if (!$('student').checked) head.querySelector('.exam-print__student-fields').remove();
         if (!$('meta').checked) head.querySelector('.exam-print__meta').remove();
         const qs = [...source.querySelectorAll('.exam-print__question')];
@@ -124,6 +135,8 @@ window.openWorksheetA4 = function (exam, markup) {
             page.className='sheet exam-print';
             if (art!=='none' && (first || $('repeat').checked)) {
                 const img = form.querySelector('[data-art="'+art+'"] img').cloneNode();
+                img.style.objectPosition = $('artAlign').value+' center';
+                if (behind) img.classList.add('behind');
                 page.append(img);
             }
             if (first) page.append(head);
@@ -143,7 +156,7 @@ window.openWorksheetA4 = function (exam, markup) {
         const gap = n('gap')*mm;
         const capacity = first.getBoundingClientRect().height-2;
         const rest = capacity+head.getBoundingClientRect().height+
-            ($('repeat').checked?0:(paper.querySelector('img')?.getBoundingClientRect().height||0));
+            (behind || $('repeat').checked?0:(paper.querySelector('img')?.getBoundingClientRect().height||0));
         const heights = qs.map(q=>q.getBoundingClientRect().height);
         const best = [{pages:0,cost:0}];
         for (let i=0;i<qs.length;i++) {
