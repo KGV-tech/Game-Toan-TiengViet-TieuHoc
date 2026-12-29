@@ -999,7 +999,63 @@ function generateTopic8Review(config = {}, random = Math.random) {
     );
 }
 
+// Mỗi phần tử trả về đề, đáp án và các số gốc để kiểm tra lại phép tính.
+const singleDigitTasks = {
+    'g4-m-b38-factor': ['Tìm thừa số còn thiếu', false, ({a, b, P}) => [`___ × ${b} = ${P}`, a]],
+    'g4-m-b38-copies': ['Gấp một số lên nhiều lần', true, ({b, p, A}) => [`Gấp ${A} lên ${b} lần được số nào?`, p]],
+    'g4-m-b38-repeat': ['Viết tổng các số hạng bằng nhau thành tích rồi tính', false, ({b, p, A}) => [`Tổng gồm ${b} số hạng đều bằng ${A} là ___`, p]],
+    'g4-m-b38-add': ['Nhân trước rồi cộng', false, ({b, p, k, A}) => [`${A} × ${b} + ${k} = ___`, p+k]],
+    'g4-m-b38-subtract': ['Tính giá trị biểu thức có phép trừ', true, ({b, p, k, A}) => [`${A} × ${b} − ${k} = ___`, p-k]],
+    'g4-m-b38-sum': ['Tính trong ngoặc trước', false, ({a, b, k, A}) => [`(${A} + ${k}) × ${b} = ___`, (a+k)*b]],
+    'g4-m-b38-difference': ['Tìm tích của một hiệu với một số', true, ({a, b, k, A}) => [`Lấy hiệu của ${A} và ${k} rồi nhân với ${b}. Kết quả là bao nhiêu?`, (a-k)*b]],
+    'g4-m-b38-compare': ['Tìm phần hơn giữa hai tích', false, ({a, b, A}) => [`${A} × ${b} lớn hơn ${A} × ${b-1} bao nhiêu?`, a]],
+    'g4-m-b38-money': ['Tính số tiền cần trả', false, ({a, b, p, fmt}) => [`Mỗi quyển vở giá ${fmt(a*10)} đồng. Mua ${b} quyển hết bao nhiêu đồng?`, p*10]],
+    'g4-m-b38-stock': ['Tính số sản phẩm còn lại', false, ({b, p, k, A}) => [`Xưởng làm ${A} sản phẩm mỗi ngày. Sau ${b} ngày, xưởng bán ${k} sản phẩm. Còn bao nhiêu sản phẩm?`, p-k]],
+    'g4-m-b38-distance': ['Tính quãng đường', true, ({b, p, A}) => [`Mỗi vòng dài ${A} m. Đi ${b} vòng được bao nhiêu mét?`, p]],
+    'g4-m-b38-rectangle': ['Tính diện tích hình chữ nhật', false, ({b, p, r, A}) => [`Chiều dài ${A} cm, chiều rộng ${b} cm. Diện tích bằng bao nhiêu xăng-ti-mét vuông?`, p]],
+    'g4-m-b38-units': ['Tìm chữ số hàng đơn vị của tích', true, ({a, b, p, A}) => [`Chữ số tận cùng của ${A} × ${b} là chữ số nào?`, p%10]],
+    'g4-m-b38-extra': ['Tìm số lượng tăng thêm', false, ({a, b, p, A}) => [`Ban đầu có ${A} cây. Sau khi trồng thêm, số cây gấp ${b} lần ban đầu. Đã trồng thêm bao nhiêu cây?`, p-a]],
+    'g4-m-b39-dividend': ['Tìm số bị chia trong phép chia hết', false, ({b, p, A}) => [`___ : ${b} = ${A}`, p]],
+    'g4-m-b39-divisor': ['Tìm số chia còn thiếu', true, ({b, A, P}) => [`${P} : ___ = ${A}`, b]],
+    'g4-m-b39-share': ['Chia đều theo nhóm', false, ({a, b, P}) => [`Chia đều ${P} quyển vở cho ${b} trường. Mỗi trường nhận bao nhiêu quyển?`, a]],
+    'g4-m-b39-remainder': ['Tìm số dư', false, ({b, r, R}) => [`${R} : ${b} có số dư là ___`, r]],
+    'g4-m-b39-quotient': ['Tìm phần thương của phép chia có dư', true, ({a, b, R}) => [`Khi chia ${R} cho ${b}, thương là bao nhiêu?`, a]],
+    'g4-m-b39-restore': ['Khôi phục số bị chia khi biết số dư', false, ({b, p, r, A}) => [`Chia một số cho ${b} được thương ${A}, dư ${r}. Số đó là ___`, p+r]],
+    'g4-m-b39-boxes': ['Tính số hộp tối thiểu', true, ({a, b, p, R}) => [`Có ${R} viên bi. Mỗi hộp đựng tối đa ${b} viên. Cần ít nhất bao nhiêu hộp?`, a+1]],
+    'g4-m-b39-missing': ['Bổ sung để chia hết', false, ({b, r, R}) => [`Cần thêm ít nhất bao nhiêu vào ${R} để chia hết cho ${b}?`, b-r]],
+    'g4-m-b39-after': ['Chia rồi trừ', false, ({a, b, k, P}) => [`${P} : ${b} − ${k} = ___`, a-k]],
+    'g4-m-b39-before': ['Tính tổng rồi chia', true, ({a, b, p, k, fmt}) => [`(${fmt(p-k)} + ${k}) : ${b} = ___`, a]],
+    'g4-m-b39-price': ['Tìm giá tiền một món hàng', false, ({a, b, p, fmt}) => [`Mua ${b} chiếc bút cùng loại hết ${fmt(p*10)} đồng. Một chiếc giá bao nhiêu đồng?`, a*10]],
+    'g4-m-b39-cut': ['Tìm số đoạn dây nguyên', false, ({a, b, R}) => [`Dây dài ${R} cm, cắt thành các đoạn dài ${b} cm. Cắt được nhiều nhất bao nhiêu đoạn như vậy?`, a]],
+    'g4-m-b39-check': ['Kiểm tra phép chia bằng phép nhân', true, ({a, b, P, fmt}) => [`Tính ${P} − (${fmt(a-1)} × ${b}) để kiểm tra thương dự đoán ${fmt(a-1)}.`, b]],
+};
+
+function buildSingleDigitTask(key, random) {
+    const [title, choice, solve] = singleDigitTasks[key];
+    const lesson = 'g4-math-hk2-' + key.split('-')[2];
+    const rows = uniqueParts(4, () => {
+        const a = randomInt(1012, 8999, random);
+        const b = randomInt(2, 9, random);
+        const k = randomInt(12, 250, random);
+        const r = randomInt(1, b-1, random);
+        const p = a*b;
+        const [display, result] = solve({a,b,k,r,p,A:formatNumber(a),P:formatNumber(p),R:formatNumber(p+r),fmt:formatNumber});
+        const values = [a,b,k,r];
+        if (!choice) return {display: display.includes("___") ? display : display + " ___", answer:result, values};
+        const answer = formatNumber(result);
+        const options = key.endsWith('-units')
+            ? [0,...shuffle([1,2,3,4,5,6,7,8,9], random).slice(0,3)].map(delta => String((result+delta)%10))
+            : [result, ...shuffle(result <= 9 ? [2,3,4,5,6,7,8,9].filter(n => n !== result) : [result-10,result+10,result-1,result+1,result+b,result-b], random).slice(0,3)].map(n => formatNumber(n));
+        return {prompt:display, answer, values, options:shuffle(options, random)};
+    }, row => row.values[0]);
+    const build = choice ? hk2McqQuestion : hk2FillQuestion;
+    return build(key,lesson,title+':',rows,lesson.endsWith('38')
+        ? 'Kiểm tra tích bằng cách chia cho một thừa số.'
+        : 'Số bị chia bằng thương nhân số chia cộng số dư. Số dư nhỏ hơn số chia.');
+}
+
 return {
+    ...Object.fromEntries(Object.keys(singleDigitTasks).map(key => [key, (config, random = Math.random) => buildSingleDigitTask(key, random)])),
     'g4-m-mul-single-digit': generateMulSingleDigit,
     'g4-m-div-single-digit': generateDivSingleDigit,
     'g4-m-div-single-digit-remainder': generateDivSingleDigitRemainder,
