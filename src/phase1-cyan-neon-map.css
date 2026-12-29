@@ -1,0 +1,507 @@
+/* ==========================================================================
+   Phase 1 (v7) — Deep-Cyan & Glowing Neon-Cyan Outer Screens + 4 Neon-Model Map
+   Strictly scoped to: #login-screen, #register-screen, #change-password-modal,
+   and #map-screen (plus temporary vaulting of Shop / Pets / Lucky Wheel).
+   All inner gameplay, exam, result, quest, treasure, guide, admin & print views
+   remain 100% untouched original UI.
+   ========================================================================== */
+
+/* 1. Temporary Vault for Shop, Pets & Lucky Wheel */
+#shop-station,
+#shop-modal,
+#skill-bar-container,
+.map-station-regions polygon[data-map-station="#shop-station"],
+#guide-pets,
+#guide-lucky,
+.guide-toc a[href="#guide-pets"],
+.guide-toc a[href="#guide-lucky"] {
+  display: none !important;
+}
+
+/* 2. Login Screen (#login-screen): Left Deep-Cyan + Neon-Cyan Panel, Center Mèo Máy in 3D Background */
+#login-screen .login-mascot,
+#register-screen .login-mascot {
+  display: none !important;
+}
+
+#login-screen.screen.active {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: clamp(28px, 4.5vw, 76px);
+}
+
+#login-screen .login-artwork-anchor {
+  align-items: center;
+  width: min(440px, 42vw);
+  margin: 0 !important;
+}
+
+#login-screen .login-artwork-anchor .login-logo {
+  width: min(396px, 38vw);
+  margin: 0 auto 12px !important;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+}
+
+#login-screen .login-panel-frame,
+#register-screen .register-panel-frame {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#login-screen .login-artwork-anchor .login-panel {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 440px !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  padding: clamp(22px, 2.8vh, 28px) clamp(22px, 2.4vw, 30px) !important;
+  border: 2px solid #4be3ff !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(75, 227, 255, 0.20), transparent 36%),
+    linear-gradient(165deg, rgba(8, 63, 102, 0.93) 0%, rgba(6, 42, 75, 0.96) 58%, rgba(4, 27, 52, 0.98) 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.55),
+    0 0 24px rgba(56, 189, 248, 0.36),
+    0 16px 38px rgba(0, 0, 0, 0.58) !important;
+  backdrop-filter: blur(10px);
+}
+
+#login-screen .login-panel .login-field {
+  width: 100% !important;
+  height: 48px;
+  margin: 0 0 12px !important;
+  border: 1.8px solid rgba(88, 233, 255, 0.65);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(5, 36, 66, 0.96), rgba(3, 23, 45, 0.99));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.16);
+}
+
+#login-screen .login-panel .login-action {
+  width: min(82%, 310px) !important;
+  margin: 14px auto 4px !important;
+  clip-path: none !important;
+}
+
+#login-screen .login-feedback,
+#login-screen .auth-feedback {
+  width: 100% !important;
+}
+
+#login-screen .login-account-links {
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+#login-screen .login-account-links .login-password-link,
+#login-screen .login-account-links .login-register-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1.8px solid #58e9ff;
+  background: linear-gradient(180deg, #0d4a78 0%, #072d4f 100%);
+  color: #e0f2fe;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: inset 0 1.5px 0 rgba(186, 230, 253, 0.40), 0 0 12px rgba(56, 189, 248, 0.24);
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+#login-screen .login-account-links .login-register-link {
+  border-color: #ffd45e;
+  color: #fde68a;
+}
+
+#login-screen .login-account-links :is(.login-password-link, .login-register-link):hover {
+  filter: brightness(1.14);
+  transform: translateY(-1px);
+}
+
+/* 3. Register Screen (#register-screen): Dead-Center on Screen + Enlarged +20% in Deep-Cyan + Neon-Cyan */
+#register-screen.screen.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 1.6vh, 18px) clamp(16px, 2.5vw, 32px);
+}
+
+#register-screen::after {
+  background: radial-gradient(circle at 50% 50%, rgba(4, 28, 52, 0.28), rgba(2, 16, 32, 0.66)) !important;
+}
+
+#register-screen .register-artwork-anchor {
+  width: min(924px, 92vw);
+  margin: 0 auto !important;
+  align-items: center;
+}
+
+#register-screen .register-logo {
+  width: min(410px, 38vw) !important;
+  transform: none !important;
+  margin: 0 auto 10px !important;
+}
+
+#register-screen .register-panel {
+  --register-content-width: 100% !important;
+  width: min(924px, 92vw) !important;
+  min-width: 0 !important;
+  max-width: 924px !important;
+  aspect-ratio: auto !important;
+  margin: 0 auto !important;
+  padding: clamp(18px, 2.5vh, 26px) clamp(22px, 3vw, 36px) !important;
+  border: 2.2px solid #4be3ff !important;
+  border-radius: 24px !important;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(75, 227, 255, 0.20), transparent 36%),
+    linear-gradient(165deg, rgba(8, 63, 102, 0.94) 0%, rgba(6, 42, 75, 0.97) 58%, rgba(4, 27, 52, 0.99) 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.55),
+    0 0 26px rgba(56, 189, 248, 0.38),
+    0 18px 42px rgba(0, 0, 0, 0.58) !important;
+}
+
+#register-screen .register-heading {
+  font-size: clamp(1.32rem, 1.85vw, 1.72rem) !important;
+  margin-bottom: clamp(10px, 1.5vh, 16px) !important;
+}
+
+#register-screen .register-form-grid {
+  gap: clamp(9px, 1.2vh, 13px) clamp(12px, 1.5vw, 18px) !important;
+}
+
+#register-screen .register-field {
+  height: clamp(43px, 5.2vh, 53px) !important;
+  padding: 0 14px !important;
+  border: 1.8px solid rgba(88, 233, 255, 0.62) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(180deg, rgba(5, 36, 66, 0.96), rgba(3, 23, 45, 0.99)) !important;
+}
+
+#register-screen .register-field .input-glass {
+  font-size: clamp(1rem, 1.38vw, 1.22rem) !important;
+}
+
+#register-screen .avatar-picker {
+  margin: clamp(11px, 1.4vh, 15px) auto clamp(8px, 1vh, 12px) !important;
+  padding: 10px 14px 11px !important;
+  border: 1.5px solid rgba(88, 233, 255, 0.5) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(8, 52, 90, 0.90), rgba(5, 33, 62, 0.94)) !important;
+}
+
+#register-screen .avatar-picker legend {
+  font-size: clamp(0.84rem, 1.05vw, 1rem) !important;
+  color: #e0f2fe !important;
+}
+
+#register-screen .avatar-picker__tabs button {
+  min-height: 28px !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  font-size: clamp(0.74rem, 0.9vw, 0.88rem) !important;
+}
+
+#register-screen .avatar-picker__choices label {
+  flex-basis: clamp(54px, 4.4vw, 64px) !important;
+  min-width: clamp(54px, 4.4vw, 64px) !important;
+}
+
+#register-screen .avatar-picker__choices span {
+  width: clamp(42px, 3.4vw, 50px) !important;
+  height: clamp(42px, 3.4vw, 50px) !important;
+}
+
+#register-screen .register-action {
+  width: min(44%, 295px) !important;
+  margin: clamp(6px, 1vh, 11px) auto 0 !important;
+  padding: 0 !important;
+}
+
+#register-screen .register-back-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px !important;
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1.6px solid #58e9ff;
+  background: linear-gradient(180deg, #0d4a78, #072d4f);
+  color: #e0f2fe !important;
+  font-size: clamp(0.82rem, 1.05vw, 0.96rem) !important;
+  text-shadow: none !important;
+}
+
+/* 4. Change Password Modal (#change-password-modal): Deep-Cyan + Neon-Cyan */
+#change-password-modal .auth-password-card {
+  border: 2px solid #4be3ff;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(75, 227, 255, 0.20), transparent 36%),
+    linear-gradient(165deg, rgba(8, 63, 102, 0.95) 0%, rgba(6, 42, 75, 0.97) 58%, rgba(4, 27, 52, 0.99) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.55),
+    0 0 26px rgba(56, 189, 248, 0.42),
+    0 18px 42px rgba(0, 0, 0, 0.62);
+}
+
+#change-password-modal .auth-password-close {
+  position: static;
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.8px solid #58e9ff;
+  background: linear-gradient(180deg, #0d4a78, #072d4f);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: none;
+}
+
+#change-password-modal .auth-password-card h2 {
+  margin: 0 0 6px;
+}
+
+#change-password-modal .auth-password-submit {
+  min-height: 46px;
+  border: 2.5px solid #bae6fd;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #67e8f9 0%, #0ea5e9 46%, #0369a1 100%);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 900;
+  text-transform: none;
+  text-shadow: 0 2px 0 #082f49;
+  box-shadow: inset 0 2.5px 0 rgba(255, 255, 255, 0.7), 0 4px 0 #0c4a6e, 0 0 16px rgba(56, 189, 248, 0.42);
+}
+
+/* 5. World Map (#map-screen): 4 Separated Neon-Contour 3D Model Buttons + 50% Guide Book + 2x Title Banner */
+#map-screen #map-cat-wrapper {
+  display: none !important;
+}
+
+#map-screen .map-v2 .station:not(.station-guide) {
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 220ms ease;
+}
+
+#map-screen .map-v2 .station-math {
+  z-index: 15;
+}
+
+#map-screen .map-v2 .station-math .station-img {
+  width: clamp(190px, 22.8vw, 316px);
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+  transition: filter 220ms ease, transform 220ms ease;
+}
+
+#map-screen .map-v2 :is(.station-practice, .station-quest, .station-settings, .station-treasure) .station-img {
+  width: clamp(138px, 16.4vw, 228px);
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+  transition: filter 220ms ease, transform 220ms ease;
+}
+
+/* Show unified Deep-Cyan + Neon-Cyan nameplate attached directly under each 3D model */
+#map-screen .map-v2 .station-artwork .station-label {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: relative !important;
+  top: auto !important;
+  transform: none !important;
+  margin-top: clamp(-28px, -2.1vw, -18px) !important;
+  padding: clamp(4px, 0.45vw, 7px) clamp(16px, 1.6vw, 24px) !important;
+  border: 2px solid #58e9ff !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, rgba(8, 66, 108, 0.96) 0%, rgba(4, 34, 64, 0.98) 100%) !important;
+  color: #eaf8ff !important;
+  font-size: clamp(0.84rem, 1.08vw, 1.08rem) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.25px;
+  text-shadow: 0 1.5px 0 #02182e !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.65),
+    0 0 14px rgba(56, 189, 248, 0.52),
+    0 5px 0 #031c36,
+    0 8px 16px rgba(0, 0, 0, 0.5) !important;
+  pointer-events: auto !important;
+  animation: none !important;
+  transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+}
+
+#map-screen .map-v2 .station-math .station-label {
+  margin-top: clamp(-32px, -2.4vw, -22px) !important;
+  padding: clamp(6px, 0.58vw, 9px) clamp(20px, 2vw, 30px) !important;
+  border-width: 2.5px !important;
+  font-size: clamp(0.98rem, 1.28vw, 1.28rem) !important;
+}
+
+#map-screen .station-label__gear {
+  width: clamp(17px, 1.55vw, 23px);
+  height: clamp(17px, 1.55vw, 23px);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Hover / Focus / Click / Region-Hover: BOTH the 3D model, its Neon contour rim, and its nameplate light up together! */
+#map-screen .map-v2 .station:not(.station-guide):is(:hover, :focus-visible, .is-region-hovered) {
+  transform: translate(-50%, -50%) translateY(-7px) scale(1.06);
+  z-index: 19;
+}
+
+#map-screen .map-v2 .station:not(.station-guide):active {
+  transform: translate(-50%, -50%) translateY(-2px) scale(1.02);
+}
+
+#map-screen .map-v2 .station:not(.station-guide):is(:hover, :focus-visible, :active, .is-region-hovered) .station-img {
+  filter:
+    brightness(1.16)
+    saturate(1.08)
+    drop-shadow(0 0 6px rgba(240, 249, 255, 0.96))
+    drop-shadow(0 0 16px rgba(88, 233, 255, 0.95))
+    drop-shadow(0 0 32px rgba(14, 165, 233, 0.82)) !important;
+}
+
+#map-screen .map-v2 .station:not(.station-guide):is(:hover, :focus-visible, :active, .is-region-hovered) .station-label {
+  border-color: #f0f9ff !important;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 #03223f, 0 0 10px rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.92),
+    0 0 24px rgba(103, 232, 249, 0.96),
+    0 0 42px rgba(56, 189, 248, 0.78),
+    0 5px 0 #075985 !important;
+}
+
+/* Bottom-Left 50%-Shrunk "Hướng dẫn" 3D Hardcover Book Button */
+#map-screen .map-v2 .station-guide {
+  top: auto !important;
+  right: auto !important;
+  left: clamp(12px, 1.4vw, 22px) !important;
+  bottom: clamp(10px, 1.4vh, 18px) !important;
+  transform: none !important;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 25;
+}
+
+#map-screen .map-v2 .station-guide .station-img {
+  width: clamp(46px, 4.4vw, 60px) !important;
+  height: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+#map-screen .map-v2 .station-guide:is(:hover, :focus-within) .station-img {
+  transform: translateY(-4px) scale(1.08);
+  filter:
+    brightness(1.15)
+    drop-shadow(0 0 8px rgba(240, 249, 255, 0.95))
+    drop-shadow(0 0 18px rgba(88, 233, 255, 0.92)) !important;
+}
+
+#map-screen .map-v2 .station-guide .map-guide-label {
+  inset: 0 !important;
+  cursor: pointer;
+}
+
+/* Bottom-Center 2x Enlarged "Vui Học Toán · Lớp 4" Deep-Cyan + Neon-Cyan Banner */
+#map-screen .map-v2 .map-title-container {
+  display: block !important;
+  top: auto !important;
+  bottom: clamp(8px, 1.4vh, 16px) !important;
+  left: 44% !important;
+  width: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 21;
+  pointer-events: none;
+}
+
+#map-screen .map-v2 .map-title-rope {
+  display: none !important;
+}
+
+#map-screen .map-v2 .map-title {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.15vw, 16px);
+  padding: clamp(8px, 1vh, 12px) clamp(20px, 2.2vw, 32px) !important;
+  border: 3px solid #58e9ff !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(88, 233, 255, 0.28), transparent 58%),
+    linear-gradient(180deg, #0b5284 0%, #07365c 55%, #04213d 100%) !important;
+  box-shadow:
+    inset 0 2.5px 0 rgba(224, 242, 254, 0.78),
+    0 0 26px rgba(56, 189, 248, 0.60),
+    0 12px 26px rgba(0, 0, 0, 0.55) !important;
+  transform: none !important;
+  white-space: nowrap;
+}
+
+#map-screen .map-title__gear {
+  width: clamp(24px, 2.5vw, 35px);
+  height: clamp(24px, 2.5vw, 35px);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+#map-screen .map-title__text {
+  color: #ffffff;
+  font-size: clamp(1.38rem, 2.45vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.4px;
+  text-shadow: 0 3px 0 #021a33, 0 0 18px rgba(88, 233, 255, 0.68);
+}
+
+#map-screen .map-title__grade {
+  display: inline-block;
+  padding: clamp(3px, 0.4vh, 6px) clamp(12px, 1.3vw, 19px);
+  border-radius: 999px;
+  border: 2.2px solid #fffbeb;
+  background: linear-gradient(180deg, #ffd966 0%, #f59e0b 55%, #d97706 100%);
+  color: #2d1202 !important;
+  font-size: clamp(0.92rem, 1.38vw, 1.3rem) !important;
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: none !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75), 0 2px 8px rgba(245, 158, 11, 0.45);
+}
+
+@media (max-width: 1024px) {
+  #login-screen .login-artwork-anchor {
+    width: min(410px, 46vw);
+  }
+  #register-screen .register-panel {
+    width: min(860px, 94vw) !important;
+  }
+  #map-screen .map-v2 .map-title-container {
+    top: auto !important;
+    bottom: 8px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #map-screen .map-v2 .station,
+  #map-screen .map-v2 .station-img,
+  #map-screen .map-v2 .station-label {
+    transition: none !important;
+  }
+}

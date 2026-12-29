@@ -781,6 +781,14 @@ const app = {
                 questions
             ]);
         },
+        getEffectiveQuestionTemplates() {
+            const saved = Array.isArray(this.questionTemplates) ? this.questionTemplates : [];
+            const hk2Defaults = window.Grade4MathTemplates?.getDefaultHk2Templates?.() || [];
+            if (!hk2Defaults.length) return saved;
+            const keyOf = item => `${item?.generator_key || ''}:${app.curriculum?.getTemplateLesson(item) || item?.lesson || item?.config?.lesson || ''}`;
+            const savedKeys = new Set(saved.map(keyOf));
+            return [...saved, ...hk2Defaults.filter(item => !savedKeys.has(keyOf(item)))];
+        },
         generateTemplateQuestion(template) {
             if (window.Grade1PracticeTemplates?.isTemplate(template)) {
                 return window.Grade1PracticeTemplates.generateTemplateQuestion(template);
@@ -845,9 +853,9 @@ const app = {
             }
         },
         practiceTemplates() {
-            const saved = this.questionTemplates || [];
-            const defaults = window.Grade4MathHK2?.getDefaultTemplates() || [];
-            return saved.concat(defaults.filter(item => !saved.some(t => t.generator_key === item.generator_key)));
+            const base = this.getEffectiveQuestionTemplates ? this.getEffectiveQuestionTemplates() : (this.questionTemplates || []);
+            const defaults = window.Grade4MathHK2?.getDefaultTemplates?.() || [];
+            return base.concat(defaults.filter(item => !base.some(t => t.generator_key === item.generator_key)));
         },
         validateQuestionMetadata(question) {
             const classlevel = String(question.classlevel || '').trim();
@@ -2855,13 +2863,23 @@ const app = {
             }; // Will implement app.shop
 
             // Reuse each station's existing route, role checks and cat destination.
-            document.querySelector('.map-station-regions')?.addEventListener('click', event => {
+            const mapRegions = document.querySelector('.map-station-regions');
+            mapRegions?.addEventListener('click', event => {
                 const region = event.target.closest('[data-map-station]');
                 const station = region && document.querySelector(region.dataset.mapStation);
                 if (!station || station.hidden) return;
                 const style = getComputedStyle(station);
                 if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') return;
                 station.click();
+            });
+            mapRegions?.querySelectorAll('[data-map-station]').forEach(region => {
+                const syncHover = active => {
+                    const station = document.querySelector(region.dataset.mapStation);
+                    if (!station || station.hidden || getComputedStyle(station).display === 'none') return;
+                    station.classList.toggle('is-region-hovered', active);
+                };
+                region.addEventListener('pointerenter', () => syncHover(true));
+                region.addEventListener('pointerleave', () => syncHover(false));
             });
             document.querySelectorAll('.map-v2 .station:not(.station-guide)').forEach(station => {
                 station.setAttribute('role', 'button');
@@ -3578,7 +3596,17 @@ const app = {
                     && !(app.data.questionTemplates || []).some(saved => saved.generator_key === template.generator_key && this.getTemplateLessonId(saved) === template.lesson);
             }) : [];
             const selectionTemplates = [...dynamicTemplates.filter(template => window.MultiSelectTemplates?.templateIds.includes(template.generator_key)), ...builtInSelectionTemplates];
-            if (this.state.subject === 'math') dynamicTemplates.push(...builtInSelectionTemplates);
+            if (this.state.subject === 'math') {
+                const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
+                const builtInHk2Templates = clLevel === '4'
+                    ? (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).filter(template =>
+                        this.state.selectedTopics.some(topic => same(template.topic, topic))
+                        && (!selectedLessonId || same(template.lesson, selectedLessonId))
+                        && !(app.data.questionTemplates || []).some(saved => saved.generator_key === template.generator_key && same(this.getTemplateLessonId(saved), template.lesson))
+                    )
+                    : [];
+                dynamicTemplates.push(...builtInHk2Templates, ...builtInSelectionTemplates);
+            }
 
             // Tiếng Việt lớp 4 có catalog nội bộ theo từng Bài học. Khi chưa
             // seed Supabase, dùng các record chỉ-đọc này để lộ trình và luyện
@@ -3953,7 +3981,7 @@ const app = {
         normalizeFillAnswer(value) {
             const normalized = String(value ?? '').trim().replace(/\s+/g, ' ');
             const compactNumber = normalized.replace(/\s/g, '');
-            return /^\d+$/.test(compactNumber) ? compactNumber : normalized.toLocaleLowerCase('vi-VN');
+            return /^\d+(?:\/\d+)?$/.test(compactNumber) ? compactNumber : normalized.toLocaleLowerCase('vi-VN');
         },
         getAnswerGroups(question) {
             if (app.data.isSingleChoiceAnswer(question)) return [{ label: '', answers: [question.ans] }];
@@ -6192,8 +6220,9 @@ const app = {
             if (shopStation) shopStation.hidden = !app.shop.canAccess();
             const guideStation = document.querySelector('.station-guide');
             if (guideStation) {
-                guideStation.style.top = app.shop.canAccess() ? '82%' : '46%';
-                guideStation.style.left = app.shop.canAccess() ? '6%' : '67%';
+                guideStation.style.removeProperty('top');
+                guideStation.style.left = '18px';
+                guideStation.style.bottom = '14px';
             }
             document.querySelectorAll('[data-map-station]').forEach(region => {
                 const target = document.querySelector(region.dataset.mapStation);
@@ -6202,14 +6231,14 @@ const app = {
             if (!app.shop.canAccess()) app.shop.close();
             const managementActions = document.getElementById('admin-map-actions');
             if (managementActions) managementActions.hidden = !admin;
-            if (stationLabel) stationLabel.textContent = admin ? 'Soạn Đề' : 'Luyện Đề';
+            if (stationLabel) stationLabel.textContent = admin ? 'Soạn Đề' : 'Giải đề';
             if (station) {
                 station.dataset.role = admin ? 'admin' : 'student';
-                station.setAttribute('aria-label', admin ? 'Mở khu vực Soạn Đề' : 'Mở khu vực Luyện Đề');
+                station.setAttribute('aria-label', admin ? 'Mở khu vực Soạn Đề' : 'Mở khu vực Giải đề');
             }
             if (stationImage) {
                 stationImage.src = admin ? './public/stations-v3/soan-de.png' : './public/stations-v3/luyen-de.png';
-                stationImage.alt = admin ? 'Soạn Đề' : 'Luyện Đề';
+                stationImage.alt = admin ? 'Soạn Đề' : 'Giải đề';
             }
         },
         getComposerContentBox() {
@@ -9447,6 +9476,12 @@ const app = {
             this.selectionTemplateDraft = {...template, id:undefined};
             this.renderTemplateForm(null);
         },
+        openHk2Template(id) {
+            const template = (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).find(item => item.id === id);
+            if (!template) return;
+            this.selectionTemplateDraft = { ...template, id: undefined };
+            this.renderTemplateForm(null);
+        },
         previewGrade1Template(index) {
             if (!this.isAdminUser() || !Number.isInteger(index)) return;
             const item = app.data.questionTemplates[index];
@@ -9473,7 +9508,7 @@ const app = {
             // contain only persisted templates. Built-in Vietnamese templates are
             // read-only practice fallbacks and are not admin-library records.
             const templates = Array.isArray(app.data.questionTemplates) ? app.data.questionTemplates : [];
-            const filterTemplates = [...templates, ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
+            const filterTemplates = [...templates, ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []), ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
             const unique = key => [...new Set(filterTemplates.map(item => item[key]).filter(Boolean))].sort();
             const optionList = (values, selected, label) => `<option value="">${label}</option>${values.map(value => `<option value="${app.data.sanitizeHTML(value)}" ${value === selected ? 'selected' : ''}>${app.data.sanitizeHTML(value)}</option>`).join('')}`;
             const filters = this.templateFilters;
@@ -9550,6 +9585,19 @@ const app = {
 
             const tableTemplate=window.CompleteTableTemplates.getDefaultTemplates()[0];
             if ((!filters.subject||filters.subject==='Toán')&&(!filters.lesson||filters.lesson===tableTemplate.lesson)&&(!filters.topic||filters.topic===tableTemplate.topic)) box.insertAdjacentHTML('beforeend','<section class="template-selection-library"><h3>Bài 10 · Hoàn thành Bảng</h3><p>4 dòng · Viết số, Đọc số và chữ số theo hàng · 0,25 điểm/dòng</p><button class="btn btn-primary" type="button" onclick="app.admin.openCompleteTableTemplate()">Xem và tùy chỉnh bảng</button></section>');
+            const hk2Templates = (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).filter(item =>
+                (!filters.classlevel || item.classlevel === filters.classlevel)
+                && (!filters.subject || item.subject === filters.subject)
+                && (!filters.topic || item.topic === filters.topic)
+                && (!filters.lesson || item.lesson === filters.lesson)
+                && (!filters.questionType || item.question_type === filters.questionType)
+                && (!filters.generatorKey || item.generator_key === filters.generatorKey)
+            );
+            if (hk2Templates.length) {
+                const hk2Topics = [...new Set(hk2Templates.map(item => item.topic))];
+                const hk2Groups = hk2Topics.map(topicName => `<optgroup label="${esc(topicName)}">${hk2Templates.filter(item => item.topic === topicName).map(item => `<option value="${esc(item.id)}">${esc(item.name)} (${esc(item.question_type)})</option>`).join('')}</optgroup>`).join('');
+                box.insertAdjacentHTML('beforeend', `<section class="template-selection-library" id="hk2-worksheet-template-catalog"><h3>Toán Lớp 4 · Học kỳ 2 · Mẫu sinh Phiếu học tập (Bài 38 – Bài 73)</h3><p>53 cấu hình câu hỏi 1/2/4 ý phủ kín 6 Chủ đề và 36 Bài học Học kỳ 2, sẵn sàng cho Tạo Phiếu học tập tự động, Cơ cấu điểm tùy chỉnh và In A4.</p><select class="form-input" id="hk2-builtin-lesson" aria-label="Chọn mẫu câu hỏi Toán Lớp 4 Học kỳ 2">${hk2Groups}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk2-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
+            }
             window.Grade4MathHK2?.appendCatalog(box, filters);
             window.VietnameseQuickPractice?.appendCatalog(box);
             this.renderGrade5TemplateCatalog(box);
@@ -9682,6 +9730,17 @@ const app = {
                     preview: 'live',
                     type: interaction,
                     variables: [['{question}', 'đề bài, ô trả lời hoặc bốn lựa chọn do game sinh']]
+                };
+            }
+            const hk2Entry = window.Grade4MathTemplates?.hk2Catalog?.find(entry => entry.generator_key === generatorKey);
+            if (hk2Entry) {
+                return {
+                    defaultPrompt: '{question}',
+                    guide: `${hk2Entry.name}: ${hk2Entry.guide}`,
+                    hint: 'Giữ <code>{question}</code> để hiển thị câu dẫn và các ý a–d phục vụ Phiếu học tập & In A4.',
+                    preview: 'live',
+                    type: hk2Entry.question_type,
+                    variables: [['{question}', 'Nội dung câu hỏi 1/2/4 ý do bộ sinh câu hỏi Học kỳ 2 tạo tự động']]
                 };
             }
             return this.templatePresets?.[generatorKey] || this.templatePresets?.['number.digit_at_place'];
@@ -9977,6 +10036,10 @@ const app = {
             phase8TemplateOptions.forEach(([value, label]) => {
                 if (generatorControl && !generatorControl.querySelector(`option[value="${value}"]`)) generatorControl.insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
             });
+            const hk2TemplateOptions = (window.Grade4MathTemplates?.hk2Catalog || []).map(entry => [entry.generator_key, entry.name]);
+            hk2TemplateOptions.forEach(([value, label]) => {
+                if (generatorControl && !generatorControl.querySelector(`option[value="${value}"]`)) generatorControl.insertAdjacentHTML('beforeend', `<option value="${value}">${app.data.sanitizeHTML(label)}</option>`);
+            });
             const angleRule = document.createElement('div');
             angleRule.className = 'template-editor__rule template-editor__rule--angle-info';
             angleRule.hidden = true;
@@ -10018,6 +10081,7 @@ const app = {
             if (generatorControl && phase6TemplateOptions.some(([value]) => value === existing?.generator_key)) generatorControl.value = existing.generator_key;
             if (generatorControl && phase7TemplateOptions.some(([value]) => value === existing?.generator_key)) generatorControl.value = existing.generator_key;
             if (generatorControl && phase8TemplateOptions.some(([value]) => value === existing?.generator_key)) generatorControl.value = existing.generator_key;
+            if (generatorControl && hk2TemplateOptions.some(([value]) => value === existing?.generator_key)) generatorControl.value = existing.generator_key;
             if (generatorControl && b05TemplateOptions.some(([value]) => value === existing?.generator_key)) generatorControl.value = existing.generator_key;
             const naturalSequenceRule = `<div class="template-editor__rule template-editor__rule--natural-sequence-controls"><h5>Dãy số theo quy luật</h5><p>Mặc định mỗi dãy có 6 số và từ 1 đến 3 ô trống. Cô có thể chỉnh các giới hạn này, phạm vi số và bước nhảy trước khi lưu template.</p><div class="template-editor__fields"><label class="template-editor__field"><span>Số nhỏ nhất</span><input id="template-natural-sequence-minimum" class="form-input" type="number" min="0" value="${Number(config.minimum ?? 10000)}"></label><label class="template-editor__field"><span>Số lớn nhất</span><input id="template-natural-sequence-maximum" class="form-input" type="number" min="1" value="${Number(config.maximum ?? 9999999)}"></label><label class="template-editor__field template-editor__field--wide"><span>Bước nhảy được phép</span><input id="template-natural-sequence-steps" class="form-input" value="${app.data.sanitizeHTML(naturalSteps)}" placeholder="5, 6, -1000"></label><label class="template-editor__field"><span>Số hạng ít nhất</span><input id="template-natural-sequence-length-min" class="form-input" type="number" min="5" value="${naturalLengthMin}"></label><label class="template-editor__field"><span>Số hạng nhiều nhất</span><input id="template-natural-sequence-length-max" class="form-input" type="number" min="5" value="${naturalLengthMax}"></label><label class="template-editor__field"><span>Ô trống ít nhất</span><input id="template-natural-sequence-blank-min" class="form-input" type="number" min="1" value="${naturalBlankMin}"></label><label class="template-editor__field"><span>Ô trống nhiều nhất</span><input id="template-natural-sequence-blank-max" class="form-input" type="number" min="1" value="${naturalBlankMax}"></label></div></div>`;
             box.querySelector('.template-editor__rule--matching-controls')?.insertAdjacentHTML('beforebegin', naturalSequenceRule);
@@ -10951,7 +11015,8 @@ const app = {
             const isPhase7Quad = generator === 'g4-m-quad-classify';
             const isPhase8Template = phase8TemplateKeys.includes(generator);
             const isPhase8FullReview = generator === 'number.hk1_review_b37_full';
-            document.querySelectorAll('.template-editor__rule--range-controls').forEach(rule => { rule.hidden = generator === 'number.match_number_words' || isFourArithmetic || generator === 'number.safe_password_by_place_value' || isAngleTemplate || isPhase2Template || isPhase4Review || isMeasurementTemplate || isPhase5Template || isPhase7Template || isPhase8Template || isB05Template || (isTopic5Template && !topic5DigitRange); });
+            const isHk2Template = Boolean(window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generator));
+            document.querySelectorAll('.template-editor__rule--range-controls').forEach(rule => { rule.hidden = isHk2Template || generator === 'number.match_number_words' || isFourArithmetic || generator === 'number.safe_password_by_place_value' || isAngleTemplate || isPhase2Template || isPhase4Review || isMeasurementTemplate || isPhase5Template || isPhase7Template || isPhase8Template || isB05Template || (isTopic5Template && !topic5DigitRange); });
             document.querySelectorAll('.template-editor__rule--b05-controls').forEach(rule => { rule.hidden = !isB05Template; });
             const displayIntro = document.querySelector('.template-editor__section--display .template-editor__section-intro');
             if (displayIntro) displayIntro.textContent = isB05Template
@@ -11247,7 +11312,12 @@ const app = {
                             : generatorKey === 'measurement.word_problem_units'
                                 ? { scenarioKinds: measurementScenarioKinds }
                                 : genericConfig;
-            const templateConfig = isB05Template ? b05Config : (isAngleTemplate ? angleConfig : (isPhase4Review ? phase4Config : (isPhase5Template ? phase5Config : (isPhase6Review ? phase6Config : (isPhase7Template ? phase7Config : (isPhase8Template ? phase8Config : (isMeasurementTemplate ? measurementConfig : (isPhase2Template ? phase2Config : (isTopic5Template ? topic5Config : (generatorKey === 'number.round_number' ? roundingConfig : genericConfig))))))))));
+            const isHk2Template = Boolean(window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generatorKey));
+            const hk2PreservedKeys = ['skills', 'groups', 'reviewMode', 'multiplicandDigits', 'quotientDigits', 'askKinds', 'properties', 'operations', 'modes', 'firstFactorDigits', 'termCounts', 'rateKinds', 'queryKinds', 'directions', 'compareKinds', 'denomModes', 'problemKinds', 'mulKinds', 'divKinds', 'contextModes', 'exprKinds'];
+            const hk2Config = isHk2Template && this.templateOriginal?.generator_key === generatorKey && this.templateOriginal?.config
+                ? Object.fromEntries(Object.entries(this.templateOriginal.config).filter(([key]) => hk2PreservedKeys.includes(key)))
+                : {};
+            const templateConfig = isHk2Template ? hk2Config : (isB05Template ? b05Config : (isAngleTemplate ? angleConfig : (isPhase4Review ? phase4Config : (isPhase5Template ? phase5Config : (isPhase6Review ? phase6Config : (isPhase7Template ? phase7Config : (isPhase8Template ? phase8Config : (isMeasurementTemplate ? measurementConfig : (isPhase2Template ? phase2Config : (isTopic5Template ? topic5Config : (generatorKey === 'number.round_number' ? roundingConfig : genericConfig)))))))))));
             if (generatorKey==='number.complete_place_table') {
                 const placeColumns=Number(value('template-table-columns'));
                 if(value('template-class')!=='Lớp 4'||value('template-subject')!=='Toán'||selectedLesson!=='g4-math-hk1-b10') throw new Error('Hoàn thành Bảng áp dụng Bài 10 Toán lớp 4.');
@@ -12556,7 +12626,7 @@ const app = {
                 library: [...(app.data.libraryQuestions || [])]
                     .filter(question => eligible(question) && same(question.topic, topic))
                     .sort(() => Math.random() - 0.5),
-                templates: app.data.practiceTemplates()
+                templates: (app.data.practiceTemplates?.() || app.data.getEffectiveQuestionTemplates?.() || app.data.questionTemplates || [])
                     .filter(template => template.is_active !== false && eligible(template) && same(template.topic, topic))
                     .sort(() => Math.random() - 0.5),
                 libraryIndex: 0,
@@ -14453,9 +14523,11 @@ const app = {
     },
 
     shop: {
-        // Tạm khóa Cửa hàng và thú cưng cho học sinh, không xóa dữ liệu đã có.
+        // Đưa Cửa hàng, Thú cưng và Vòng quay May mắn vào bảo quản tạm thời (không xóa dữ liệu đã có).
+        vaulted: true,
         studentAccessEnabled: false,
         canAccess(user = app.data.currentUser) {
+            if (this.vaulted) return false;
             return Boolean(user && (user.role?.toLowerCase() === 'admin' || this.studentAccessEnabled));
         },
         init() { },
