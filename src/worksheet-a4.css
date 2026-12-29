@@ -27,6 +27,8 @@ summary {font-weight:bold;color:#00665d;padding:14px 0}
 form p {line-height:1.5}
 .sheet.exam-print {display:flex;flex-direction:column;width:210mm;max-width:none;height:296.8mm;background:white;margin:0 auto 16px;border:0;padding:var(--top) var(--right) var(--bottom) var(--left);font-size:var(--font);line-height:var(--line);overflow-wrap:anywhere}
 .sheet>img {width:100%;height:var(--banner);object-fit:contain;flex:none}
+.sheet {position:relative;isolation:isolate}
+.sheet>img.behind {position:absolute;top:var(--top);left:var(--left);width:calc(100% - var(--left) - var(--right));z-index:-1;opacity:.32;pointer-events:none}
 .sheet header,.sheet footer {flex:none}
 .sheet footer {text-align:center;font-size:10pt;padding-top:2mm;color:#425368}
 .sheet .exam-print__title {font-size:var(--title);margin:0}
