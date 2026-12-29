@@ -131,7 +131,7 @@
         },
         animateCatTo(el, callback) {
             const catWrapper = document.getElementById('map-cat-wrapper');
-            if (!catWrapper) return callback();
+            if (!catWrapper || catWrapper.hidden || getComputedStyle(catWrapper).display === 'none') return callback();
 
             // Get target top and left from inline styles directly since they are percentage based
             // But they might be like top: 22%; left: 51%;

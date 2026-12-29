@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Hành Trình Tri Thức · Toán Lớp 4</title>
+  <title>Vui Học Toán · Lớp 4</title>
   <link rel="preload" as="image" href="./public/login_reference_bg.webp" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,6 +116,7 @@
   <link rel="stylesheet" href="./src/admin-theme.css?v=worksheet-a4-builder-v3" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <link rel="stylesheet" href="./src/weekly-workspace.css" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <link rel="stylesheet" href="./src/station-light-theme.css" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
+  <link rel="stylesheet" href="./src/phase1-cyan-neon-map.css">
 </head>
 
 <body>
@@ -130,7 +131,7 @@
     <div id="login-screen" class="screen active auth-screen">
       <img src="./public/login_reference_bg.webp" alt="Kim tự tháp Toán và rừng Tiếng Việt tương lai" class="bg-img" loading="eager" fetchpriority="high" decoding="async">
       <div class="login-artwork-anchor">
-        <img src="./public/login_logo.webp" class="login-logo" alt="Hành trình: Kết Nối Tri Thức">
+        <img src="./public/login_logo.webp" class="login-logo" alt="Vui Học Toán · Lớp 4">
         <div class="glass-container login-panel" style="margin-top: 20vh;">
         <img src="./public/login_frame.webp" class="login-panel-frame" alt="">
         <h2 class="login-heading">Đăng nhập để bắt đầu</h2>
@@ -177,9 +178,9 @@
 
     <!-- Màn hình Đăng ký -->
     <div id="register-screen" class="screen auth-screen">
-      <img src="./public/login_reference_bg.webp" alt="Kim tự tháp Toán và rừng Tiếng Việt tương lai" class="bg-img" loading="lazy" decoding="async">
+      <img src="./public/auth_temple_bg.webp" alt="Kim tự tháp Toán và rừng Tiếng Việt tương lai" class="bg-img" loading="lazy" decoding="async">
       <div class="register-artwork-anchor">
-        <img src="./public/login_logo.webp" class="register-logo" alt="Hành trình: Kết Nối Tri Thức" loading="lazy" decoding="async">
+        <img src="./public/login_logo.webp" class="register-logo" alt="Vui Học Toán · Lớp 4" loading="lazy" decoding="async">
         <div class="glass-container register-panel register-panel--wide">
           <img src="./public/register_frame_wide.png" class="register-panel-frame" alt="" loading="lazy" decoding="async">
           <h2 class="register-heading">Đăng ký tài khoản</h2>
@@ -285,79 +286,79 @@
       </div>
 
       <div class="map-container map-v2">
-        <img src="./public/map_scifi_adventure_v2.webp" alt="Bản đồ hành trình kết nối tri thức" class="map-bg" loading="lazy" decoding="async">
+        <img src="./public/map_scifi_adventure_v2.webp" alt="Bản đồ Vui Học Toán Lớp 4" class="map-bg" loading="lazy" decoding="async">
 
-        <!-- Artwork coordinates match the background's centered object-fit: cover. -->
+        <!-- Artwork coordinates match the background's centered object-fit: cover (1672x941). -->
         <svg class="map-station-regions" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <polygon data-map-station=".station-math" points="180,325 215,240 300,125 350,55 440,35 500,130 590,280 620,315 760,450 715,485 600,435 465,345 310,350" />
+          <polygon data-map-station=".station-math" points="650,245 1030,245 1060,565 620,565" />
           <polygon data-map-station=".station-vietnamese" data-subject-scope="vietnamese" hidden style="display:none;" points="0,365 95,330 230,350 350,335 465,415 485,565 435,705 350,775 160,770 40,705 0,620" />
-          <polygon data-map-station="#exam-station" points="675,230 720,175 785,140 850,140 910,190 955,270 945,330 880,375 740,370 675,325" />
-          <polygon data-map-station="#admin-station" points="965,280 1000,200 1110,185 1170,240 1165,375 1120,430 980,440 945,390" />
-          <polygon data-map-station="#quest-station" points="965,280 1000,200 1110,185 1170,240 1165,375 1120,430 980,440 945,390" />
-          <polygon data-map-station="#shop-station" points="1185,365 1220,320 1295,290 1360,335 1390,420 1350,485 1230,490 1175,440" />
-          <polygon data-map-station="#treasure-station" points="1250,570 1340,510 1445,525 1520,610 1510,735 1450,795 1320,780 1210,710 1215,630" />
+          <polygon data-map-station="#exam-station" points="155,75 430,75 435,380 150,380" />
+          <polygon data-map-station="#admin-station" points="515,25 785,25 790,305 510,305" />
+          <polygon data-map-station="#quest-station" points="515,25 785,25 790,305 510,305" />
+          <polygon data-map-station="#shop-station" hidden style="display:none;" points="1185,365 1220,320 1295,290 1360,335 1390,420 1350,485 1230,490 1175,440" />
+          <polygon data-map-station="#treasure-station" points="1245,395 1525,395 1530,705 1240,705" />
         </svg>
 
-        <!-- Nút Hướng dẫn (Gắn liền với Map, co giãn theo tỷ lệ Map) -->
-        <div class="station station-guide" style="top: 46%; left: 67%; z-index: 50;">
+        <!-- Nút Sách Hướng dẫn thu nhỏ 50% ở góc trái dưới màn hình -->
+        <div class="station station-guide" style="left: 18px; bottom: 14px; z-index: 50;">
           <img src="./public/stations-v3/huong-dan.png" alt="Hướng dẫn" loading="lazy" decoding="async" class="station-img">
           <button id="btn-guide" class="map-guide-label" onclick="app.showGuide()" aria-label="Mở hướng dẫn"></button>
           <div id="guide-arrow"
-            style="position:absolute; top: 120%; left: 50%; transform: translateX(-50%); display:none; animation: bounce-guide 1s infinite; z-index:50; pointer-events: none;">
+            style="position:absolute; top: -115%; left: 50%; transform: translateX(-50%); display:none; animation: bounce-guide 1s infinite; z-index:50; pointer-events: none;">
             <span
-              style="font-size:3rem; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.8)); text-shadow: 0 0 10px #facc15;">⬆️</span>
+              style="font-size:2.4rem; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.8)); text-shadow: 0 0 10px #facc15;">⬇️</span>
           </div>
         </div>
 
-        <!-- Tiếng Việt: Rừng xanh bí ẩn (góc trái dưới) -->
+        <!-- Tiếng Việt (Đang bảo quản) -->
         <div class="station station-vietnamese station-artwork" data-subject="vietnamese" data-subject-scope="vietnamese" hidden style="display: none; top: 68%; left: 23%;">
           <img src="./public/stations-v3/tieng-viet.png" alt="Tiếng Việt" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Tiếng Việt</span>
         </div>
 
-        <!-- Toán học: Kim tự tháp -->
-        <div class="station station-math station-artwork" data-subject="math" style="top: 41%; left: 35%;">
-          <img src="./public/stations-v3/toan-hoc.png" alt="Toán học" loading="lazy" decoding="async" class="station-img">
-          <span class="station-label">Toán</span>
+        <!-- Luyện tập (Trọng tâm của game ở ngay chính giữa Đài Bánh Răng Mặt Trời) -->
+        <div class="station station-math station-artwork" data-subject="math" aria-label="Luyện tập" style="top: 44%; left: 50.2%;">
+          <img src="./public/stations-v3/toan-hoc.png" alt="Luyện tập" loading="lazy" decoding="async" class="station-img">
+          <span class="station-label"><img src="./public/gear_mini_accent.png" alt="" class="station-label__gear" aria-hidden="true"><span>Luyện tập</span></span>
         </div>
 
-        <!-- Đề Kiểm tra -->
-        <div id="exam-station" class="station station-practice station-artwork" data-subject="exam" style="top: 30%; left: 45%;">
-          <img id="exam-station-image" src="./public/stations-v3/luyen-de.png" alt="Luyện Đề" loading="lazy" decoding="async" class="station-img">
-          <span id="exam-station-label" class="station-label">Luyện Đề</span>
+        <!-- Giải đề (Học sinh) / Soạn Đề (Giáo viên) -->
+        <div id="exam-station" class="station station-practice station-artwork" data-subject="exam" style="top: 24%; left: 17.5%;">
+          <img id="exam-station-image" src="./public/stations-v3/luyen-de.png" alt="Giải đề" loading="lazy" decoding="async" class="station-img">
+          <span id="exam-station-label" class="station-label">Giải đề</span>
         </div>
 
         <!-- Cài Đặt (Admin) -->
-        <div id="admin-station" class="station station-settings station-artwork" style="top: 39%; left: 55%; display:none;">
+        <div id="admin-station" class="station station-settings station-artwork" style="top: 17.5%; left: 38.8%; display:none;">
           <img src="./public/stations-v3/cai-dat.png" alt="Cài đặt" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Cài đặt</span>
         </div>
 
-        <!-- Nhiệm vụ (Học sinh) - Cùng tọa độ với Cài đặt -->
-        <div id="quest-station" class="station station-quest station-artwork" style="top: 37%; left: 58%; display:none;">
+        <!-- Nhiệm vụ (Học sinh) -->
+        <div id="quest-station" class="station station-quest station-artwork" style="top: 17.5%; left: 38.8%; display:none;">
           <img src="./public/stations-v3/nhiem-vu.png" alt="Nhiệm vụ" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Nhiệm vụ</span>
         </div>
 
-        <!-- Kho Báu (Ngôi nhà có ống khói) -->
-        <div id="treasure-station" class="station station-treasure station-artwork" style="top: 76%; left: 69%;">
-          <img src="./public/stations-v3/kho-bau.png" alt="Kho báu" loading="lazy" decoding="async" class="station-img" style="transform: rotate(10deg);">
+        <!-- Kho Báu -->
+        <div id="treasure-station" class="station station-treasure station-artwork" style="top: 58.5%; left: 82.8%;">
+          <img src="./public/stations-v3/kho-bau.png" alt="Kho báu" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Kho báu</span>
         </div>
 
-        <!-- Cửa hàng Shop & Gacha -->
-        <div id="shop-station" hidden class="station station-shop station-artwork" style="top: 46%; left: 67%;">
-          <img src="./public/stations-v3/cua-hang.png" alt="Cửa hàng" loading="lazy" decoding="async" class="station-img" style="transform: rotate(10deg);">
+        <!-- Cửa hàng Shop & Gacha (Đưa vào bảo quản tạm thời) -->
+        <div id="shop-station" hidden class="station station-shop station-artwork" style="display:none; top: 46%; left: 67%;">
+          <img src="./public/stations-v3/cua-hang.png" alt="Cửa hàng" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Cửa hàng</span>
         </div>
 
-        <div class="map-title-container" aria-label="Hành trình: Kết Nối Tri Thức">
+        <div class="map-title-container" aria-label="Vui Học Toán Lớp 4">
           <span class="map-title-rope"></span>
-          <div class="map-title">Hành trình:<strong>Kết Nối Tri Thức</strong></div>
+          <div class="map-title"><img src="./public/gear_mini_accent.png" alt="" class="map-title__gear" aria-hidden="true"><span class="map-title__text">Vui Học Toán</span><strong class="map-title__grade">Lớp 4</strong><img src="./public/gear_mini_accent.png" alt="" class="map-title__gear" aria-hidden="true"></div>
         </div>
 
-        <div id="map-cat-wrapper"
-          style="position:absolute; top: 50%; left: 50%; margin-left: -75px; margin-top: -75px; width: 150px; z-index: 15; pointer-events: none; transition: top 0.8s linear, left 0.8s linear;">
+        <div id="map-cat-wrapper" hidden
+          style="display:none; position:absolute; top: 50%; left: 50%; margin-left: -75px; margin-top: -75px; width: 150px; z-index: 15; pointer-events: none;">
           <img id="map-cat" src="./public/robot_cat_normal.webp" alt="Robot mèo" class="floating-cat" loading="lazy" decoding="async"
             style="width: 100%; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.5));">
         </div>

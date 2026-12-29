@@ -262,7 +262,7 @@ test('Soạn Đề chỉ mở cho Admin và trạm đề vẫn là Luyện Đề
     document.querySelector('.station-practice')?.click();
   });
   await expect.poll(() => page.locator('#exam-select-screen').evaluate(element => element.classList.contains('active'))).toBe(true);
-  await expect(page.locator('#exam-station-label')).toHaveText('Luyện Đề');
+  await expect(page.locator('#exam-station-label')).toHaveText('Giải đề');
   await expect(page.locator('#exam-station-image')).toHaveAttribute('src', /luyen-de\.png$/);
 
   expect(supabaseRequests).toEqual([]);

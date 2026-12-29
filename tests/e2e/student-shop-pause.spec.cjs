@@ -16,7 +16,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1440, height: 900
     });
     await expect(page.locator('#shop-station')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    expect(await page.locator('.station-guide').evaluate(el => [el.style.top, el.style.left])).toEqual(['46%', '67%']);
+    expect(await page.locator('.station-guide').evaluate(el => [el.style.left, el.style.bottom])).toEqual(['18px', '14px']);
     const blocked = await page.evaluate(async () => {
       const before = app.safeStorage.getItem('equipped_pet_paused-shop');
       let calls = 0;
@@ -46,8 +46,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1440, height: 900
     await page.keyboard.press('Escape');
     await expect(page.locator('#btn-guide')).toBeFocused();
     await page.evaluate(() => { app.data.currentUser.role = 'admin'; app.auth.updateHeader(); app.shop.open(); });
-    await expect(page.locator('#shop-station')).toBeVisible();
-    await expect(page.locator('#shop-modal')).toBeVisible();
+    await expect(page.locator('#shop-station')).toBeHidden();
+    await expect(page.locator('#shop-modal')).toBeHidden();
     await page.evaluate(() => { app.shop.close(); app.data.currentUser.role = 'student'; app.auth.updateHeader(); });
     await expect(page.locator('#shop-station')).toBeHidden();
     expect(errors).toEqual([]);

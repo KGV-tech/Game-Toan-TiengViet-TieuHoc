@@ -2858,13 +2858,23 @@ const app = {
             }; // Will implement app.shop
 
             // Reuse each station's existing route, role checks and cat destination.
-            document.querySelector('.map-station-regions')?.addEventListener('click', event => {
+            const mapRegions = document.querySelector('.map-station-regions');
+            mapRegions?.addEventListener('click', event => {
                 const region = event.target.closest('[data-map-station]');
                 const station = region && document.querySelector(region.dataset.mapStation);
                 if (!station || station.hidden) return;
                 const style = getComputedStyle(station);
                 if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') return;
                 station.click();
+            });
+            mapRegions?.querySelectorAll('[data-map-station]').forEach(region => {
+                const syncHover = active => {
+                    const station = document.querySelector(region.dataset.mapStation);
+                    if (!station || station.hidden || getComputedStyle(station).display === 'none') return;
+                    station.classList.toggle('is-region-hovered', active);
+                };
+                region.addEventListener('pointerenter', () => syncHover(true));
+                region.addEventListener('pointerleave', () => syncHover(false));
             });
             document.querySelectorAll('.map-v2 .station:not(.station-guide)').forEach(station => {
                 station.setAttribute('role', 'button');
@@ -6205,8 +6215,9 @@ const app = {
             if (shopStation) shopStation.hidden = !app.shop.canAccess();
             const guideStation = document.querySelector('.station-guide');
             if (guideStation) {
-                guideStation.style.top = app.shop.canAccess() ? '82%' : '46%';
-                guideStation.style.left = app.shop.canAccess() ? '6%' : '67%';
+                guideStation.style.removeProperty('top');
+                guideStation.style.left = '18px';
+                guideStation.style.bottom = '14px';
             }
             document.querySelectorAll('[data-map-station]').forEach(region => {
                 const target = document.querySelector(region.dataset.mapStation);
@@ -6215,14 +6226,14 @@ const app = {
             if (!app.shop.canAccess()) app.shop.close();
             const managementActions = document.getElementById('admin-map-actions');
             if (managementActions) managementActions.hidden = !admin;
-            if (stationLabel) stationLabel.textContent = admin ? 'Soạn Đề' : 'Luyện Đề';
+            if (stationLabel) stationLabel.textContent = admin ? 'Soạn Đề' : 'Giải đề';
             if (station) {
                 station.dataset.role = admin ? 'admin' : 'student';
-                station.setAttribute('aria-label', admin ? 'Mở khu vực Soạn Đề' : 'Mở khu vực Luyện Đề');
+                station.setAttribute('aria-label', admin ? 'Mở khu vực Soạn Đề' : 'Mở khu vực Giải đề');
             }
             if (stationImage) {
                 stationImage.src = admin ? './public/stations-v3/soan-de.png' : './public/stations-v3/luyen-de.png';
-                stationImage.alt = admin ? 'Soạn Đề' : 'Luyện Đề';
+                stationImage.alt = admin ? 'Soạn Đề' : 'Giải đề';
             }
         },
         getComposerContentBox() {
@@ -14506,9 +14517,11 @@ const app = {
     },
 
     shop: {
-        // Tạm khóa Cửa hàng và thú cưng cho học sinh, không xóa dữ liệu đã có.
+        // Đưa Cửa hàng, Thú cưng và Vòng quay May mắn vào bảo quản tạm thời (không xóa dữ liệu đã có).
+        vaulted: true,
         studentAccessEnabled: false,
         canAccess(user = app.data.currentUser) {
+            if (this.vaulted) return false;
             return Boolean(user && (user.role?.toLowerCase() === 'admin' || this.studentAccessEnabled));
         },
         init() { },
