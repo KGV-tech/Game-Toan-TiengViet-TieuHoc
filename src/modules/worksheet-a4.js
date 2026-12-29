@@ -41,7 +41,7 @@ window.openWorksheetA4 = function (exam, markup) {
         ${headers.map(h=>`<button type="button" data-art="${h.id}" title="${h.label}"><img src="" alt="${h.label}"></button>`).join('')}</div>
         ${field(['banner',['Cao tối đa (mm)',10,55,24]])}
         ${alignment('artAlign','Căn ảnh tiêu đề')}
-        <label><input type="checkbox" id="behind"> Ảnh sau chữ (Behind Text)</label>
+        <label><input type="checkbox" id="behind"> Ảnh sau chữ (giữ nguyên màu)</label>
         ${alignment('titleAlign','Căn tên phiếu')}
         ${alignment('metaAlign','Căn môn và lớp')}
         <label><input type="checkbox" id="repeat"> Lặp ảnh trên mỗi trang</label></details>
@@ -136,7 +136,7 @@ window.openWorksheetA4 = function (exam, markup) {
             if (art!=='none' && (first || $('repeat').checked)) {
                 const img = form.querySelector('[data-art="'+art+'"] img').cloneNode();
                 img.style.objectPosition = $('artAlign').value+' center';
-                if (behind) img.classList.add('behind');
+                if (behind && first) img.classList.add('behind');
                 page.append(img);
             }
             if (first) page.append(head);
@@ -154,9 +154,17 @@ window.openWorksheetA4 = function (exam, markup) {
         // Find the fewest pages, then minimize uneven question counts and unused area.
         const mm = 96/25.4;
         const gap = n('gap')*mm;
+        const overlay = paper.querySelector('img.behind');
+        if (overlay) {
+            const boundary = head.querySelector('.exam-print__student-fields') || head;
+            const edge = boundary === head ? head.getBoundingClientRect().bottom : boundary.getBoundingClientRect().top;
+            overlay.style.maxHeight = Math.max(1,edge-overlay.getBoundingClientRect().top-2)+'px';
+            overlay.style.objectPosition = $('artAlign').value+' top';
+        }
         const capacity = first.getBoundingClientRect().height-2;
-        const rest = capacity+head.getBoundingClientRect().height+
-            (behind || $('repeat').checked?0:(paper.querySelector('img')?.getBoundingClientRect().height||0));
+        const probe = sheet(false);
+        const rest = probe.getBoundingClientRect().height-2;
+        probe.parentElement.remove();
         const heights = qs.map(q=>q.getBoundingClientRect().height);
         const best = [{pages:0,cost:0}];
         for (let i=0;i<qs.length;i++) {

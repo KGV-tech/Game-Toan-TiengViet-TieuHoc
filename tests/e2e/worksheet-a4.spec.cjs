@@ -32,9 +32,11 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   await expect(sheets.first().locator('header')).toHaveCSS('text-align','right');
   await expect(p.locator('.exam-print__meta')).toHaveCSS('justify-content','flex-end');
   for(const img of await p.locator('.sheet img').all()){
-    await expect(img).toHaveCSS('position','absolute');
-    await expect(img).toHaveCSS('object-position','0% 50%');
+    await expect(img).toHaveCSS('opacity','1');
   }
+  await expect(sheets.first().locator('img')).toHaveCSS('position','absolute');
+  await expect(sheets.first().locator('img')).toHaveCSS('object-position','0% 0%');
+  await expect(sheets.last().locator('img')).toHaveCSS('position','static');
   const pdf=await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('sample.pdf')});
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
   await p.locator('#save').click();
