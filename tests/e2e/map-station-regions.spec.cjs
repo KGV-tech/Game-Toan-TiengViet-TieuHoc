@@ -18,8 +18,8 @@ for (const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1
     await expect.poll(() => bg.evaluate(img => img.naturalWidth)).toBe(1672);
     const rect = await bg.boundingBox();
     const scale = Math.max(rect.width/1672, rect.height/941);
-    const point = (x,y) => ({x:rect.x+(rect.width-1672*scale)/2+x*scale,y:rect.y+(rect.height-941*scale)/2+y*scale});
-    for (const [id,x,y] of [['math',840,415],['exam-station',293,225],['admin-station',649,165],['treasure-station',1384,550]]) {
+    const point = (x,y) => ({x:rect.x+(rect.width-1672*scale)/2+x*scale,y:rect.y+(rect.height-941*scale)*0.25+y*scale});
+    for (const [id,x,y] of [['math',856,472],['exam-station',292,282],['admin-station',656,174],['treasure-station',1408,610]]) {
       await page.mouse.click(point(x,y).x,point(x,y).y);
       await expect.poll(() => page.evaluate(() => window.visitedStations.at(-1))).toBe(id);
     }
@@ -37,13 +37,13 @@ for (const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1
       app.auth.updateHeader();
       window.visitedStations = [];
     });
-    await page.mouse.click(point(649,165).x,point(649,165).y);
+    await page.mouse.click(point(656,174).x,point(656,174).y);
     expect(await page.evaluate(() => window.visitedStations)).toEqual(['quest-station']);
     await page.evaluate(() => {
       document.querySelector('.station-math').style.pointerEvents = 'none';
       window.visitedStations = [];
     });
-    await page.mouse.click(point(840,415).x,point(840,415).y);
+    await page.mouse.click(point(856,472).x,point(856,472).y);
     expect(await page.evaluate(() => window.visitedStations)).toEqual([]);
     await page.screenshot({path:`test-results/ui-review/map-regions-${viewport.width}.png`});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
@@ -66,7 +66,7 @@ test.describe('Thao tác chạm trên tablet', () => {
     await expect.poll(() => bg.evaluate(img => img.naturalWidth)).toBe(1672);
     const rect = await bg.boundingBox();
     const scale = Math.max(rect.width/1672, rect.height/941);
-    await page.touchscreen.tap(rect.x+(rect.width-1672*scale)/2+840*scale,rect.y+(rect.height-941*scale)/2+415*scale);
+    await page.touchscreen.tap(rect.x+(rect.width-1672*scale)/2+856*scale,rect.y+(rect.height-941*scale)*0.25+472*scale);
     await expect(page.locator('#game-screen')).toHaveClass(/active/);
     await expect(page.locator('#game-config-title')).toHaveText('VUI HỌC TOÁN');
     expect(errors).toEqual([]);

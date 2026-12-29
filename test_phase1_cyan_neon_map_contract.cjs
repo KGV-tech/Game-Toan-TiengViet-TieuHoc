@@ -14,14 +14,26 @@ assert.match(html, /<legend>Chọn Avatar<\/legend>/);
 assert.match(html, /<h2 id="change-password-title">Đổi mật khẩu<\/h2>/);
 assert.doesNotMatch(html + main, /Thợ Máy Nhí|Thợ Máy Bánh Răng|Bí Mật Bánh Răng|khóa bánh răng/i);
 
-// 2. Register centered +20%, Deep-Cyan & Neon-Cyan outer scope only (inner gameplay untouched)
+// 2. Login, Change Password & Register regression guards (left safe zone, sentence-case links, unified #052340 autofill, unclipped submit)
+assert.doesNotMatch(html, /class="glass-container login-panel"[^>]*margin-top:\s*20vh/);
+assert.match(phase1Css, /#login-screen\.screen\.active\s*\{[\s\S]*?flex-direction:\s*row\s*!important[\s\S]*?justify-content:\s*flex-start\s*!important/);
+assert.match(phase1Css, /#login-screen \.login-account-links \.login-password-link,[\s\S]*?text-transform:\s*none\s*!important/);
+assert.match(phase1Css, /#change-password-modal \.auth-password-card \.input-glass:-webkit-autofill[\s\S]*?#052340 inset !important/);
+assert.match(phase1Css, /#change-password-modal \.auth-password-card\s*\{[\s\S]*?max-height:\s*min\(94vh,\s*650px\)\s*!important[\s\S]*?overflow-y:\s*auto\s*!important/);
+assert.match(phase1Css, /#change-password-modal \.auth-password-card \.input-glass\s*\{[\s\S]*?margin:\s*0\s*!important[\s\S]*?background-color:\s*#052340\s*!important/);
+
+// 3. Register centered +20%, Deep-Cyan & Neon-Cyan outer scope only (inner gameplay untouched)
 assert.match(html, /href="\.\/src\/phase1-cyan-neon-map\.css"/);
 assert.match(html, /id="register-screen"[\s\S]{0,180}src="\.\/public\/auth_temple_bg\.webp"/);
 assert.match(phase1Css, /#register-screen \.register-panel[\s\S]*?max-width:\s*924px/);
 assert.doesNotMatch(phase1Css, /#game-play-view\s+\.question-box|#exam-play-screen|#admin-compose-screen/);
 
-// 3. Map: 4 separated Neon-contour 3D models (Luyện tập center, Giải đề, Nhiệm vụ, Kho báu), no map Mèo Máy, 50% Guide book bottom-left, 2x Vui Học Toán · Lớp 4 banner
-assert.match(html, /class="station station-math[^"]*"[^>]*style="top:\s*44%;\s*left:\s*50\.2%;"/);
+// 4. Map: Aspect-ratio-locked 4 pedestal 3D models (0.0px drift across 2.1:1, 16:9, 4:3), no map Mèo Máy, 50% Guide book, 2x banner
+assert.match(html, /class="station station-math[^"]*"[^>]*style="top:\s*50\.16%;\s*left:\s*51\.2%;"/);
+assert.match(phase1Css, /--map-scale:\s*max\(calc\(100vw\s*\/\s*1672\),\s*calc\(100vh\s*\/\s*941\)\)/);
+assert.match(phase1Css, /#map-screen \.map-v2 \.map-bg\s*\{[\s\S]*?object-position:\s*50%\s*25%\s*!important/);
+assert.match(phase1Css, /#map-screen \.map-v2 \.station-math\s*\{[\s\S]*?--px:\s*856;[\s\S]*?--py:\s*472;/);
+assert.match(phase1Css, /#map-screen \.admin-map-actions\s*\{[\s\S]*?justify-items:\s*end\s*!important/);
 assert.match(html, /<span>Luyện tập<\/span>/);
 assert.match(html, /id="exam-station-label"[^>]*>Giải đề<\/span>/);
 assert.match(main, /stationLabel\.textContent = admin \? 'Soạn Đề' : 'Giải đề'/);
@@ -30,12 +42,12 @@ assert.match(router, /catWrapper\.hidden \|\| getComputedStyle\(catWrapper\)\.di
 assert.match(phase1Css, /\.station:not\(\.station-guide\):is\(:hover, :focus-visible, :active, \.is-region-hovered\) \.station-img/);
 assert.match(html, /class="map-title__text">Vui Học Toán<\/span><strong class="map-title__grade">Lớp 4<\/strong>/);
 
-// 4. Shop / Pets / Lucky Wheel safely vaulted without deleting data
+// 5. Shop / Pets / Lucky Wheel safely vaulted without deleting data
 assert.ok(fs.existsSync('archive/shop-pets-lucky-vault/README.md'));
 assert.match(main, /vaulted:\s*true/);
 assert.match(phase1Css, /#shop-station,[\s\S]*?#shop-modal,[\s\S]*?#skill-bar-container[\s\S]*?display:\s*none !important/);
 
-// 5. All new assets exist on disk
+// 6. All new assets exist on disk
 for (const p of [
   'public/login_reference_bg.webp',
   'public/auth_temple_bg.webp',
@@ -53,4 +65,4 @@ for (const p of [
   assert.ok(fs.existsSync(p), `Missing Phase 1 asset: ${p}`);
 }
 
-console.log('Phase 1 Deep-Cyan Neon-Model Map & Vault preservation contract verified.');
+console.log('Phase 1 Deep-Cyan Neon-Model Map & Hotfix v8 layout/pedestal/auth contract verified.');
