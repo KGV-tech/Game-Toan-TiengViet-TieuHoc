@@ -19,12 +19,12 @@ for (const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1
     const rect = await bg.boundingBox();
     const scale = Math.max(rect.width/1672, rect.height/941);
     const point = (x,y) => ({x:rect.x+(rect.width-1672*scale)/2+x*scale,y:rect.y+(rect.height-941*scale)/2+y*scale});
-    for (const [id,x,y] of [['math',390,210],['vietnamese',260,600],['exam-station',810,260],['admin-station',1050,320],['shop-station',1280,390],['treasure-station',1370,630]]) {
+    for (const [id,x,y] of [['math',390,210],['exam-station',810,260],['admin-station',1050,320],['shop-station',1280,390],['treasure-station',1370,630]]) {
       await page.mouse.click(point(x,y).x,point(x,y).y);
       await expect.poll(() => page.evaluate(() => window.visitedStations.at(-1))).toBe(id);
     }
     await page.mouse.click(point(830,550).x,point(830,550).y);
-    expect(await page.evaluate(() => window.visitedStations.length)).toBe(6);
+    expect(await page.evaluate(() => window.visitedStations.length)).toBe(5);
     await page.locator('.station-math').focus();
     await page.keyboard.press('Enter');
     expect(await page.evaluate(() => window.visitedStations.at(-1))).toBe('math');

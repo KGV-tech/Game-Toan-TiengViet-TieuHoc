@@ -290,7 +290,32 @@ const app = {
             if (!Object.prototype.hasOwnProperty.call(row, 'imageurl')) return row;
             return { ...row, imageUrl: row.imageurl };
         },
-        async fetchPageFromSupabase(table, { page = 0, pageSize = 100, filterCol = '', filterVal = '', columns = '' } = {}) {
+        applySupabaseScopeQuery(query, filters = []) {
+            let scoped = query;
+            for (const item of (Array.isArray(filters) ? filters : [])) {
+                if (!item?.col || item.val === undefined || item.val === null) continue;
+                if (item.op === 'in' && Array.isArray(item.val) && typeof scoped?.in === 'function') {
+                    scoped = scoped.in(item.col, item.val);
+                } else if (item.op === 'eq' && typeof scoped?.eq === 'function') {
+                    scoped = scoped.eq(item.col, item.val);
+                }
+            }
+            return scoped;
+        },
+        filterScopedTableRows(table, rows) {
+            if (!Array.isArray(rows) || !app.scope) return Array.isArray(rows) ? rows : [];
+            if (table === 'game_questions' || table === 'question_templates') {
+                return app.scope.filterRecords(rows);
+            }
+            if (table === 'game_exams' || table === 'game_worksheets') {
+                return app.scope.filterRecords(rows, { allowEmptyClass: true, allowEmptySubject: true });
+            }
+            if (table === 'game_quests') {
+                return app.scope.filterRecords(rows, { allowEmptyClass: true, allowEmptySubject: true, allowAnySubject: true });
+            }
+            return rows;
+        },
+        async fetchPageFromSupabase(table, { page = 0, pageSize = 100, filterCol = '', filterVal = '', filters = [], columns = '' } = {}) {
             const safePage = Number.isInteger(page) && page >= 0 ? page : 0;
             const safePageSize = Math.min(500, Math.max(1, Number(pageSize) || 100));
             if (!window.supabase) return { data: [], page: safePage, pageSize: safePageSize, hasMore: false, error: null };
@@ -299,6 +324,7 @@ const app = {
             if (filterCol && filterVal) query = table === 'game_settings' && filterCol === 'id'
                 ? query.eq(filterCol, filterVal)
                 : query.ilike(filterCol, `%${filterVal}%`);
+            if (filters.length) query = this.applySupabaseScopeQuery(query, filters);
             const { data, error } = await query.range(from, from + safePageSize - 1);
             if (error) {
                 console.error(`Error fetching ${table}:`, error);
@@ -318,6 +344,7 @@ const app = {
                     pageSize,
                     filterCol,
                     filterVal,
+                    filters: options.filters || app.scope?.getSupabaseScopeFilters?.(table) || [],
                     columns: options.columns
                 });
                 if (result.error || result.data.length === 0) break;
@@ -341,10 +368,10 @@ const app = {
                 this.fetchAllFromSupabase('game_quests')
             ]).then(([questions, templates, quests]) => {
                 if (this.currentUser?.role?.toLowerCase() !== 'admin') return false;
-                this.libraryQuestions = questions;
+                this.libraryQuestions = this.filterScopedTableRows('game_questions', questions);
                 this.hydrateQuestionLessons(this.libraryQuestions);
-                this.questionTemplates = templates;
-                this.quests = quests;
+                this.questionTemplates = this.filterScopedTableRows('question_templates', templates);
+                this.quests = this.filterScopedTableRows('game_quests', quests);
                 this.hydrateQuestCurriculum(this.quests);
                 this.adminDataLoaded = true;
                 return true;
@@ -830,12 +857,21 @@ const app = {
             const lesson = String(question.lesson || question.config?.lesson || '').trim();
             const classMatch = classlevel.match(/^Lớp\s+([1-5])$/i);
             const classNumber = classMatch ? classMatch[1] : '';
-            const validSubjects = ['Toán', 'Tiếng Việt'];
+            const activeClassLabels = app.scope?.getActiveClassLabels?.() || ['Lớp 4'];
+            const validSubjects = app.scope?.getActiveSubjectLabels?.() || ['Toán'];
             const subjectKey = subject === 'Toán' ? 'math' : (subject === 'Tiếng Việt' ? 'vietnamese' : '');
             const semesterKey = semester === 'Học kỳ 1' ? 'hk1' : (semester === 'Học kỳ 2' ? 'hk2' : '');
 
-            if (!classNumber) return 'Cấp lớp phải là từ Lớp 1 đến Lớp 5.';
-            if (!validSubjects.includes(subject)) return 'Môn học chỉ được là Toán hoặc Tiếng Việt.';
+            if (!classNumber || (app.scope && !app.scope.isClassActive(classNumber))) {
+                return activeClassLabels.length === 1
+                    ? `Hiện tại hệ thống chỉ kích hoạt ${activeClassLabels[0]}.`
+                    : `Cấp lớp phải thuộc: ${activeClassLabels.join(', ')}.`;
+            }
+            if (!validSubjects.includes(subject)) {
+                return validSubjects.length === 1
+                    ? `Hiện tại hệ thống chỉ kích hoạt môn ${validSubjects[0]}.`
+                    : `Môn học chỉ được là ${validSubjects.join(' hoặc ')}.`;
+            }
             if (!semesterKey) return 'Học kỳ phải là Học kỳ 1 hoặc Học kỳ 2.';
 
             const validTopics = app.constants.topics[classNumber]?.[subjectKey]?.[semesterKey] || [];
@@ -1129,6 +1165,7 @@ const app = {
                         }
                     })
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_questions' }, async (payload) => {
+                        if (payload.new && app.scope && !app.scope.isRecordActive(payload.new)) return;
                         console.log('Realtime DB Change received (Questions)!', payload);
                         if (payload.eventType === 'INSERT') {
                             if (!this.libraryQuestions.find(q => q.id === payload.new.id)) this.libraryQuestions.push(payload.new);
@@ -1148,6 +1185,7 @@ const app = {
                         }
                     })
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_exams' }, async (payload) => {
+                        if (payload.new && app.scope && !app.scope.isRecordActive(payload.new, { allowEmptyClass: true, allowEmptySubject: true })) return;
                         console.log('Realtime DB Change received (Exams)!', payload);
                         this.applyExamRealtimeChange(payload);
                         if (app.admin && document.getElementById('treasure-modal')?.classList.contains('active') && app.admin.currentContext === 'admin-settings') {
@@ -1985,7 +2023,7 @@ const app = {
                 const localWorksheets = app.data.loadLocalWorksheets();
                 const pendingWorksheetSnapshot = app.data.loadPendingWorksheetSnapshot();
                 const isAdmin = user.role?.toLowerCase() === 'admin';
-                const clLvl = String(user.classlevel || '5').replace('Lớp ', '').trim();
+                const clLvl = String(user.classlevel || app.scope?.defaultClass || '4').replace('Lớp ', '').trim();
                 // Read-only collections have no dependency on each other. Start
                 // both groups after the profile is approved, then apply settings
                 // before hydrating question/quest metadata as before.
@@ -2007,20 +2045,21 @@ const app = {
                         app.data.fetchAllFromSupabase('user_pets', 'user_username', user.username)
                     ])
                 ]);
-                if (isAdmin && exams.length > 0 && pendingExamSnapshot !== null) {
-                    // Giữ lại đề mới/chỉnh sửa đang chờ đồng bộ nếu lần lưu trước gặp lỗi mạng hoặc RLS.
-                    app.data.exams = app.data.mergeExamSnapshots(exams, pendingExamSnapshot);
-                } else if (isAdmin && exams.length === 0) {
-                    app.data.exams = pendingExamSnapshot ?? localExams;
+                const scopedExams = app.data.filterScopedTableRows('game_exams', exams);
+                const scopedWorksheets = app.data.filterScopedTableRows('game_worksheets', worksheets);
+                if (isAdmin && scopedExams.length > 0 && pendingExamSnapshot !== null) {
+                    app.data.exams = app.data.mergeExamSnapshots(scopedExams, pendingExamSnapshot);
+                } else if (isAdmin && scopedExams.length === 0) {
+                    app.data.exams = app.data.filterScopedTableRows('game_exams', pendingExamSnapshot ?? localExams);
                 } else {
-                    app.data.exams = exams;
+                    app.data.exams = scopedExams;
                 }
-                if (isAdmin && worksheets.length > 0 && pendingWorksheetSnapshot !== null) {
-                    app.data.worksheets = app.data.mergeExamSnapshots(worksheets, pendingWorksheetSnapshot);
-                } else if (isAdmin && worksheets.length === 0) {
-                    app.data.worksheets = pendingWorksheetSnapshot ?? localWorksheets;
+                if (isAdmin && scopedWorksheets.length > 0 && pendingWorksheetSnapshot !== null) {
+                    app.data.worksheets = app.data.mergeExamSnapshots(scopedWorksheets, pendingWorksheetSnapshot);
+                } else if (isAdmin && scopedWorksheets.length === 0) {
+                    app.data.worksheets = app.data.filterScopedTableRows('game_worksheets', pendingWorksheetSnapshot ?? localWorksheets);
                 } else {
-                    app.data.worksheets = worksheets;
+                    app.data.worksheets = scopedWorksheets;
                 }
                 const deletedWorksheetIds = new Set(app.data.loadWorksheetDeletedIds().map(String));
                 app.data.worksheets = app.data.worksheets.filter(worksheet => !deletedWorksheetIds.has(String(worksheet.id)));
@@ -2049,10 +2088,10 @@ const app = {
                 } else {
                     loginStage = 'load-student-data';
                     const [questions, templates, , quests, userQuests, userPets] = roleData;
-                    app.data.libraryQuestions = questions;
+                    app.data.libraryQuestions = app.data.filterScopedTableRows('game_questions', questions);
                     app.data.hydrateQuestionLessons(app.data.libraryQuestions);
-                    app.data.questionTemplates = templates;
-                    app.data.quests = quests;
+                    app.data.questionTemplates = app.data.filterScopedTableRows('question_templates', templates);
+                    app.data.quests = app.data.filterScopedTableRows('game_quests', quests);
                     app.data.hydrateQuestCurriculum(app.data.quests);
                     app.data.userQuests = userQuests;
                     app.data.userPets = userPets;
@@ -2753,7 +2792,20 @@ const app = {
             }
         },
 
+        syncScopeVisibility() {
+            document.querySelectorAll('[data-subject-scope]').forEach(el => {
+                const sub = el.getAttribute('data-subject-scope');
+                const active = app.scope ? app.scope.isSubjectActive(sub) : true;
+                el.hidden = !active;
+                el.style.display = active ? '' : 'none';
+            });
+            if (app.scope && app.scope.getActiveSubjectKeys().length === 1) {
+                const onlySubject = app.scope.getActiveSubjectKeys()[0];
+                if (app.exam?.filters && !app.exam.filters.subject) app.exam.filters.subject = onlySubject;
+            }
+        },
         init() {
+            this.syncScopeVisibility();
             document.querySelectorAll('.station[data-subject]').forEach(el => {
                 el.onclick = () => {
                     const isAdmin = app.data.currentUser?.role?.toLowerCase() === 'admin';
@@ -2841,7 +2893,7 @@ const app = {
             if (adminSelector) adminSelector.style.display = isAdmin ? 'block' : 'none';
             document.getElementById('topics-list')?.removeAttribute('data-expanded');
             if (isAdmin && !this.state.adminclasslevel) {
-                this.state.adminclasslevel = '5';
+                this.state.adminclasslevel = app.scope?.defaultClass || '4';
             }
             if (isAdmin) {
                 document.querySelectorAll('#admin-class-btns .btn-opt').forEach(b => {
@@ -2949,7 +3001,7 @@ const app = {
                 return;
             }
 
-            const classlevel = String(this.state.adminclasslevel || '5').replace('Lớp ', '').trim();
+            const classlevel = String(this.state.adminclasslevel || app.scope?.defaultClass || '4').replace('Lớp ', '').trim();
             const subject = this.state.subject;
             const previousLocks = app.data.settings?.topicLocks || {};
             const topicLocks = JSON.parse(JSON.stringify(previousLocks));
@@ -2998,7 +3050,7 @@ const app = {
         },
         getLearningClassLevel() {
             const isAdmin = this.isAdmin();
-            const raw = isAdmin ? (this.state.adminclasslevel || '5') : (app.data.currentUser?.classlevel || '5');
+            const raw = isAdmin ? (this.state.adminclasslevel || app.scope?.defaultClass || '4') : (app.data.currentUser?.classlevel || app.scope?.defaultClass || '4');
             return String(raw).replace(/^Lớp\s*/i, '').trim() || '5';
         },
         getLearningPlan() {
@@ -3310,7 +3362,7 @@ const app = {
         renderTopics() {
             const isAdmin = this.isAdmin();
             const isManaging = isAdmin && this.state.adminTopicMode === 'manage';
-            let clLevel = isAdmin ? (this.state.adminclasslevel || '5') : (app.data.currentUser ? app.data.currentUser.classlevel : '5');
+            let clLevel = isAdmin ? (this.state.adminclasslevel || app.scope?.defaultClass || '4') : (app.data.currentUser ? app.data.currentUser.classlevel : (app.scope?.defaultClass || '4'));
             clLevel = String(clLevel).replace('Lớp ', '').trim();
 
             const topicDict = app.constants.topics[clLevel] || { math: { hk1: [], hk2: [] }, vietnamese: { hk1: [], hk2: [] } };
@@ -3425,7 +3477,7 @@ const app = {
                 return;
             }
 
-            let clLevel = isAdmin ? (this.state.adminclasslevel || '5') : (app.data.currentUser ? app.data.currentUser.classlevel : '5');
+            let clLevel = isAdmin ? (this.state.adminclasslevel || app.scope?.defaultClass || '4') : (app.data.currentUser ? app.data.currentUser.classlevel : (app.scope?.defaultClass || '4'));
             clLevel = String(clLevel).replace('Lớp ', '').trim();
 
             if (!isAdmin && this.state.selectedTopics.some(topic => (
@@ -5625,7 +5677,7 @@ const app = {
             const date = new Date();
             const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hourCycle: 'h23' }).formatToParts(date).map(part => [part.type, part.value]));
             const dStr = `${dateParts.hour}:${dateParts.minute} ${dateParts.day}/${dateParts.month}/${dateParts.year}`;
-            const classlevel = String(app.data.currentUser?.classlevel || '5').replace(/^Lớp\s*/i, '');
+            const classlevel = String(app.data.currentUser?.classlevel || app.scope?.defaultClass || '4').replace(/^Lớp\s*/i, '');
             const completedTopic = selectedTopics.length === 1 ? selectedTopics[0] : null;
             const passingPracticeRound = !this.state.examName
                 && completedTopic
@@ -5699,7 +5751,7 @@ const app = {
 
     exam: {
         filters: { subject: '', period: '' },
-        state: { questions: [], name: '', historyDetails: [], score: 0, adminclasslevel: '5', examId: null, questId: null, attemptId: null, finished: false },
+        state: { questions: [], name: '', historyDetails: [], score: 0, adminclasslevel: '4', examId: null, questId: null, attemptId: null, finished: false },
 
         setAdminClass(level, btn) {
             this.state.adminclasslevel = level;
@@ -6018,12 +6070,15 @@ const app = {
             return true;
         },
         start(forcedExamId = null, questId = null) {
+            if (!this.filters.subject && app.scope?.getActiveSubjectKeys?.().length === 1) {
+                this.filters.subject = app.scope.getActiveSubjectKeys()[0];
+            }
             if (!this.filters.subject || !this.filters.period) {
                 return alert('Vui lòng chọn môn học và thời gian!');
             }
 
             const isAdmin = app.data.currentUser && app.data.currentUser.role?.toLowerCase() === 'admin';
-            let clLevel = isAdmin ? (this.state.adminclasslevel || '5') : (app.data.currentUser ? app.data.currentUser.classlevel : '5');
+            let clLevel = isAdmin ? (this.state.adminclasslevel || app.scope?.defaultClass || '4') : (app.data.currentUser ? app.data.currentUser.classlevel : (app.scope?.defaultClass || '4'));
             clLevel = String(clLevel).replace('Lớp ', '').trim();
 
             const mappedSubject = this.filters.subject === 'math' ? 'Toán' : 'Tiếng Việt';
@@ -8041,7 +8096,7 @@ const app = {
             const draft = this.teamCompetitionDraft || {};
             const mode = document.getElementById('team-comp-mode')?.value || draft.participantMode || 'manual';
             const count = Number(document.getElementById('team-comp-team-count')?.value || draft.teamCount || 2);
-            const students = this.getTeamCompetitionParticipants(document.getElementById('team-comp-class')?.value || draft.classlevel || '5', document.getElementById('team-comp-class-name')?.value || draft.className || '', draft.excludedStudentUsernames);
+            const students = this.getTeamCompetitionParticipants(document.getElementById('team-comp-class')?.value || draft.classlevel || (app.scope?.defaultClass || '4'), document.getElementById('team-comp-class-name')?.value || draft.className || '', draft.excludedStudentUsernames);
             draft.participantMode = mode;
             draft.teamCount = Number.isInteger(count) && count > 1 ? count : 2;
             if (mode === 'random') {
@@ -8066,7 +8121,7 @@ const app = {
         randomizeTeamCompetition() {
             this.syncTeamCompetitionDraftFromDom();
             const draft = this.teamCompetitionDraft || {};
-            const students = this.getTeamCompetitionParticipants(draft.classlevel || '5', draft.className || '', draft.excludedStudentUsernames);
+            const students = this.getTeamCompetitionParticipants(draft.classlevel || (app.scope?.defaultClass || '4'), draft.className || '', draft.excludedStudentUsernames);
             try {
                 draft.participantMode = 'random';
                 const teamCount = Number(draft.teamCount || 2);
@@ -8201,7 +8256,7 @@ const app = {
         },
         collectTeamCompetitionForm() {
             const draft = this.teamCompetitionDraft || {};
-            const classlevel = document.getElementById('team-comp-class')?.value || draft.classlevel || '5';
+            const classlevel = document.getElementById('team-comp-class')?.value || draft.classlevel || (app.scope?.defaultClass || '4');
             const className = document.getElementById('team-comp-class-name')?.value || draft.className || '';
             const teamCount = Number(document.getElementById('team-comp-team-count')?.value || draft.teamCount || 2);
             const mode = document.getElementById('team-comp-mode')?.value || draft.participantMode || 'manual';
@@ -8251,7 +8306,7 @@ const app = {
             if (editId) this.teamCompetitionDraft = app.teamCompetition.store.get(editId);
             if (!this.teamCompetitionDraft) {
                 this.teamCompetitionDraft = app.teamCompetition.normalizeCompetition({
-                    name: '', classlevel: '5', participantMode: 'manual', teamCount: 2,
+                    name: '', classlevel: app.scope?.defaultClass || '4', participantMode: 'manual', teamCount: 2,
                     teams: [
                         { id: 'team-1', name: 'Nhóm 1', memberUsernames: [], leaderUsername: '' },
                         { id: 'team-2', name: 'Nhóm 2', memberUsernames: [], leaderUsername: '' }
@@ -8261,7 +8316,7 @@ const app = {
             const draft = this.teamCompetitionDraft;
             const box = this.getQuestContentArea();
             if (!box) return;
-            const classlevel = draft.classlevel || '5';
+            const classlevel = draft.classlevel || (app.scope?.defaultClass || '4');
             const classNames = this.getTeamCompetitionClassNames(classlevel);
             const className = app.data.normalizeClassName(draft.className);
             const allStudents = this.getTeamCompetitionStudents(classlevel, className);
@@ -8274,7 +8329,7 @@ const app = {
             draft.teamCount = teamCount;
             draft.teams = teams;
             const esc = value => app.data.sanitizeHTML(value ?? '');
-            const classOptions = [1, 2, 3, 4, 5].map(level => `<option value="${level}" ${String(level) === String(classlevel) ? 'selected' : ''}>Lớp ${level}</option>`).join('');
+            const classOptions = (app.scope?.getActiveClassNumbers?.() || ['4']).map(level => `<option value="${level}" ${String(level) === String(classlevel) ? 'selected' : ''}>Lớp ${level}</option>`).join('');
             const classNameOptions = [`<option value="">Tất cả học sinh Lớp ${esc(classlevel)}</option>`, ...classNames.map(name => `<option value="${esc(name)}" ${name === className ? 'selected' : ''}>Lớp ${esc(name)}</option>`)].join('');
             const examOptions = exams.map(exam => `<option value="${app.data.sanitizeHTML(exam.id)}">${esc(`${exam.subject || ''} · ${exam.period || ''} · ${exam.name || 'Đề'} (${exam.questions.length} câu)` )}</option>`).join('');
             const studentLabel = student => `${student.fullname || student.username}${app.data.normalizeClassName(student.class_name) ? ` · ${app.data.normalizeClassName(student.class_name)}` : ''} (${student.username})`;
@@ -8927,8 +8982,8 @@ const app = {
                         <header class="quest-form-section__header"><span class="quest-form-section__number">01</span><div><h4 id="quest-form-basic-title">Mục tiêu nhiệm vụ</h4><p>Đặt tên và chỉ số hoàn thành để cô dễ theo dõi tiến độ.</p></div></header>
                         <div class="quest-form-grid">
                             <label class="quest-form-field quest-form-field--wide"><span>Tên nhiệm vụ</span><input type="text" id="quest-title" class="form-input" placeholder="Ví dụ: Hoàn thành 3 bài Toán xuất sắc"><small>Viết ngắn gọn, bắt đầu bằng một động từ rõ ràng.</small></label>
-                            <label class="quest-form-field"><span>Cấp lớp</span><select id="quest-target-classlevel" class="form-input" onchange="app.admin.updateQuestAssignmentTarget()"><option value="">Tất cả cấp lớp</option><option value="1">Cấp lớp 1</option><option value="2">Cấp lớp 2</option><option value="3">Cấp lớp 3</option><option value="4">Cấp lớp 4</option><option value="5">Cấp lớp 5</option></select><small>Chỉ học sinh thuộc cấp lớp này mới thấy nhiệm vụ.</small></label>
-                            <label class="quest-form-field"><span>Môn học</span><select id="quest-subject" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="any">Bất kỳ</option><option value="math">Toán</option><option value="vietnamese">Tiếng Việt</option></select></label>
+                            <label class="quest-form-field"><span>Cấp lớp</span><select id="quest-target-classlevel" class="form-input" onchange="app.admin.updateQuestAssignmentTarget()"><option value="">Tất cả cấp lớp</option>${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="${n}">Cấp lớp ${n}</option>`).join('')}</select><small>Chỉ học sinh thuộc cấp lớp này mới thấy nhiệm vụ.</small></label>
+                            <label class="quest-form-field"><span>Môn học</span><select id="quest-subject" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="any">Bất kỳ</option>${(app.scope?.getActiveSubjectKeys?.() || ['math']).map(k => `<option value="${k}">${app.scope?.subjectLabelOf?.(k) || 'Toán'}</option>`).join('')}</select></label>
                             <label class="quest-form-field"><span>Thời gian bắt đầu <small>(tùy chọn)</small></span><input type="datetime-local" id="quest-start-at" class="form-input" step="60"><small>Để trống nếu nhiệm vụ có thể bắt đầu ngay.</small></label>
                             <label class="quest-form-field"><span>Thời gian kết thúc <small>(tùy chọn)</small></span><input type="datetime-local" id="quest-end-at" class="form-input" step="60"><small>Để trống nếu nhiệm vụ không có hạn kết thúc.</small></label>
                             <label class="quest-form-field"><span>Điểm tối thiểu</span><div class="quest-form-input-with-unit"><input type="number" id="quest-score" class="form-input" value="80" min="0" max="100"><span>điểm</span></div></label>
@@ -8939,7 +8994,7 @@ const app = {
                     <section id="quest-curriculum-fields" class="admin-curriculum-panel quest-form-section quest-form-curriculum" hidden aria-label="Phạm vi chương trình Toán">
                         <header class="quest-form-section__header"><span class="quest-form-section__number quest-form-section__number--amber">02</span><div><h4>Phạm vi chương trình</h4><p>Chỉ hiện khi nhiệm vụ dành cho Toán; có thể đi sâu đến đúng Bài học.</p></div></header>
                         <div class="quest-form-grid quest-form-grid--curriculum">
-                            <label class="quest-form-field"><span>Cấp lớp nội dung</span><select id="quest-classlevel" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="">Tất cả cấp lớp</option><option value="Lớp 1">Lớp 1</option><option value="Lớp 2">Lớp 2</option><option value="Lớp 3">Lớp 3</option><option value="Lớp 4">Lớp 4</option><option value="Lớp 5">Lớp 5</option></select></label>
+                            <label class="quest-form-field"><span>Cấp lớp nội dung</span><select id="quest-classlevel" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="">Tất cả cấp lớp</option>${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(lbl => `<option value="${lbl}">${lbl}</option>`).join('')}</select></label>
                             <label class="quest-form-field"><span>Học kỳ</span><select id="quest-semester" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="Học kỳ 1">Học kỳ 1</option><option value="Học kỳ 2">Học kỳ 2</option></select></label>
                             <label class="quest-form-field quest-form-field--wide"><span>Chủ đề</span><select id="quest-topic" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="">Không giới hạn Chủ đề</option></select></label>
                             <label id="quest-lesson-field" class="quest-form-field quest-form-field--wide" hidden><span>Bài học</span><select id="quest-lesson" class="form-input" data-selected=""></select><small>Không chọn để giao theo toàn bộ Chủ đề.</small></label>
@@ -9217,7 +9272,7 @@ const app = {
                     </header>
                     <div class="learning-release-controls" aria-label="Phạm vi lớp học">
                         <input type="hidden" id="learning-release-subject" value="${isVietnamese ? 'vietnamese' : 'math'}">
-                        <label><span>Lớp</span><select id="learning-release-class" class="form-input" onchange="app.admin.renderLessonReleaseEditor()"><option value="1">Lớp 1</option><option value="2">Lớp 2</option><option value="3">Lớp 3</option><option value="4" selected>Lớp 4</option><option value="5">Lớp 5</option></select></label>
+                        <label><span>Lớp</span><select id="learning-release-class" class="form-input" onchange="app.admin.renderLessonReleaseEditor()">${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="${n}" ${n === '4' ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
                         <label for="learning-release-semester"><span>Thời gian</span><select id="learning-release-semester" class="form-input" onchange="app.admin.renderLessonReleaseEditor()"><option value="all" selected>Cả năm</option><option value="hk1">Học kỳ 1</option><option value="hk2">Học kỳ 2</option></select></label>
                     </div>
                 </aside>
@@ -9286,7 +9341,7 @@ const app = {
                             </header>
                             <section class="settings-practice-pass" aria-labelledby="practice-pass-title">
                                 <p class="settings-practice-pass__desc">Giới hạn trong mốc giáo viên đã mở. Không cộng dồn các lượt.</p>
-                                <div class="settings-fields settings-fields--single-col">${['math', 'vietnamese'].map(subject => {
+                                <div class="settings-fields settings-fields--single-col">${(app.scope?.getActiveSubjectKeys?.() || ['math']).map(subject => {
                                     const policy = app.learningPath.getPracticePolicy(app.data.settings, subject);
                                     const name = subject === 'math' ? 'Toán' : 'Tiếng Việt';
                                     return `<div class="settings-field"><label class="settings-field__content" for="setting-pass-${subject}-enabled"><input type="checkbox" id="setting-pass-${subject}-enabled" ${policy.enabled ? 'checked' : ''}> <strong>${name}: yêu cầu đủ điểm để qua bài</strong></label><label class="settings-input-wrap" for="setting-pass-${subject}-score"><span>Điểm tối thiểu</span><input id="setting-pass-${subject}-score" type="number" class="form-input" min="0" max="10" step="1" value="${policy.score}" inputmode="numeric"><span>/10</span></label><small class="settings-field__help">Bỏ chọn: được làm mọi bài giáo viên đã mở.</small></div>`;
@@ -9309,10 +9364,13 @@ const app = {
             if (isNaN(hardTime) || hardTime < 5 || hardTime > 30) return alert('Thời gian mức độ Khó phải từ 5 đến 30 giây!');
             if (isNaN(examTime) || examTime < 1 || examTime > 99) return alert('Thời gian Giải đề Kiểm tra phải từ 1 đến 99 phút!');
 
-            const practicePass = Object.fromEntries(['math', 'vietnamese'].map(subject => [subject, {
+            const activePassSubjects = app.scope?.getActiveSubjectKeys?.() || ['math'];
+            const updatedPass = Object.fromEntries(activePassSubjects.map(subject => [subject, {
                 enabled: document.getElementById(`setting-pass-${subject}-enabled`).checked,
                 score: document.getElementById(`setting-pass-${subject}-score`).value.trim() === '' ? NaN : Number(document.getElementById(`setting-pass-${subject}-score`).value)
             }]));
+            if (Object.values(updatedPass).some(policy => !Number.isInteger(policy.score) || policy.score < 0 || policy.score > 10)) return alert('Điểm tối thiểu phải là số nguyên từ 0 đến 10.');
+            const practicePass = { ...(app.data.settings.practicePass || {}), ...updatedPass };
             if (Object.values(practicePass).some(policy => !Number.isInteger(policy.score) || policy.score < 0 || policy.score > 10)) return alert('Điểm tối thiểu phải là số nguyên từ 0 đến 10.');
             const previous = { ...app.data.settings };
 
@@ -9476,8 +9534,8 @@ const app = {
                   <div class="template-library__header-actions"><span class="template-library__count" role="status">${visible.length}/${templates.length} mẫu</span><button type="button" id="btn-template-create" class="template-library__create" onclick="app.admin.renderTemplateForm(null)">＋ Tạo cấu hình câu hỏi mới</button></div>
                 </header>
                 <div class="template-library__filters" aria-label="Bộ lọc kho cấu hình câu hỏi">
-                  <label><span>Cấp lớp</span><select class="filter-input template-library__select" aria-label="Lọc cấp lớp" onchange="app.admin.setTemplateFilter('classlevel', this.value)">${optionList(['Lớp 1','Lớp 2','Lớp 3','Lớp 4','Lớp 5'], filters.classlevel, 'Tất cả cấp lớp')}</select></label>
-                  <label><span>Môn học</span><select class="filter-input template-library__select" aria-label="Lọc môn học" onchange="app.admin.setTemplateFilter('subject', this.value)">${optionList(['Toán','Tiếng Việt'], filters.subject, 'Tất cả môn học')}</select></label>
+                  <label><span>Cấp lớp</span><select class="filter-input template-library__select" aria-label="Lọc cấp lớp" onchange="app.admin.setTemplateFilter('classlevel', this.value)">${optionList(app.scope?.getActiveClassLabels?.() || ['Lớp 4'], filters.classlevel, 'Tất cả cấp lớp')}</select></label>
+                  <label><span>Môn học</span><select class="filter-input template-library__select" aria-label="Lọc môn học" onchange="app.admin.setTemplateFilter('subject', this.value)">${optionList(app.scope?.getActiveSubjectLabels?.() || ['Toán'], filters.subject, 'Tất cả môn học')}</select></label>
                   <label><span>Chủ đề</span><select class="filter-input template-library__select" aria-label="Lọc chủ đề" onchange="app.admin.setTemplateFilter('topic', this.value)">${optionList(topicOptions, filters.topic, 'Tất cả chủ đề')}</select></label>
                   <label><span>Bài học</span><select class="filter-input template-library__select" aria-label="Lọc Bài học" onchange="app.admin.setTemplateFilter('lesson', this.value)">${lessonFilterOptions}</select></label>
                   <label><span>Loại câu hỏi</span><select class="filter-input template-library__select" aria-label="Lọc loại câu hỏi" onchange="app.admin.setTemplateFilter('questionType', this.value)">${optionList(unique('question_type'), filters.questionType, 'Tất cả loại câu')}</select></label>
@@ -9768,8 +9826,8 @@ const app = {
               <aside class="template-editor__guide" role="status"><span aria-hidden="true">💡</span><div><b>Diễn giải</b><p id="template-guide-copy"></p></div></aside>
               <div class="template-editor__section"><h4>1. Thông tin áp dụng</h4><div class="template-editor__fields">
                 <label class="template-editor__field template-editor__field--wide"><span>Tên cấu hình câu hỏi</span><input id="template-name" class="form-input" maxlength="120" value="${app.data.sanitizeHTML(existing?.name || 'Nhận biết chữ số theo hàng')}"></label>
-                <label class="template-editor__field"><span>Cấp lớp</span><select id="template-class" class="form-input" onchange="app.admin.refreshTemplateTopics()">${[1,2,3,4,5].map(n => `<option value="Lớp ${n}" ${(existing?.classlevel || 'Lớp 4') === `Lớp ${n}` ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
-                <label class="template-editor__field"><span>Môn học</span><select id="template-subject" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()"><option value="Toán" ${(existing?.subject || 'Toán') === 'Toán' ? 'selected' : ''}>Toán</option><option value="Tiếng Việt" ${existing?.subject === 'Tiếng Việt' ? 'selected' : ''}>Tiếng Việt</option></select></label>
+                <label class="template-editor__field"><span>Cấp lớp</span><select id="template-class" class="form-input" onchange="app.admin.refreshTemplateTopics()">${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="Lớp ${n}" ${(existing?.classlevel || 'Lớp 4') === `Lớp ${n}` ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
+                <label class="template-editor__field"><span>Môn học</span><select id="template-subject" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()">${(app.scope?.getActiveSubjectLabels?.() || ['Toán']).map(sub => `<option value="${sub}" ${(existing?.subject || 'Toán') === sub ? 'selected' : ''}>${sub}</option>`).join('')}</select></label>
                 <label class="template-editor__field"><span>Học kỳ</span><select id="template-semester" class="form-input" onchange="app.admin.refreshTemplateTopics()"><option value="Học kỳ 1" ${(existing?.semester || 'Học kỳ 1') === 'Học kỳ 1' ? 'selected' : ''}>Học kỳ 1</option><option value="Học kỳ 2" ${existing?.semester === 'Học kỳ 2' ? 'selected' : ''}>Học kỳ 2</option></select></label>
                 <label class="template-editor__field template-editor__field--wide"><span>Chủ đề</span><select id="template-topic" class="form-input" onchange="app.admin.refreshTemplateLessons()"></select></label>
                 <label id="template-lesson-field" class="template-editor__field template-editor__field--wide" hidden><span>Bài học</span><select id="template-lesson" class="form-input" data-selected="${app.data.sanitizeHTML(selectedTemplateLesson)}" onchange="app.admin.refreshTemplateLessons(); app.admin.syncTemplateLessonRules()"></select><small>Chọn bài học để áp dụng đúng kiến thức đã học; Tiếng Việt cần chọn bài cụ thể.</small></label>
@@ -11518,8 +11576,8 @@ const app = {
                 const lessonOptions = `<option value="">Bài học: tất cả</option>${lessonValues.map(value => `<option value="${esc(value)}" ${value === filters.lesson ? 'selected' : ''}>${esc(this.lessonLabel(value) || value)}</option>`).join('')}`;
                 subBox.innerHTML = `<div class="question-library__filters" aria-label="Bộ lọc kho câu hỏi">
                   <label class="question-library__filter--search"><span>Tìm trong kho câu hỏi</span><input type="search" aria-label="Tìm trong kho câu hỏi" value="${esc(filters.query)}" placeholder="Tên, nội dung, đáp án, chủ đề…" oninput="app.admin.setQuestionFilter('query', this.value)"></label>
-                  <label><span>Cấp lớp</span><select class="question-library__select" aria-label="Lọc cấp lớp" onchange="app.admin.setQuestionFilter('classlevel', this.value)">${optionList(['Lớp 1', 'Lớp 2', 'Lớp 3', 'Lớp 4', 'Lớp 5'], filters.classlevel, 'Tất cả cấp lớp')}</select></label>
-                  <label><span>Môn học</span><select class="question-library__select" aria-label="Lọc môn học" onchange="app.admin.setQuestionFilter('subject', this.value)">${optionList(['Toán', 'Tiếng Việt'], filters.subject, 'Tất cả môn học')}</select></label>
+                  <label><span>Cấp lớp</span><select class="question-library__select" aria-label="Lọc cấp lớp" onchange="app.admin.setQuestionFilter('classlevel', this.value)">${optionList(app.scope?.getActiveClassLabels?.() || ['Lớp 4'], filters.classlevel, 'Tất cả cấp lớp')}</select></label>
+                  <label><span>Môn học</span><select class="question-library__select" aria-label="Lọc môn học" onchange="app.admin.setQuestionFilter('subject', this.value)">${optionList(app.scope?.getActiveSubjectLabels?.() || ['Toán'], filters.subject, 'Tất cả môn học')}</select></label>
                   <label><span>Học kỳ</span><select class="question-library__select" aria-label="Lọc học kỳ" onchange="app.admin.setQuestionFilter('semester', this.value)">${optionList(['Học kỳ 1', 'Học kỳ 2'], filters.semester, 'Tất cả học kỳ')}</select></label>
                   <label><span>Chủ đề</span><select class="question-library__select" aria-label="Lọc chủ đề" onchange="app.admin.setQuestionFilter('topic', this.value)">${optionList(unique('topic'), filters.topic, 'Tất cả chủ đề')}</select></label>
                   <label><span>Bài học</span><select class="question-library__select" aria-label="Lọc Bài học" onchange="app.admin.setQuestionFilter('lesson', this.value)">${lessonOptions}</select></label>
@@ -11537,19 +11595,14 @@ const app = {
                <div style="display:flex; align-items:center; margin-bottom:10px;">
                   <label style="width:150px; font-weight:bold; flex-shrink:0;">Cấp lớp</label>
                   <select id="add-q-class" class="form-input" style="flex:1; padding:8px;" onchange="app.admin.updateTopicDropdown()">
-                     <option value="Lớp 1" ${q && q.classlevel === 'Lớp 1' ? 'selected' : ''}>Lớp 1</option>
-                     <option value="Lớp 2" ${q && q.classlevel === 'Lớp 2' ? 'selected' : ''}>Lớp 2</option>
-                     <option value="Lớp 3" ${q && q.classlevel === 'Lớp 3' ? 'selected' : ''}>Lớp 3</option>
-                     <option value="Lớp 4" ${q && q.classlevel === 'Lớp 4' ? 'selected' : ''}>Lớp 4</option>
-                     <option value="Lớp 5" ${q && q.classlevel === 'Lớp 5' ? 'selected' : (!q ? 'selected' : '')}>Lớp 5</option>
+                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(lbl => `<option value="${lbl}" ${(q?.classlevel || 'Lớp 4') === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}
                   </select>
                </div>
 
                <div style="display:flex; align-items:center; margin-bottom:10px;">
                   <label style="width:150px; font-weight:bold; flex-shrink:0;">Môn học</label>
                   <select id="add-q-sub" class="form-input" style="flex:1; padding:8px;" onchange="app.admin.updateTopicDropdown()">
-                     <option value="Toán" ${q && q.subject === 'Toán' ? 'selected' : (!q ? 'selected' : '')}>Toán</option>
-                     <option value="Tiếng Việt" ${q && q.subject === 'Tiếng Việt' ? 'selected' : ''}>Tiếng Việt</option>
+                     ${(app.scope?.getActiveSubjectLabels?.() || ['Toán']).map(sub => `<option value="${sub}" ${(q?.subject || 'Toán') === sub ? 'selected' : ''}>${sub}</option>`).join('')}
                   </select>
                </div>
 
@@ -12110,7 +12163,7 @@ const app = {
             if (statsBox) statsBox.innerHTML = stats.map(([key, count, label, hint]) => `<div class="exam-library-stat exam-library-stat--${key}"><span>${label}</span><strong>${count}</strong><small>${hint}</small></div>`).join('');
             const indicator = document.getElementById(`${mId}-count-indicator`);
             if (indicator) indicator.textContent = `${exams.length} ${label} trong kho`;
-            const options = field => [...new Set(exams.map(exam => exam[field] || (field === 'classlevel' ? 'Lớp 5' : '')).filter(Boolean))]
+            const options = field => [...new Set(exams.map(exam => exam[field] || (field === 'classlevel' ? (app.scope?.defaultClassLabel || 'Lớp 4') : '')).filter(Boolean))]
                 .sort().map(value => `<option value="${escape(value)}">${escape(value)}</option>`).join('');
             box.innerHTML = `<section class="exam-library" aria-label="Thư viện ${label}">
               <div class="exam-library-filters">
@@ -12145,9 +12198,9 @@ const app = {
             const matches = store.map((exam, index) => ({ exam, index })).filter(({ exam }) => {
                 const count = (exam.questions || []).length;
                 const target = window.AuthoringPlan.target(exam, app.game.questionsPerRound);
-                const searchText = [exam.name, exam.classlevel || 'Lớp 5', exam.subject, exam.period, ...(exam.questions || []).map(question => question.topic)].join(' ');
+                const searchText = [exam.name, exam.classlevel || (app.scope?.defaultClassLabel || 'Lớp 4'), exam.subject, exam.period, ...(exam.questions || []).map(question => question.topic)].join(' ');
                 return (!query || normalize(searchText).includes(query))
-                    && (!classlevel || (exam.classlevel || 'Lớp 5') === classlevel)
+                    && (!classlevel || (exam.classlevel || (app.scope?.defaultClassLabel || 'Lớp 4')) === classlevel)
                     && (!subject || exam.subject === subject)
                     && (!status || (status === 'freeform' ? isW && window.WorksheetDocument?.isFreeform(exam) : (!isW || !window.WorksheetDocument?.isFreeform(exam)) && (status === 'exact' ? count === target : status === 'under' ? count < target : count > target)));
             });
@@ -12166,7 +12219,7 @@ const app = {
                 const topics = [...new Set((exam.questions || []).map(question => question.topic).filter(Boolean))];
                 return `<article class="exam-library-card exam-library-card--${state}">
                   <div class="exam-library-card__top"><span class="exam-library-card__icon" aria-hidden="true">▤</span><span class="exam-library-card__status">${statusLabel}</span></div>
-                  <div class="exam-library-card__meta"><span>${escape(exam.classlevel || 'Lớp 5')}</span><span>${escape(exam.subject || 'Chưa chọn môn')}</span><span>${escape(exam.period ? this.normalizeComposerPeriod(exam.period) : 'Chưa chọn thời gian')}</span></div>
+                  <div class="exam-library-card__meta"><span>${escape(exam.classlevel || (app.scope?.defaultClassLabel || 'Lớp 4'))}</span><span>${escape(exam.subject || 'Chưa chọn môn')}</span><span>${escape(exam.period ? this.normalizeComposerPeriod(exam.period) : 'Chưa chọn thời gian')}</span></div>
                   <h4>${escape(exam.name || `${labelCap} chưa đặt tên`)}</h4>
                   <div class="exam-library-card__topics">${topics.slice(0, 3).map(topic => `<span>${escape(topic)}</span>`).join('') || '<span>Chưa gắn chủ đề</span>'}${topics.length > 3 ? `<span>+${topics.length - 3} chủ đề</span>` : ''}</div>
                   <div class="exam-library-card__progress"><div><strong>${count}</strong><span>${freeform ? ' khối nội dung' : ` / ${target} câu hỏi`}</span><small>${freeform ? 'Đối chiếu bản gốc trước khi giao' : count > target ? 'Rà soát số lượng' : count === target ? `Mở ${label} để kiểm tra nội dung` : 'Đang hoàn thiện'}</small></div><div class="exam-library-card__track" aria-hidden="true"><i style="width:${freeform ? 100 : Math.min(100, count / target * 100)}%"></i></div></div>
@@ -12265,18 +12318,13 @@ const app = {
                   <label class="exam-form-field">
                      <span>Cấp lớp</span>
                      <select id="add-${mId}-class" class="form-input" onchange="app.admin.updateExamTopics()">
-                     <option value="Lớp 1" ${selectedClasslevel === 'Lớp 1' ? 'selected' : ''}>Lớp 1</option>
-                     <option value="Lớp 2" ${selectedClasslevel === 'Lớp 2' ? 'selected' : ''}>Lớp 2</option>
-                     <option value="Lớp 3" ${selectedClasslevel === 'Lớp 3' ? 'selected' : ''}>Lớp 3</option>
-                     <option value="Lớp 4" ${selectedClasslevel === 'Lớp 4' ? 'selected' : ''}>Lớp 4</option>
-                     <option value="Lớp 5" ${selectedClasslevel === 'Lớp 5' ? 'selected' : ''}>Lớp 5</option>
+                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(lbl => `<option value="${lbl}" ${selectedClasslevel === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}
                      </select>
                   </label>
                   <label class="exam-form-field">
                      <span>Môn học</span>
                      <select id="add-${mId}-sub" class="form-input" onchange="app.admin.updateExamTopics()">
-                     <option value="Toán" ${selectedSubject === 'Toán' ? 'selected' : ''}>Toán</option>
-                     <option value="Tiếng Việt" ${selectedSubject === 'Tiếng Việt' ? 'selected' : ''}>Tiếng Việt</option>
+                     ${(app.scope?.getActiveSubjectLabels?.() || ['Toán']).map(sub => `<option value="${sub}" ${selectedSubject === sub ? 'selected' : ''}>${sub}</option>`).join('')}
                      </select>
                   </label>
                    <label class="exam-form-field">
@@ -12760,8 +12808,8 @@ const app = {
                 const importedWorksheets = data.flatMap(row => {
                     const name = String(row['Tên phiếu'] || '').trim();
                     const subject = String(row['Môn'] || '').trim();
-                    const classlevel = String(row['Cấp lớp'] || 'Lớp 5').trim();
-                    if (!name || !['Toán', 'Tiếng Việt'].includes(subject) || !/^Lớp [1-5]$/.test(classlevel)) return [];
+                    const classlevel = String(row['Cấp lớp'] || (app.scope?.defaultClassLabel || 'Lớp 4')).trim();
+                    if (!name || !(app.scope?.getActiveSubjectLabels?.() || ['Toán']).includes(subject) || !(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).includes(classlevel)) return [];
                     return [{ name, subject, classlevel,
                         period: this.normalizeComposerPeriod(row['Thời gian'] || row['Kỳ kiểm tra'] || 'Học Kỳ 1'),
                         questions: [] }];
@@ -12791,8 +12839,8 @@ const app = {
                 const imported = data.flatMap(row => {
                     const name = String(row['Tên đề'] || '').trim();
                     const subject = String(row['Môn'] || '').trim();
-                    const classlevel = String(row['Cấp lớp'] || 'Lớp 5').trim();
-                    if (!name || !['Toán', 'Tiếng Việt'].includes(subject) || !/^Lớp [1-5]$/.test(classlevel)) return [];
+                    const classlevel = String(row['Cấp lớp'] || (app.scope?.defaultClassLabel || 'Lớp 4')).trim();
+                    if (!name || !(app.scope?.getActiveSubjectLabels?.() || ['Toán']).includes(subject) || !(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).includes(classlevel)) return [];
                     return [{ name, subject, classlevel,
                         period: this.normalizeComposerPeriod(row['Thời gian'] || row['Kỳ kiểm tra'] || 'Học Kỳ 1'), questions: [] }];
                 });
@@ -13383,7 +13431,7 @@ const app = {
                 { key: 'cartoons', label: 'Hoạt hình', prefix: 'cartoon-' }
             ];
             const selectedAvatarKey = app.auth.getAvatar(u?.avatar_key || 'boy-short').key;
-            const selectedClassLevel = app.data.normalizeClassLevel(u?.classlevel) || (u ? '' : '5');
+            const selectedClassLevel = app.data.normalizeClassLevel(u?.classlevel) || (u ? '' : (app.scope?.defaultClass || '4'));
             const selectedClassName = app.data.normalizeClassName(u?.class_name);
             const classNameOptions = [
                 '<option value="">Không khai báo lớp cụ thể</option>',
@@ -13417,7 +13465,7 @@ const app = {
                             <label class="admin-student-form__field admin-student-form__field--wide"><span>Họ và tên</span><input type="text" id="add-fullname" placeholder="Ví dụ: Nguyễn Minh An" class="form-input" value="${u ? app.data.sanitizeHTML(u.fullname) : ''}"></label>
                             <label class="admin-student-form__field"><span>Tên đăng nhập</span><input type="text" id="add-username" placeholder="Tên đăng nhập" class="form-input" value="${u ? app.data.sanitizeHTML(u.username) : ''}"></label>
                             <label class="admin-student-form__field"><span>${u ? 'Mật khẩu mới' : 'Mật khẩu'}</span><input type="password" id="add-password" placeholder="${u ? 'Để trống nếu không đổi mật khẩu' : 'Ít nhất 8 ký tự'}" class="form-input" value="" aria-describedby="add-password-help"><small id="add-password-help">${u ? 'Không nhập nếu giữ mật khẩu hiện tại.' : 'Dùng ít nhất 8 ký tự.'}</small></label>
-                            <label class="admin-student-form__field"><span>Cấp lớp</span><select id="add-class" class="form-input" onchange="app.admin.updateStudentClassNameOptions()"><option value="1" ${selectedClassLevel === '1' ? 'selected' : ''}>Lớp 1</option><option value="2" ${selectedClassLevel === '2' ? 'selected' : ''}>Lớp 2</option><option value="3" ${selectedClassLevel === '3' ? 'selected' : ''}>Lớp 3</option><option value="4" ${selectedClassLevel === '4' ? 'selected' : ''}>Lớp 4</option><option value="5" ${selectedClassLevel === '5' ? 'selected' : ''}>Lớp 5</option></select></label>
+                            <label class="admin-student-form__field"><span>Cấp lớp</span><select id="add-class" class="form-input" onchange="app.admin.updateStudentClassNameOptions()">${[...new Set([...(app.scope?.getActiveClassNumbers?.() || ['4']), ...(selectedClassLevel ? [selectedClassLevel] : [])])].sort().map(n => `<option value="${n}" ${selectedClassLevel === n ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
                             <label class="admin-student-form__field"><span>Lớp cụ thể</span><select id="add-class-name" class="form-input">${classNameOptions}</select><small>Chỉ chọn lớp đã có trong roster; để trống nếu chưa phân lớp.</small></label>
                             <label class="admin-student-form__field"><span>Giới tính</span><select id="add-gender" class="form-input"><option value="" ${!u?.gender ? 'selected' : ''}>Không khai báo</option><option value="male" ${u?.gender === 'male' ? 'selected' : ''}>Nam</option><option value="female" ${u?.gender === 'female' ? 'selected' : ''}>Nữ</option></select></label>
                             ${avatarPicker}
@@ -13763,7 +13811,7 @@ const app = {
              <div class="acp-center">
                  <div class="acp-row">
                      <input type="hidden" id="admin-lb-class" value="${classFilter}">
-                     ${['Lớp 1', 'Lớp 2', 'Lớp 3', 'Lớp 4', 'Lớp 5'].map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-class').value='${c}'; app.treasure.applyFilters('leaderboard', false)">${c}</button>`).join('')}
+                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-class').value='${c}'; app.treasure.applyFilters('leaderboard', false)">${c}</button>`).join('')}
                  </div>
                  <div class="acp-row">
                      <input type="hidden" id="admin-lb-limit" value="${limitFilter}">
@@ -13844,7 +13892,7 @@ const app = {
              <div class="acp-center">
                  <div class="acp-row">
                      <input type="hidden" id="admin-hist-class" value="${classFilter}">
-                     ${['Lớp 1', 'Lớp 2', 'Lớp 3', 'Lớp 4', 'Lớp 5'].map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-hist-class').value='${c}'; document.getElementById('admin-hist-student').value=''; app.treasure.applyFilters('history', false)">${c}</button>`).join('')}
+                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-hist-class').value='${c}'; document.getElementById('admin-hist-student').value=''; app.treasure.applyFilters('history', false)">${c}</button>`).join('')}
                  </div>
                  <div class="acp-row">
                      <input list="admin-hist-student-list" id="admin-hist-student" class="form-input" placeholder="🔍 Nhập tìm kiếm học sinh..." value="${studentFilter}" style="width:100%; max-width:300px; padding:5px;" oninput="app.treasure.applyFilters('history', true)">
@@ -14370,7 +14418,7 @@ const app = {
             // transaction as history/stars. Keep this method for offline mode.
             if (window.supabase) return;
 
-            const clLvl = String(user.classlevel || '5').replace('Lớp ', '').trim();
+            const clLvl = String(user.classlevel || app.scope?.defaultClass || '4').replace('Lớp ', '').trim();
             const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
             const playedTopics = Array.isArray(context.topics) ? context.topics : [];
             const playedLessons = Array.isArray(context.lessons) ? context.lessons : [];

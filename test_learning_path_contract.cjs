@@ -43,22 +43,17 @@ const states = learningPath.getProgressStates({
 assert.deepEqual(states.map(item => item.state), ['completed', 'current', 'locked', 'locked', 'locked']);
 assert.equal(learningPath.getRecommendedEntry(states)?.id, 'g4-math-hk1-b02');
 
-const grade3Vietnamese = learningPath.getEntries({ classlevel: '3', subject: 'vietnamese' });
-assert.equal(grade3Vietnamese[0].kind, 'topic', 'Unsupported curricula must fall back to topics, not invented lessons.');
-assert.equal(grade3Vietnamese[0].synthetic, true);
-const grade5Vietnamese = learningPath.getEntries({ classlevel: '5', subject: 'vietnamese' });
-assert.equal(grade5Vietnamese[0].kind, 'lesson');
-assert.equal(grade5Vietnamese[0].synthetic, false);
-assert.equal(learningPath.getReleaseBoundary({
-  settings: { lessonReleaseByClass: { '5': { vietnamese: 'topic-5-vietnamese-hk1-1' } } },
-  classlevel: '5', subject: 'vietnamese'
-}).id, 'g5-vietnamese-hk1-b08');
+// Archived curricula expose zero active runtime entries until restored.
+assert.deepEqual(learningPath.getEntries({ classlevel: '4', subject: 'vietnamese' }), []);
+assert.deepEqual(learningPath.getEntries({ classlevel: '5', subject: 'math' }), []);
+
+// Progress from another subject or class must not complete Grade 4 Math lessons.
 const subjectSafeStates = learningPath.getProgressStates({
-  entries: grade5Vietnamese.slice(0, 1),
-  subject: 'vietnamese',
-  classlevel: '5',
-  history: [{ subject: 'Toán', classlevel: '5', topic: grade5Vietnamese[0].topic, score: 10, questionCount: 10 }]
+  entries: grade4Math.slice(0, 1),
+  subject: 'math',
+  classlevel: '4',
+  history: [{ subject: 'Tiếng Việt', classlevel: '4', lesson: grade4Math[0].id, score: 10, questionCount: 10 }]
 });
-assert.equal(subjectSafeStates[0].state, 'current', 'Progress from another subject must not complete this topic.');
+assert.equal(subjectSafeStates[0].state, 'current', 'Progress from another subject must not complete this lesson.');
 
 console.log('Learning path contract verified.');

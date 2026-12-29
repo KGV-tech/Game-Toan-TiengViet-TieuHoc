@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "activeFocus": {
+    "classlevel": "Lớp 4",
+    "subject": "Toán",
+    "topicsCount": 13,
+    "lessonsCount": 73
+  },
+  "packs": {
+    "grade-4-vietnamese": {
+      "title": "Tiếng Việt Lớp 4 (62 bài học, ngữ liệu kiểm chứng & chọn nhiều từ loại)",
+      "classes": [
+        "4"
+      ],
+      "subjects": [
+        "vietnamese"
+      ],
+      "restoreCopies": [
+        {
+          "from": "archive/curricula/grade-4-vietnamese/question-templates",
+          "to": "src/question-templates/grade-4/vietnamese"
+        },
+        {
+          "from": "archive/curricula/grade-4-vietnamese/curriculum-data.js",
+          "to": "src/modules/curriculum-pack-g4-vietnamese.js"
+        },
+        {
+          "from": "archive/curricula/grade-4-vietnamese/multi-select-vietnamese.js",
+          "to": "src/question-templates/multi-select-vietnamese.js"
+        }
+      ],
+      "templateScripts": [
+        "./src/question-templates/grade-4/vietnamese/content.js",
+        "./src/question-templates/grade-4/vietnamese/verification.js?v=context-wording-v2",
+        "./src/question-templates/grade-4/vietnamese/reviewed-content.js",
+        "./src/question-templates/grade-4/vietnamese/parameter-corpus.js?v=context-wording-v2",
+        "./src/question-templates/grade-4/vietnamese/parameter-engine.js?v=context-wording-v2",
+        "./src/question-templates/grade-4/vietnamese/parameter-history.js",
+        "./src/question-templates/grade-4/vietnamese/index.js?v=context-wording-v2",
+        "./src/question-templates/grade-4/vietnamese/practice.js?v=parameter-v1",
+        "./src/question-templates/multi-select-vietnamese.js"
+      ],
+      "deferScripts": [
+        "./src/modules/curriculum-pack-g4-vietnamese.js"
+      ],
+      "vaultTests": [
+        "archive/curricula/grade-4-vietnamese/tests/test_vietnamese_content_verification.cjs",
+        "archive/curricula/grade-4-vietnamese/tests/test_vietnamese_expansion.cjs",
+        "archive/curricula/grade-4-vietnamese/tests/test_vietnamese_parameter_generation.cjs",
+        "archive/curricula/grade-4-vietnamese/tests/test_vietnamese_template_catalog.cjs"
+      ]
+    },
+    "grade-1": {
+      "title": "Lớp 1 · Toán & Tiếng Việt (97 bài học)",
+      "classes": [
+        "1"
+      ],
+      "subjects": [
+        "math",
+        "vietnamese"
+      ],
+      "restoreCopies": [
+        {
+          "from": "archive/curricula/grade-1/question-templates",
+          "to": "src/question-templates/grade-1"
+        },
+        {
+          "from": "archive/curricula/grade-1/curriculum-data.js",
+          "to": "src/modules/curriculum-pack-grade1.js"
+        }
+      ],
+      "templateScripts": [],
+      "deferScripts": [
+        "./src/question-templates/grade-1/catalog.js",
+        "./src/question-templates/grade-1/math.js",
+        "./src/question-templates/grade-1/vietnamese.js",
+        "./src/question-templates/grade-1/index.js",
+        "./src/modules/curriculum-pack-grade1.js"
+      ],
+      "vaultTests": [
+        "archive/curricula/grade-1/tests/test_grade1_practice_templates.cjs"
+      ]
+    },
+    "grade-2-3": {
+      "title": "Lớp 2 & Lớp 3 · Danh mục Chủ đề Toán & Tiếng Việt",
+      "classes": [
+        "2",
+        "3"
+      ],
+      "subjects": [
+        "math",
+        "vietnamese"
+      ],
+      "restoreCopies": [
+        {
+          "from": "archive/curricula/grade-2-3/curriculum-data.js",
+          "to": "src/modules/curriculum-pack-grade2-3.js"
+        }
+      ],
+      "templateScripts": [],
+      "deferScripts": [
+        "./src/modules/curriculum-pack-grade2-3.js"
+      ],
+      "vaultTests": []
+    },
+    "grade-5": {
+      "title": "Lớp 5 · Toán (75 bài) & Tiếng Việt (66 bài)",
+      "classes": [
+        "5"
+      ],
+      "subjects": [
+        "math",
+        "vietnamese"
+      ],
+      "restoreCopies": [
+        {
+          "from": "archive/curricula/grade-5/question-templates",
+          "to": "src/question-templates/grade-5"
+        },
+        {
+          "from": "archive/curricula/grade-5/curriculum-data.js",
+          "to": "src/modules/curriculum-pack-grade5.js"
+        }
+      ],
+      "templateScripts": [
+        "./src/question-templates/grade-5/math.js",
+        "./src/question-templates/grade-5/vietnamese.js",
+        "./src/question-templates/grade-5/index.js"
+      ],
+      "deferScripts": [
+        "./src/modules/curriculum-pack-grade5.js"
+      ],
+      "vaultTests": [
+        "archive/curricula/grade-5/tests/test_grade5_practice.cjs"
+      ]
+    }
+  }
+}

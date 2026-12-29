@@ -23,10 +23,10 @@ test('các trạm học sinh dùng chung shell, token và trạng thái tương 
   await page.evaluate(() => {
     app.data.currentUser = {
       id: 'student-ui', username: 'minh-hoa', fullname: 'Học sinh Minh họa',
-      role: 'student', classlevel: '5', history: [], stars: 7
+      role: 'student', classlevel: '4', history: [], stars: 7
     };
     app.data.settings = {
-      topicLocks: { '5': { math: { [app.constants.topics['5'].math.hk1[1]]: true } } }
+      topicLocks: { '4': { math: { [app.constants.topics['4'].math.hk1[1]]: true } } }
     };
     app.data.userPets = [];
     app.data.quests = [];
@@ -132,8 +132,8 @@ test('shell học sinh vẫn gọn và cuộn nội bộ trên tablet ngang', as
   const { consoleErrors, supabaseRequests } = await openOfflineHomepage(page);
 
   await page.evaluate(() => {
-    app.data.currentUser = { username: 'student-ui', fullname: 'Học sinh', role: 'student', classlevel: '5', history: [] };
-    app.game.openConfig('vietnamese');
+    app.data.currentUser = { username: 'student-ui', fullname: 'Học sinh', role: 'student', classlevel: '4', history: [] };
+    app.game.openConfig('math');
   });
 
   const state = await page.locator('#game-config-view .station-shell').evaluate(shell => ({

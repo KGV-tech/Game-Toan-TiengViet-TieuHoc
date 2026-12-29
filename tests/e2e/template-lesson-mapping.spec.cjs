@@ -57,7 +57,7 @@ test('Kho Template tự gắn Bài học cho template cũ và phân biệt phạ
   await expect.poll(() => page.evaluate(() => app.admin.collectTemplateForm().config.lesson)).toBe('g4-math-hk1-b24');
 });
 
-test('bộ lọc Chủ đề chỉ hiện chủ đề thuộc môn học đã chọn', async ({ page }) => {
+test.skip('bộ lọc Chủ đề chỉ hiện chủ đề thuộc môn học đã chọn (đa môn bảo quản)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page);
 

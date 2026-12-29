@@ -1,11 +1,12 @@
 const assert = require('node:assert/strict');
 globalThis.app = {};
-require('./src/modules/constants.js');
-for (const file of ['content', 'verification', 'reviewed-content', 'parameter-corpus', 'parameter-engine', 'parameter-history', 'index']) require(`./src/question-templates/grade-4/vietnamese/${file}.js`);
+require('../../../../src/modules/constants.js');
+require('../curriculum-data.js');
+for (const file of ['content', 'verification', 'reviewed-content', 'parameter-corpus', 'parameter-engine', 'parameter-history', 'index']) require(`../question-templates/${file}.js`);
 const engine = globalThis.VietnameseParameterEngine;
 const atoms = VietnameseParameterCorpus.atoms;
 const history = VietnameseParameterHistory;
-const previousQuestion = structuredClone(require('./tests/fixtures/vietnamese-parameter-wording-v1.json'));
+const previousQuestion = structuredClone(require('./fixtures/vietnamese-parameter-wording-v1.json'));
 assert.equal(Grade4VietnameseTemplates.validateQuestion(previousQuestion), '', 'Exact generated wording from the previous release remains valid.');
 const previousAnswers = previousQuestion.subquestions.map(part => part.answer);
 for (const subquestions of [{}, [null, null]]) {
@@ -17,7 +18,7 @@ Grade4VietnameseTemplates.updateQuestionWording(previousQuestion);
 assert.equal(Grade4VietnameseTemplates.validateQuestion(previousQuestion), '');
 assert.deepEqual(previousQuestion.subquestions.map(part => part.answer), previousAnswers);
 assert.doesNotMatch(JSON.stringify(previousQuestion), /ngữ liệu/i);
-const editedPrevious = structuredClone(require('./tests/fixtures/vietnamese-parameter-wording-v1.json'));
+const editedPrevious = structuredClone(require('./fixtures/vietnamese-parameter-wording-v1.json'));
 editedPrevious.subquestions[0].prompt += ' Nội dung bị sửa';
 assert.notEqual(Grade4VietnameseTemplates.validateQuestion(editedPrevious), '');
 assert.ok(engine, 'Use parameter generation, not the fixed question bank.');
@@ -94,7 +95,7 @@ history.remember(roundA[1], { id: 'quota-user' }); history.remember(roundA[1], {
 assert.equal(history.load({ id: 'quota-user' }).parts.length, 2);
 const vm = require('node:vm'), fs = require('node:fs');
 const pending = { VietnameseParameterCorpus: { ...VietnameseParameterCorpus, reviewStatus: 'pending' } };
-vm.runInNewContext(fs.readFileSync('./src/question-templates/grade-4/vietnamese/parameter-engine.js', 'utf8'), pending);
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../question-templates/parameter-engine.js'), 'utf8'), pending);
 assert.throws(() => pending.VietnameseParameterEngine.materialize('word_type', { pattern: 'lexeme-class', atomId: 'noun-0' }, 1));
 assert.throws(() => pending.VietnameseParameterEngine.candidates('word_type', 1));
 for (let lesson = 1; lesson <= 32; lesson++) {

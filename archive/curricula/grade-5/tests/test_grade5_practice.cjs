@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
-require('./src/modules/constants.js');
-require('./src/modules/curriculum.js');
-require('./src/modules/learning-path.js');
-require('./src/question-templates/grade-5/math.js');
-require('./src/question-templates/grade-5/vietnamese.js');
-require('./src/question-templates/grade-5/index.js');
+require('../../../../src/modules/constants.js');
+require('../curriculum-data.js');
+require('../../../../src/modules/curriculum.js');
+require('../../../../src/modules/learning-path.js');
+require('../question-templates/math.js');
+require('../question-templates/vietnamese.js');
+require('../question-templates/index.js');
 
 const { curriculum, learningPath } = globalThis.app;
 const registry = globalThis.Grade5PracticeTemplates;
@@ -38,7 +39,7 @@ console.log('Grade 5 lesson mapping and practice variants verified.');
 
 
 const fs = require('node:fs');
-const migration = fs.readFileSync(require('node:path').join(__dirname, 'supabase/migrations/20261109131049_question_templates_grade5.sql'), 'utf8');
+const migration = fs.readFileSync(require('node:path').join(__dirname, '../../../../supabase/migrations/20261109131049_question_templates_grade5.sql'), 'utf8');
 const rows = JSON.parse(migration.split('$grade5$')[1]);
 const ids = new Set(rows.map(row => row.id));
 assert.equal(ids.size, 250);

@@ -55,7 +55,7 @@ test('Các tab quản trị còn lại dùng workspace trực quan và không tr
   await page.locator('#btn-sub-add').click();
   await expect(page.locator('.admin-student-form')).toBeVisible();
   await expect(page.locator('#add-fullname')).toBeVisible();
-  await expect(page.locator('#add-class')).toHaveValue('5');
+  await expect(page.locator('#add-class')).toHaveValue('4');
 
   await page.evaluate(() => app.admin.switchTab('settings'));
   await expect(page.locator('.settings-workspace')).toBeVisible();

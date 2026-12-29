@@ -111,14 +111,12 @@ test('môn học và phần thưởng dùng button semantics, hoạt động b�
 
   await page.evaluate(() => window.app.router.open('exam-select-screen'));
   const math = page.getByRole('button', { name: 'Toán Học' });
-  const vietnamese = page.getByRole('button', { name: 'Tiếng Việt' });
   await expect(math).toBeVisible();
-  await expect(vietnamese).toBeVisible();
+  await expect(page.locator('.subject-box[data-subject-scope="vietnamese"]')).toBeHidden();
   await expect(math).toHaveAttribute('aria-pressed', 'false');
   await math.focus();
   await page.keyboard.press('Space');
   await expect(math).toHaveAttribute('aria-pressed', 'true');
-  await expect(vietnamese).toHaveAttribute('aria-pressed', 'false');
 
   const reward = page.locator('#bonus-candies-container');
   await expect(reward).toHaveAttribute('type', 'button');

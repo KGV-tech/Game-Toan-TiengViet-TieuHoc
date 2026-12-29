@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Hành Trình Tri Thức Lớp 5</title>
+  <title>Hành Trình Tri Thức · Toán Lớp 4</title>
   <link rel="preload" as="image" href="./public/login_reference_bg.webp" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,7 +187,7 @@
           <div class="register-form-grid">
             <label class="register-field" for="reg-fullname"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.7-4.1 3.3-6.2 8-6.2s7.3 2.1 8 6.2"></path></svg><span class="sr-only">Họ và tên học sinh</span><input type="text" id="reg-fullname" name="fullname" placeholder="Họ và tên học sinh" class="input-glass" required aria-required="true" aria-describedby="register-error"></label>
             <label class="register-field" for="reg-username"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.7-4.1 3.3-6.2 8-6.2s7.3 2.1 8 6.2"></path></svg><span class="sr-only">Tên đăng nhập</span><input type="text" id="reg-username" name="username" placeholder="Tên đăng nhập" autocomplete="username" class="input-glass" required aria-required="true" aria-describedby="register-error"></label>
-            <label class="register-field" for="reg-class"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 3v6M16 3v6M6 11h12v9H6z"></path></svg><span class="sr-only">Cấp lớp</span><select id="reg-class" name="classlevel" class="input-glass" required aria-required="true" aria-describedby="register-error"><option value="">Chọn cấp lớp</option><option value="1">Lớp 1</option><option value="2">Lớp 2</option><option value="3">Lớp 3</option><option value="4">Lớp 4</option><option value="5">Lớp 5</option></select></label>
+            <label class="register-field" for="reg-class"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 3v6M16 3v6M6 11h12v9H6z"></path></svg><span class="sr-only">Cấp lớp</span><select id="reg-class" name="classlevel" class="input-glass" required aria-required="true" aria-describedby="register-error"><option value="4" selected>Lớp 4</option></select></label>
             <label class="register-field" for="reg-password"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path></svg><span class="sr-only">Mật khẩu</span><input type="password" id="reg-password" name="password" placeholder="Mật khẩu" autocomplete="new-password" class="input-glass" required aria-required="true" aria-describedby="register-error"></label>
             <label class="register-field" for="reg-class-name"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 3v6M16 3v6M6 11h12v9H6z"></path></svg><span class="sr-only">Lớp cụ thể</span><select id="reg-class-name" name="class_name" class="input-glass" autocomplete="off" aria-describedby="register-error"><option value="">Không khai báo lớp cụ thể</option></select></label>
             <label class="register-field" for="reg-gender"><svg class="login-field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.7-4.1 3.3-6.2 8-6.2s7.3 2.1 8 6.2"></path></svg><span class="sr-only">Giới tính</span><select id="reg-gender" name="gender" class="input-glass" aria-describedby="register-error"><option value="">Chọn giới tính</option><option value="male">Nam</option><option value="female">Nữ</option></select></label>
@@ -290,7 +290,7 @@
         <!-- Artwork coordinates match the background's centered object-fit: cover. -->
         <svg class="map-station-regions" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <polygon data-map-station=".station-math" points="180,325 215,240 300,125 350,55 440,35 500,130 590,280 620,315 760,450 715,485 600,435 465,345 310,350" />
-          <polygon data-map-station=".station-vietnamese" points="0,365 95,330 230,350 350,335 465,415 485,565 435,705 350,775 160,770 40,705 0,620" />
+          <polygon data-map-station=".station-vietnamese" data-subject-scope="vietnamese" hidden style="display:none;" points="0,365 95,330 230,350 350,335 465,415 485,565 435,705 350,775 160,770 40,705 0,620" />
           <polygon data-map-station="#exam-station" points="675,230 720,175 785,140 850,140 910,190 955,270 945,330 880,375 740,370 675,325" />
           <polygon data-map-station="#admin-station" points="965,280 1000,200 1110,185 1170,240 1165,375 1120,430 980,440 945,390" />
           <polygon data-map-station="#quest-station" points="965,280 1000,200 1110,185 1170,240 1165,375 1120,430 980,440 945,390" />
@@ -310,7 +310,7 @@
         </div>
 
         <!-- Tiếng Việt: Rừng xanh bí ẩn (góc trái dưới) -->
-        <div class="station station-vietnamese station-artwork" data-subject="vietnamese" style="top: 68%; left: 23%;">
+        <div class="station station-vietnamese station-artwork" data-subject="vietnamese" data-subject-scope="vietnamese" hidden style="display: none; top: 68%; left: 23%;">
           <img src="./public/stations-v3/tieng-viet.png" alt="Tiếng Việt" loading="lazy" decoding="async" class="station-img">
           <span class="station-label">Tiếng Việt</span>
         </div>
@@ -563,11 +563,7 @@
                 <div id="admin-class-selector" class="admin-class-selector" style="display:none;">
                   <span>Chọn Cấp Lớp để test game:</span>
                   <div class="diff-options" id="admin-class-btns">
-                    <button class="btn-opt" onclick="app.game.setAdminClass('1', this)">1</button>
-                    <button class="btn-opt" onclick="app.game.setAdminClass('2', this)">2</button>
-                    <button class="btn-opt" onclick="app.game.setAdminClass('3', this)">3</button>
-                    <button class="btn-opt" onclick="app.game.setAdminClass('4', this)">4</button>
-                    <button class="btn-opt" onclick="app.game.setAdminClass('5', this)">5</button>
+                    <button class="btn-opt active" onclick="app.game.setAdminClass('4', this)">4</button>
                   </div>
                 </div>
 
@@ -692,11 +688,7 @@
         <div id="exam-admin-class-selector" class="admin-class-selector" style="display:none;">
           <span>Chọn Cấp Lớp để test game:</span>
           <div class="diff-options" id="exam-admin-class-btns">
-            <button class="btn-opt" onclick="app.exam.setAdminClass('1', this)">1</button>
-            <button class="btn-opt" onclick="app.exam.setAdminClass('2', this)">2</button>
-            <button class="btn-opt" onclick="app.exam.setAdminClass('3', this)">3</button>
-            <button class="btn-opt" onclick="app.exam.setAdminClass('4', this)">4</button>
-            <button class="btn-opt" onclick="app.exam.setAdminClass('5', this)">5</button>
+            <button class="btn-opt active" onclick="app.exam.setAdminClass('4', this)">4</button>
           </div>
         </div>
 
@@ -707,7 +699,7 @@
           </button>
           <img src="./public/robot_cat_subject_select.png" alt="Robot mèo thám hiểm giới thiệu môn học"
             class="exam-guide-mascot" loading="lazy" decoding="async">
-          <button type="button" class="subject-box" aria-pressed="false" onclick="app.exam.setFilter('subject', 'vietnamese', this)">
+          <button type="button" class="subject-box" data-subject-scope="vietnamese" hidden style="display:none;" aria-pressed="false" onclick="app.exam.setFilter('subject', 'vietnamese', this)">
             <img src="./public/subject_vietnamese_explorer.webp" alt="Tiếng Việt" loading="lazy" decoding="async">
             <h3>Tiếng Việt</h3>
           </button>
@@ -1001,14 +993,7 @@
   <script type="application/x-game-template" data-src="./src/question-templates/grade-4/math/angle-review.js"></script>
   <script type="application/x-game-template" data-src="./src/question-templates/grade-4/math/index.js"></script>
   <script type="application/x-game-template" data-src="./src/question-templates/grade-4/math/semester-two.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/content.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/verification.js?v=context-wording-v2"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/reviewed-content.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/parameter-corpus.js?v=context-wording-v2"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/parameter-engine.js?v=context-wording-v2"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/parameter-history.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/index.js?v=context-wording-v2"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-4/vietnamese/practice.js?v=parameter-v1"></script>
+  <!-- [CURRICULUM-VAULT:TEMPLATES] -->
   <script defer src="./src/modules/startup-assets.js"></script>
   <script defer src="./src/template-content-builder.js"></script>
   <script defer src="./src/question-templates/multi-select.js"></script>
@@ -1017,14 +1002,9 @@
   <script defer src="./src/modules/worksheet-bundle.js?v=worksheet-paddle-v1"></script>
   <script defer src="./src/modules/utils.js"></script>
   <script defer src="./src/modules/safe-storage.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-5/math.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-5/vietnamese.js"></script>
-  <script type="application/x-game-template" data-src="./src/question-templates/grade-5/index.js"></script>
-  <script defer src="./src/question-templates/grade-1/catalog.js"></script>
-  <script defer src="./src/question-templates/grade-1/math.js"></script>
-  <script defer src="./src/question-templates/grade-1/vietnamese.js"></script>
-  <script defer src="./src/question-templates/grade-1/index.js"></script>
+  <script defer src="./src/modules/curriculum-scope.js"></script>
   <script defer src="./src/modules/constants.js"></script>
+  <!-- [CURRICULUM-VAULT:SCRIPTS] -->
   <script defer src="./src/modules/curriculum.js"></script>
   <script defer src="./src/modules/learning-path.js?v=practice-pass-v2"></script>
   <script defer src="./src/modules/template-manifest.js"></script>
