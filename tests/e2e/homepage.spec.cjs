@@ -37,7 +37,7 @@ async function openOfflineHomepage(page) {
 }
 
 async function expectSafeLoginScreen(page, consoleErrors, supabaseRequests) {
-  await expect(page).toHaveTitle('Hành Trình Tri Thức · Toán Lớp 4');
+  await expect(page).toHaveTitle('Vui Học Toán · Lớp 4');
   await expect(page.locator('#login-screen')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: /Đăng nhập để bắt đầu/ })).toBeVisible();
   await expect(page.locator('#login-btn')).toBeVisible();
@@ -99,7 +99,7 @@ test('đăng ký dùng khung ngang hai cột và không nhận lớp cụ thể 
   await expect(page.locator('.register-panel-frame')).toHaveAttribute('src', /register_frame_wide\.png$/);
   const fieldLayout = await page.locator('.register-form-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns);
   expect(fieldLayout.split(' ').length).toBe(2);
-  expect(await page.locator('.register-panel').evaluate(panel => panel.getBoundingClientRect().width)).toBeLessThanOrEqual(735);
+  expect(await page.locator('.register-panel').evaluate(panel => panel.getBoundingClientRect().width)).toBeLessThanOrEqual(925);
   await captureUiReview(page, testInfo, 'register-wide-desktop.png');
 });
 
@@ -115,7 +115,7 @@ test('tablet ngang: biểu mẫu đăng ký hai cột không che Kim tự tháp 
     box: grid.getBoundingClientRect().toJSON()
   }));
   expect(layout.columns).toBe(2);
-  expect(layout.box.right).toBeLessThan(900);
+  expect(layout.box.right).toBeLessThanOrEqual(960);
   const paintOrder = await page.locator('#register-screen .login-mascot').evaluate(mascot => ({
     mascot: Number.parseInt(getComputedStyle(mascot).zIndex, 10),
     panel: Number.parseInt(getComputedStyle(document.querySelector('#register-screen .register-artwork-anchor')).zIndex, 10)

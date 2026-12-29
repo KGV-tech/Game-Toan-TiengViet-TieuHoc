@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Phase 1 (v7) — Deep-Cyan & Glowing Neon-Cyan Outer Screens + 4 Neon-Model Map
+   Phase 1 (v8 Hotfix) — Deep-Cyan & Glowing Neon-Cyan Outer Screens + 4 Neon-Model Map
    Strictly scoped to: #login-screen, #register-screen, #change-password-modal,
    and #map-screen (plus temporary vaulting of Shop / Pets / Lucky Wheel).
    All inner gameplay, exam, result, quest, treasure, guide, admin & print views
@@ -18,28 +18,77 @@
   display: none !important;
 }
 
-/* 2. Login Screen (#login-screen): Left Deep-Cyan + Neon-Cyan Panel, Center Mèo Máy in 3D Background */
+/* Shared Dark-Cyan Input & Chrome Autofill Override (prevents white boxes & inner blue seams) */
+#login-screen .login-field .input-glass,
+#register-screen .register-field .input-glass,
+#change-password-modal .auth-password-card .input-glass {
+  margin: 0 !important;
+  color: #f0f9ff !important;
+  caret-color: #f0f9ff !important;
+}
+
+#login-screen .login-field .input-glass::placeholder,
+#register-screen .register-field .input-glass::placeholder,
+#change-password-modal .auth-password-card .input-glass::placeholder {
+  color: rgba(186, 230, 253, 0.72) !important;
+}
+
+#login-screen .login-field .input-glass:-webkit-autofill,
+#login-screen .login-field .input-glass:-webkit-autofill:hover,
+#login-screen .login-field .input-glass:-webkit-autofill:focus,
+#login-screen .login-field .input-glass:-webkit-autofill:active,
+#register-screen .register-field .input-glass:-webkit-autofill,
+#register-screen .register-field .input-glass:-webkit-autofill:hover,
+#register-screen .register-field .input-glass:-webkit-autofill:focus,
+#register-screen .register-field .input-glass:-webkit-autofill:active,
+#change-password-modal .auth-password-card .input-glass:-webkit-autofill,
+#change-password-modal .auth-password-card .input-glass:-webkit-autofill:hover,
+#change-password-modal .auth-password-card .input-glass:-webkit-autofill:focus,
+#change-password-modal .auth-password-card .input-glass:-webkit-autofill:active {
+  -webkit-text-fill-color: #f0f9ff !important;
+  color: #f0f9ff !important;
+  caret-color: #f0f9ff !important;
+  -webkit-box-shadow: 0 0 0 1000px #052340 inset !important;
+  box-shadow: 0 0 0 1000px #052340 inset !important;
+  background-color: #052340 !important;
+  transition: background-color 99999s ease-out 0s !important;
+}
+
+/* 2. Login Screen (#login-screen): Strictly Left-Aligned Safe Zone (Never Overlapping Mèo Máy) */
 #login-screen .login-mascot,
 #register-screen .login-mascot {
   display: none !important;
 }
 
+#login-screen .bg-img {
+  object-fit: cover !important;
+  object-position: 36% center !important;
+}
+
 #login-screen.screen.active {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding-left: clamp(28px, 4.5vw, 76px);
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: clamp(12px, 2.2vh, 26px) clamp(24px, 4.2vw, 68px) !important;
+  box-sizing: border-box !important;
 }
 
 #login-screen .login-artwork-anchor {
-  align-items: center;
-  width: min(440px, 42vw);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  align-self: center !important;
+  width: min(408px, 39vw) !important;
+  max-width: 408px !important;
   margin: 0 !important;
 }
 
 #login-screen .login-artwork-anchor .login-logo {
-  width: min(396px, 38vw);
-  margin: 0 auto 12px !important;
+  width: min(364px, 35vw) !important;
+  height: auto !important;
+  margin: 0 auto clamp(8px, 1.3vh, 13px) !important;
+  transform: none !important;
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
 }
 
@@ -50,17 +99,18 @@
 }
 
 #login-screen .login-artwork-anchor .login-panel {
+  align-self: stretch !important;
   width: 100% !important;
   min-width: 0 !important;
-  max-width: 440px !important;
+  max-width: 408px !important;
   aspect-ratio: auto !important;
   margin: 0 !important;
-  padding: clamp(22px, 2.8vh, 28px) clamp(22px, 2.4vw, 30px) !important;
+  padding: clamp(18px, 2.5vh, 25px) clamp(20px, 2.2vw, 26px) !important;
   border: 2px solid #4be3ff !important;
   border-radius: 22px !important;
   background:
     radial-gradient(circle at 85% 10%, rgba(75, 227, 255, 0.20), transparent 36%),
-    linear-gradient(165deg, rgba(8, 63, 102, 0.93) 0%, rgba(6, 42, 75, 0.96) 58%, rgba(4, 27, 52, 0.98) 100%) !important;
+    linear-gradient(165deg, rgba(8, 63, 102, 0.94) 0%, rgba(6, 42, 75, 0.97) 58%, rgba(4, 27, 52, 0.99) 100%) !important;
   box-shadow:
     inset 0 1.5px 0 rgba(186, 230, 253, 0.55),
     0 0 24px rgba(56, 189, 248, 0.36),
@@ -68,19 +118,36 @@
   backdrop-filter: blur(10px);
 }
 
+#login-screen .login-heading {
+  margin: 0 0 clamp(10px, 1.5vh, 14px) !important;
+  font-size: clamp(1.18rem, 1.65vw, 1.5rem) !important;
+}
+
 #login-screen .login-panel .login-field {
   width: 100% !important;
-  height: 48px;
-  margin: 0 0 12px !important;
-  border: 1.8px solid rgba(88, 233, 255, 0.65);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(5, 36, 66, 0.96), rgba(3, 23, 45, 0.99));
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 10px rgba(56, 189, 248, 0.16);
+  height: clamp(44px, 5.4vh, 48px) !important;
+  margin: 0 0 clamp(9px, 1.3vh, 12px) !important;
+  padding: 0 14px !important;
+  overflow: hidden !important;
+  border: 1.8px solid rgba(88, 233, 255, 0.68) !important;
+  border-radius: 14px !important;
+  background: #052340 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.16) !important;
+}
+
+#login-screen .login-panel .login-field .input-glass {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #052340 !important;
+  font-size: clamp(0.96rem, 1.22vw, 1.12rem) !important;
 }
 
 #login-screen .login-panel .login-action {
-  width: min(82%, 310px) !important;
-  margin: 14px auto 4px !important;
+  width: min(74%, 264px) !important;
+  margin: clamp(8px, 1.2vh, 12px) auto 2px !important;
   clip-path: none !important;
 }
 
@@ -90,32 +157,41 @@
 }
 
 #login-screen .login-account-links {
-  gap: 12px;
-  margin-top: 14px;
-  flex-wrap: wrap;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  margin-top: clamp(10px, 1.4vh, 14px) !important;
+  flex-wrap: wrap !important;
 }
 
 #login-screen .login-account-links .login-password-link,
 #login-screen .login-account-links .login-register-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 16px;
-  border-radius: 999px;
-  border: 1.8px solid #58e9ff;
-  background: linear-gradient(180deg, #0d4a78 0%, #072d4f 100%);
-  color: #e0f2fe;
-  font-size: 0.88rem;
-  font-weight: 800;
-  text-decoration: none;
-  text-shadow: none;
-  box-shadow: inset 0 1.5px 0 rgba(186, 230, 253, 0.40), 0 0 12px rgba(56, 189, 248, 0.24);
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 35px !important;
+  margin: 0 !important;
+  padding: 6px 15px !important;
+  border-radius: 999px !important;
+  border: 1.8px solid #58e9ff !important;
+  background: linear-gradient(180deg, #0d4a78 0%, #072d4f 100%) !important;
+  color: #e0f2fe !important;
+  font-family: inherit !important;
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1.5px 0 rgba(186, 230, 253, 0.40), 0 0 12px rgba(56, 189, 248, 0.24) !important;
   transition: filter 160ms ease, transform 160ms ease;
 }
 
 #login-screen .login-account-links .login-register-link {
-  border-color: #ffd45e;
-  color: #fde68a;
+  border-color: #ffd45e !important;
+  color: #fde68a !important;
 }
 
 #login-screen .login-account-links :is(.login-password-link, .login-register-link):hover {
@@ -125,10 +201,13 @@
 
 /* 3. Register Screen (#register-screen): Dead-Center on Screen + Enlarged +20% in Deep-Cyan + Neon-Cyan */
 #register-screen.screen.active {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(8px, 1.6vh, 18px) clamp(16px, 2.5vw, 32px);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: clamp(6px, 1.3vh, 16px) clamp(14px, 2.4vw, 30px) !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
 }
 
 #register-screen::after {
@@ -136,25 +215,30 @@
 }
 
 #register-screen .register-artwork-anchor {
-  width: min(924px, 92vw);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  align-self: center !important;
+  width: min(924px, 92vw) !important;
   margin: 0 auto !important;
-  align-items: center;
 }
 
 #register-screen .register-logo {
-  width: min(410px, 38vw) !important;
+  width: min(368px, 34vw, 44vh) !important;
+  height: auto !important;
   transform: none !important;
-  margin: 0 auto 10px !important;
+  margin: 0 auto clamp(6px, 1vh, 10px) !important;
 }
 
 #register-screen .register-panel {
   --register-content-width: 100% !important;
+  align-self: center !important;
   width: min(924px, 92vw) !important;
   min-width: 0 !important;
   max-width: 924px !important;
   aspect-ratio: auto !important;
   margin: 0 auto !important;
-  padding: clamp(18px, 2.5vh, 26px) clamp(22px, 3vw, 36px) !important;
+  padding: clamp(14px, 2.1vh, 22px) clamp(20px, 2.8vw, 34px) !important;
   border: 2.2px solid #4be3ff !important;
   border-radius: 24px !important;
   background:
@@ -167,168 +251,312 @@
 }
 
 #register-screen .register-heading {
-  font-size: clamp(1.32rem, 1.85vw, 1.72rem) !important;
-  margin-bottom: clamp(10px, 1.5vh, 16px) !important;
+  font-size: clamp(1.24rem, 1.75vw, 1.62rem) !important;
+  margin: 0 0 clamp(8px, 1.2vh, 13px) !important;
 }
 
 #register-screen .register-form-grid {
-  gap: clamp(9px, 1.2vh, 13px) clamp(12px, 1.5vw, 18px) !important;
+  gap: clamp(7px, 1vh, 11px) clamp(11px, 1.4vw, 16px) !important;
 }
 
 #register-screen .register-field {
-  height: clamp(43px, 5.2vh, 53px) !important;
-  padding: 0 14px !important;
-  border: 1.8px solid rgba(88, 233, 255, 0.62) !important;
-  border-radius: 15px !important;
-  background: linear-gradient(180deg, rgba(5, 36, 66, 0.96), rgba(3, 23, 45, 0.99)) !important;
+  height: clamp(40px, 4.9vh, 48px) !important;
+  margin: 0 !important;
+  padding: 0 13px !important;
+  overflow: hidden !important;
+  border: 1.8px solid rgba(88, 233, 255, 0.65) !important;
+  border-radius: 14px !important;
+  background: #052340 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.14) !important;
 }
 
 #register-screen .register-field .input-glass {
-  font-size: clamp(1rem, 1.38vw, 1.22rem) !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #052340 !important;
+  font-size: clamp(0.92rem, 1.25vw, 1.12rem) !important;
 }
 
 #register-screen .avatar-picker {
-  margin: clamp(11px, 1.4vh, 15px) auto clamp(8px, 1vh, 12px) !important;
-  padding: 10px 14px 11px !important;
-  border: 1.5px solid rgba(88, 233, 255, 0.5) !important;
+  margin: clamp(8px, 1.2vh, 13px) auto clamp(6px, 0.9vh, 10px) !important;
+  padding: clamp(7px, 1vh, 10px) 13px clamp(8px, 1.1vh, 10px) !important;
+  border: 1.5px solid rgba(88, 233, 255, 0.52) !important;
   border-radius: 16px !important;
   background: linear-gradient(180deg, rgba(8, 52, 90, 0.90), rgba(5, 33, 62, 0.94)) !important;
 }
 
 #register-screen .avatar-picker legend {
-  font-size: clamp(0.84rem, 1.05vw, 1rem) !important;
+  font-size: clamp(0.82rem, 1vw, 0.96rem) !important;
   color: #e0f2fe !important;
 }
 
 #register-screen .avatar-picker__tabs button {
-  min-height: 28px !important;
-  padding: 5px 12px !important;
+  min-height: 26px !important;
+  padding: 4px 11px !important;
   border-radius: 999px !important;
-  font-size: clamp(0.74rem, 0.9vw, 0.88rem) !important;
+  font-size: clamp(0.72rem, 0.88vw, 0.85rem) !important;
+  text-transform: none !important;
 }
 
 #register-screen .avatar-picker__choices label {
-  flex-basis: clamp(54px, 4.4vw, 64px) !important;
-  min-width: clamp(54px, 4.4vw, 64px) !important;
+  flex-basis: clamp(48px, 4.1vw, 60px) !important;
+  min-width: clamp(48px, 4.1vw, 60px) !important;
 }
 
 #register-screen .avatar-picker__choices span {
-  width: clamp(42px, 3.4vw, 50px) !important;
-  height: clamp(42px, 3.4vw, 50px) !important;
+  width: clamp(38px, 3.2vw, 46px) !important;
+  height: clamp(38px, 3.2vw, 46px) !important;
 }
 
 #register-screen .register-action {
-  width: min(44%, 295px) !important;
-  margin: clamp(6px, 1vh, 11px) auto 0 !important;
+  width: min(36%, 234px) !important;
+  margin: clamp(4px, 0.8vh, 9px) auto 0 !important;
   padding: 0 !important;
 }
 
 #register-screen .register-back-link {
   display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  margin-top: 8px !important;
-  padding: 6px 18px;
-  border-radius: 999px;
-  border: 1.6px solid #58e9ff;
-  background: linear-gradient(180deg, #0d4a78, #072d4f);
+  align-items: center !important;
+  justify-content: center !important;
+  margin-top: clamp(6px, 0.9vh, 10px) !important;
+  padding: 5px 17px !important;
+  border-radius: 999px !important;
+  border: 1.6px solid #58e9ff !important;
+  background: linear-gradient(180deg, #0d4a78, #072d4f) !important;
   color: #e0f2fe !important;
-  font-size: clamp(0.82rem, 1.05vw, 0.96rem) !important;
+  font-size: clamp(0.8rem, 1vw, 0.92rem) !important;
+  font-weight: 800 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
   text-shadow: none !important;
 }
 
-/* 4. Change Password Modal (#change-password-modal): Deep-Cyan + Neon-Cyan */
+/* 4. Change Password Modal (#change-password-modal): Unclipped Full-Fit Card & Dark-Cyan Inputs */
 #change-password-modal .auth-password-card {
-  border: 2px solid #4be3ff;
-  border-radius: 22px;
+  position: relative !important;
+  width: min(88vw, 536px) !important;
+  max-height: min(94vh, 650px) !important;
+  padding: clamp(16px, 2.2vh, 22px) clamp(20px, 2.8vw, 28px) clamp(18px, 2.4vh, 24px) !important;
+  overflow-y: auto !important;
+  border: 2px solid #4be3ff !important;
+  border-radius: 22px !important;
   background:
     radial-gradient(circle at 85% 10%, rgba(75, 227, 255, 0.20), transparent 36%),
-    linear-gradient(165deg, rgba(8, 63, 102, 0.95) 0%, rgba(6, 42, 75, 0.97) 58%, rgba(4, 27, 52, 0.99) 100%);
+    linear-gradient(165deg, rgba(8, 63, 102, 0.96) 0%, rgba(6, 42, 75, 0.98) 58%, rgba(4, 27, 52, 0.99) 100%) !important;
   box-shadow:
     inset 0 1.5px 0 rgba(186, 230, 253, 0.55),
     0 0 26px rgba(56, 189, 248, 0.42),
-    0 18px 42px rgba(0, 0, 0, 0.62);
+    0 18px 42px rgba(0, 0, 0, 0.62) !important;
 }
 
 #change-password-modal .auth-password-close {
-  position: static;
-  width: auto;
-  height: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1.8px solid #58e9ff;
-  background: linear-gradient(180deg, #0d4a78, #072d4f);
-  font-size: 0.86rem;
-  font-weight: 800;
-  text-transform: none;
+  position: absolute !important;
+  top: clamp(13px, 1.8vh, 17px) !important;
+  left: clamp(14px, 2vw, 20px) !important;
+  right: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  border: 1.8px solid #58e9ff !important;
+  background: linear-gradient(180deg, #0d4a78, #072d4f) !important;
+  color: #e0f2fe !important;
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.35), 0 0 10px rgba(56, 189, 248, 0.22) !important;
 }
 
 #change-password-modal .auth-password-card h2 {
-  margin: 0 0 6px;
+  margin: 0 92px 5px !important;
+  text-align: center !important;
+  font-size: clamp(1.28rem, 1.95vw, 1.6rem) !important;
+}
+
+#change-password-modal .auth-password-intro {
+  margin: 0 0 8px !important;
+  font-size: clamp(0.84rem, 1.1vw, 0.96rem) !important;
+  line-height: 1.32 !important;
+}
+
+#change-password-modal .auth-password-card form {
+  display: grid !important;
+  gap: 4px !important;
+  text-align: left !important;
+}
+
+#change-password-modal .auth-password-card label {
+  margin-top: 3px !important;
+  color: #e9f8ff !important;
+  font-size: 0.83rem !important;
+  font-weight: 800 !important;
+}
+
+#change-password-modal .auth-password-card .input-glass {
+  width: 100% !important;
+  min-height: 39px !important;
+  height: 39px !important;
+  margin: 0 !important;
+  padding: 6px 13px !important;
+  border: 1.8px solid rgba(88, 233, 255, 0.62) !important;
+  border-radius: 11px !important;
+  background-color: #052340 !important;
+  color: #f0f9ff !important;
+  font-size: 0.96rem !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+#change-password-modal .auth-password-card .input-glass:focus {
+  border-color: #7ee9ff !important;
+  box-shadow: 0 0 0 3px rgba(73, 210, 255, 0.28) !important;
+}
+
+#change-password-modal .auth-password-note {
+  margin: 5px 0 7px !important;
+  color: #8fe9ff !important;
+  font-size: 0.85rem !important;
 }
 
 #change-password-modal .auth-password-submit {
-  min-height: 46px;
-  border: 2.5px solid #bae6fd;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #67e8f9 0%, #0ea5e9 46%, #0369a1 100%);
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 900;
-  text-transform: none;
-  text-shadow: 0 2px 0 #082f49;
-  box-shadow: inset 0 2.5px 0 rgba(255, 255, 255, 0.7), 0 4px 0 #0c4a6e, 0 0 16px rgba(56, 189, 248, 0.42);
+  width: 100% !important;
+  min-height: 44px !important;
+  margin: 2px 0 2px !important;
+  padding: 9px 18px !important;
+  border: 2.2px solid #bae6fd !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #67e8f9 0%, #0ea5e9 46%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  font-size: 0.98rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-shadow: 0 1.5px 0 #082f49 !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 #0c4a6e, 0 0 14px rgba(56, 189, 248, 0.38) !important;
 }
 
-/* 5. World Map (#map-screen): 4 Separated Neon-Contour 3D Model Buttons + 50% Guide Book + 2x Title Banner */
+/* 5. World Map (#map-screen): Aspect-Ratio-Locked 4 Pedestal Stations + 50% Guide Book + 2x Banner
+   ------------------------------------------------------------------------------------------------
+   Artwork native size: 1672 x 941.
+   .map-bg uses object-fit: cover; object-position: 50% 25%.
+   For any container width W and height H:
+     --map-scale = max(W / 1672, H / 941)
+     Artwork pixel (px, py) lands at exact container coordinates:
+       left = 50% + (px - 836)    * --map-scale
+       top  = 25% + (py - 235.25) * --map-scale
+   Guarantees 0.0px drift off the 4 circular pedestals across 21:9, 2.1:1, 16:9, 16:10, and 4:3! */
 #map-screen #map-cat-wrapper {
   display: none !important;
 }
 
-#map-screen .map-v2 .station:not(.station-guide) {
+#map-screen > .top-nav {
+  top: clamp(12px, 1.8vh, 20px) !important;
+  padding: 0 clamp(16px, 2.2vw, 28px) !important;
+}
+
+#map-screen .admin-map-actions {
+  justify-items: end !important;
+}
+
+#map-screen .map-v2 {
+  container-type: size;
+  --map-scale: max(calc(100vw / 1672), calc(100vh / 941));
+}
+
+@supports (width: 100cqw) {
+  #map-screen .map-v2 {
+    --map-scale: max(calc(100cqw / 1672), calc(100cqh / 941));
+  }
+}
+
+#map-screen .map-v2 .map-bg {
+  object-fit: cover !important;
+  object-position: 50% 25% !important;
+}
+
+#map-screen .map-v2 .map-station-regions {
+  inset: auto !important;
+  left: calc(50% - 836 * var(--map-scale)) !important;
+  top: calc(25% - 235.25 * var(--map-scale)) !important;
+  width: calc(1672 * var(--map-scale)) !important;
+  height: calc(941 * var(--map-scale)) !important;
+}
+
+/* Exact measured pedestal centers in 1672x941 artwork coordinates:
+   - Luyện tập (Golden Sun-Gear Plaza bullseye 856,555): sprite+label center (856, 472), model width 324
+   - Giải đề / Soạn Đề (upper-left pedestal 292,356):   sprite+label center (292, 282), model width 240
+   - Nhiệm vụ / Cài đặt (top-center pedestal 656,242):  sprite+label center (656, 174), model width 224
+   - Kho báu (lower-right waterfall pedestal 1408,682): sprite+label center (1408, 610), model width 232 */
+#map-screen .map-v2 .station-math {
+  --px: 856;
+  --py: 472;
+  --mw: 324;
+  z-index: 15;
+}
+
+#map-screen .map-v2 #exam-station {
+  --px: 292;
+  --py: 282;
+  --mw: 240;
+}
+
+#map-screen .map-v2 #admin-station,
+#map-screen .map-v2 #quest-station {
+  --px: 656;
+  --py: 174;
+  --mw: 224;
+}
+
+#map-screen .map-v2 #treasure-station {
+  --px: 1408;
+  --py: 610;
+  --mw: 232;
+}
+
+#map-screen .map-v2 .station-artwork:not([hidden]) {
+  left: calc(50% + (var(--px) - 836) * var(--map-scale)) !important;
+  top: calc(25% + (var(--py) - 235.25) * var(--map-scale)) !important;
   transform: translate(-50%, -50%);
   z-index: 12;
   transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 220ms ease;
 }
 
-#map-screen .map-v2 .station-math {
+#map-screen .map-v2 .station-math:not([hidden]) {
   z-index: 15;
 }
 
-#map-screen .map-v2 .station-math .station-img {
-  width: clamp(190px, 22.8vw, 316px);
-  height: auto;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+#map-screen .map-v2 .station-artwork .station-img {
+  width: calc(var(--mw) * var(--map-scale)) !important;
+  height: auto !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.44));
   transition: filter 220ms ease, transform 220ms ease;
 }
 
-#map-screen .map-v2 :is(.station-practice, .station-quest, .station-settings, .station-treasure) .station-img {
-  width: clamp(138px, 16.4vw, 228px);
-  height: auto;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
-  transition: filter 220ms ease, transform 220ms ease;
-}
-
-/* Show unified Deep-Cyan + Neon-Cyan nameplate attached directly under each 3D model */
+/* Unified Deep-Cyan + Neon-Cyan nameplate locked proportionally to each 3D model's stone steps */
 #map-screen .map-v2 .station-artwork .station-label {
   display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: calc(7 * var(--map-scale));
   position: relative !important;
   top: auto !important;
   transform: none !important;
-  margin-top: clamp(-28px, -2.1vw, -18px) !important;
-  padding: clamp(4px, 0.45vw, 7px) clamp(16px, 1.6vw, 24px) !important;
+  margin-top: calc(-26 * var(--map-scale)) !important;
+  padding: calc(5.5 * var(--map-scale)) calc(21 * var(--map-scale)) !important;
   border: 2px solid #58e9ff !important;
-  border-radius: 12px !important;
+  border-radius: calc(13 * var(--map-scale)) !important;
   background: linear-gradient(180deg, rgba(8, 66, 108, 0.96) 0%, rgba(4, 34, 64, 0.98) 100%) !important;
   color: #eaf8ff !important;
-  font-size: clamp(0.84rem, 1.08vw, 1.08rem) !important;
+  font-size: clamp(13px, calc(17.5 * var(--map-scale)), 22px) !important;
   font-weight: 900 !important;
   letter-spacing: 0.25px;
   text-shadow: 0 1.5px 0 #02182e !important;
@@ -343,15 +571,15 @@
 }
 
 #map-screen .map-v2 .station-math .station-label {
-  margin-top: clamp(-32px, -2.4vw, -22px) !important;
-  padding: clamp(6px, 0.58vw, 9px) clamp(20px, 2vw, 30px) !important;
+  margin-top: calc(-32 * var(--map-scale)) !important;
+  padding: calc(7 * var(--map-scale)) calc(28 * var(--map-scale)) !important;
   border-width: 2.5px !important;
-  font-size: clamp(0.98rem, 1.28vw, 1.28rem) !important;
+  font-size: clamp(15px, calc(21.5 * var(--map-scale)), 27px) !important;
 }
 
 #map-screen .station-label__gear {
-  width: clamp(17px, 1.55vw, 23px);
-  height: clamp(17px, 1.55vw, 23px);
+  width: clamp(16px, calc(22 * var(--map-scale)), 26px);
+  height: clamp(16px, calc(22 * var(--map-scale)), 26px);
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -400,8 +628,8 @@
 }
 
 #map-screen .map-v2 .station-guide .station-img {
-  width: clamp(46px, 4.4vw, 60px) !important;
-  height: auto;
+  width: clamp(46px, calc(56 * var(--map-scale)), 64px) !important;
+  height: auto !important;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
   transition: transform 180ms ease, filter 180ms ease;
 }
@@ -438,10 +666,10 @@
 #map-screen .map-v2 .map-title {
   display: inline-flex !important;
   flex-direction: row !important;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.15vw, 16px);
-  padding: clamp(8px, 1vh, 12px) clamp(20px, 2.2vw, 32px) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(9px, calc(14 * var(--map-scale)), 17px);
+  padding: clamp(7px, calc(9.5 * var(--map-scale)), 12px) clamp(18px, calc(26 * var(--map-scale)), 32px) !important;
   border: 3px solid #58e9ff !important;
   border-radius: 999px !important;
   background:
@@ -456,15 +684,15 @@
 }
 
 #map-screen .map-title__gear {
-  width: clamp(24px, 2.5vw, 35px);
-  height: clamp(24px, 2.5vw, 35px);
+  width: clamp(22px, calc(30 * var(--map-scale)), 35px);
+  height: clamp(22px, calc(30 * var(--map-scale)), 35px);
   object-fit: contain;
   flex-shrink: 0;
 }
 
 #map-screen .map-title__text {
   color: #ffffff;
-  font-size: clamp(1.38rem, 2.45vw, 2.25rem);
+  font-size: clamp(1.28rem, calc(32 * var(--map-scale)), 2.2rem);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: 0.4px;
@@ -473,12 +701,12 @@
 
 #map-screen .map-title__grade {
   display: inline-block;
-  padding: clamp(3px, 0.4vh, 6px) clamp(12px, 1.3vw, 19px);
+  padding: clamp(3px, 0.4vh, 6px) clamp(11px, calc(16 * var(--map-scale)), 19px);
   border-radius: 999px;
   border: 2.2px solid #fffbeb;
   background: linear-gradient(180deg, #ffd966 0%, #f59e0b 55%, #d97706 100%);
   color: #2d1202 !important;
-  font-size: clamp(0.92rem, 1.38vw, 1.3rem) !important;
+  font-size: clamp(0.88rem, calc(19 * var(--map-scale)), 1.26rem) !important;
   font-weight: 900;
   line-height: 1.1;
   text-shadow: none !important;
@@ -487,7 +715,7 @@
 
 @media (max-width: 1024px) {
   #login-screen .login-artwork-anchor {
-    width: min(410px, 46vw);
+    width: min(390px, 43vw) !important;
   }
   #register-screen .register-panel {
     width: min(860px, 94vw) !important;
@@ -495,6 +723,24 @@
   #map-screen .map-v2 .map-title-container {
     top: auto !important;
     bottom: 8px !important;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  #login-screen .login-artwork-anchor .login-logo {
+    width: min(260px, 28vw) !important;
+    margin-bottom: 6px !important;
+  }
+  #login-screen .login-artwork-anchor .login-panel {
+    padding: 12px 16px !important;
+  }
+  #login-screen .login-panel .login-field {
+    height: 38px !important;
+    margin-bottom: 7px !important;
+  }
+  #login-screen .login-panel .login-action {
+    width: min(64%, 200px) !important;
+    margin-top: 6px !important;
   }
 }
 
