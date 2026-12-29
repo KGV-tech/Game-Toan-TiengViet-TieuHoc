@@ -121,7 +121,73 @@
                 'number.hk1_review_b37_full': 'g4-math-hk1-b37'
             })
         }),
-        hk2: Object.freeze({})
+        hk2: Object.freeze({
+            '8. Phép nhân và phép chia': Object.freeze({
+                'g4-m-mul-single-digit': 'g4-math-hk2-b38',
+                'g4-m-div-single-digit': 'g4-math-hk2-b39',
+                'g4-m-div-single-digit-remainder': 'g4-math-hk2-b39',
+                'g4-m-mul-properties': 'g4-math-hk2-b40',
+                'g4-m-mul-div-powers-of-ten': 'g4-math-hk2-b41',
+                'g4-m-distributive-property': 'g4-math-hk2-b42',
+                'g4-m-mul-two-digit': 'g4-math-hk2-b43',
+                'g4-m-div-two-digit': 'g4-math-hk2-b44',
+                'g4-m-div-two-digit-remainder': 'g4-math-hk2-b44',
+                'g4-m-estimation-practice': 'g4-math-hk2-b45',
+                'g4-m-average-value': 'g4-math-hk2-b46',
+                'g4-m-average-word-problem': 'g4-math-hk2-b46',
+                'g4-m-unit-rate-problems': 'g4-math-hk2-b47',
+                'g4-m-unit-rate-mcq': 'g4-math-hk2-b47',
+                'number.hk2_review_b38_b47': 'g4-math-hk2-b48'
+            }),
+            '9. Làm quen với yếu tố Thống kê, Xác suất': Object.freeze({
+                'g4-m-data-sequence': 'g4-math-hk2-b49',
+                'g4-m-data-sequence-fill': 'g4-math-hk2-b49',
+                'g4-m-bar-chart-read': 'g4-math-hk2-b50',
+                'g4-m-bar-chart-fill': 'g4-math-hk2-b50',
+                'g4-m-event-frequency': 'g4-math-hk2-b51',
+                'g4-m-stats-true-false': 'g4-math-hk2-b52',
+                'stats.hk2_review_b49_b51': 'g4-math-hk2-b52'
+            }),
+            '10. Phân số': Object.freeze({
+                'g4-m-fraction-concept': 'g4-math-hk2-b53',
+                'g4-m-fraction-division-relation': 'g4-math-hk2-b54',
+                'g4-m-fraction-basic-property': 'g4-math-hk2-b55',
+                'g4-m-fraction-simplify': 'g4-math-hk2-b56',
+                'g4-m-fraction-simplify-mcq': 'g4-math-hk2-b56',
+                'g4-m-fraction-common-denominator': 'g4-math-hk2-b57',
+                'g4-m-fraction-common-denominator-fill': 'g4-math-hk2-b57',
+                'g4-m-fraction-compare': 'g4-math-hk2-b58',
+                'g4-m-fraction-true-false': 'g4-math-hk2-b59',
+                'fraction.hk2_review_b53_b58': 'g4-math-hk2-b59'
+            }),
+            '11. Phép cộng, phép trừ Phân số': Object.freeze({
+                'g4-m-fraction-addition': 'g4-math-hk2-b60',
+                'g4-m-fraction-addition-mcq': 'g4-math-hk2-b60',
+                'g4-m-fraction-subtraction': 'g4-math-hk2-b61',
+                'g4-m-fraction-subtraction-mcq': 'g4-math-hk2-b61',
+                'g4-m-fraction-add-sub-word-problem': 'g4-math-hk2-b62',
+                'fraction.hk2_review_b60_b61': 'g4-math-hk2-b62'
+            }),
+            '12. Phép nhân, phép chia Phân số': Object.freeze({
+                'g4-m-fraction-multiplication': 'g4-math-hk2-b63',
+                'g4-m-fraction-multiplication-mcq': 'g4-math-hk2-b63',
+                'g4-m-fraction-division': 'g4-math-hk2-b64',
+                'g4-m-fraction-division-mcq': 'g4-math-hk2-b64',
+                'g4-m-fraction-of-number': 'g4-math-hk2-b65',
+                'g4-m-fraction-of-number-mcq': 'g4-math-hk2-b65',
+                'g4-m-fraction-four-ops-expression': 'g4-math-hk2-b66',
+                'fraction.hk2_review_b63_b65': 'g4-math-hk2-b66'
+            }),
+            '13. Ôn tập cuối năm': Object.freeze({
+                'number.hk2_review_b67_natural_numbers': 'g4-math-hk2-b67',
+                'number.hk2_review_b68_natural_operations': 'g4-math-hk2-b68',
+                'fraction.hk2_review_b69_fractions': 'g4-math-hk2-b69',
+                'fraction.hk2_review_b70_fraction_operations': 'g4-math-hk2-b70',
+                'geometry.hk2_review_b71_geom_measure': 'g4-math-hk2-b71',
+                'stats.hk2_review_b72_stats_prob': 'g4-math-hk2-b72',
+                'number.hk2_review_b73_full_year': 'g4-math-hk2-b73'
+            })
+        })
     });
 
     const lessonContexts = function* () {
