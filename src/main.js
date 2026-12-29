@@ -12577,6 +12577,38 @@ const app = {
           `;
             }
         },
+        worksheetSingleDigitVariants(source) {
+            const multiply = source.lesson === 'g4-math-hk2-b38';
+            const fmt = n => n.toLocaleString('vi-VN').replace(/\./g, ' ');
+            const variants = [];
+            const order = [0,1,2,3,4];
+            for (let i = order.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [order[i],order[j]] = [order[j],order[i]];
+            }
+            for (const row of source.practiceRows || []) {
+                const [a,b,c] = row.values || [];
+                if (![a,b,c].every(Number.isSafeInteger) || b < 2 || b > 9 || (multiply ? a*b !== c : c*b !== a)) continue;
+                const x = fmt(a), z = fmt(c);
+                const tasks = multiply ? [
+                    [`Tìm thừa số còn thiếu: ___ × ${b} = ${z}`, a],
+                    [`Mỗi hộp có ${x} chiếc ghim. Hỏi ${b} hộp như vậy có tất cả bao nhiêu chiếc ghim?`, c],
+                    [`Gấp ${x} lên ${b} lần rồi cộng thêm 15. Kết quả là bao nhiêu?`, c+15],
+                    [`Một xưởng may ${x} chiếc áo mỗi ngày. Sau ${b} ngày, xưởng giao 120 chiếc. Còn lại bao nhiêu chiếc áo?`, c-120],
+                    [`Tích của ${x} và ${b} lớn hơn ${x} bao nhiêu đơn vị?`, c-a]
+                ] : [
+                    [`Tìm số bị chia: ___ : ${b} = ${z}`, a],
+                    [`Chia đều ${x} quyển vở cho ${b} lớp. Mỗi lớp nhận được bao nhiêu quyển vở?`, c],
+                    [`Tìm số chia: ${x} : ___ = ${z}`, b],
+                    [`Một cửa hàng xếp đều ${x} quả cam vào ${b} thùng. Bán 12 quả từ một thùng. Thùng đó còn bao nhiêu quả?`, c-12],
+                    [`Giảm ${x} đi ${b} lần rồi gấp kết quả lên 2 lần. Em được số nào?`, c*2]
+                ];
+                const [q,answer] = tasks[order[variants.length % order.length]];
+                const {classlevel,subject,semester,topic,lesson} = source;
+                variants.push({classlevel,subject,semester,topic,lesson,type:'Điền khuyết',q,ans:String(answer),options:[],answerMode:'single',partAnswerCounts:[1]});
+            }
+            return variants;
+        },
         autoGenerateExam(isW = false) {
             if (window.AuthoringPlan.invalid[isW ? 'w' : 'e']) return this.showExamComposerError('Hãy sửa số câu/câu con không hợp lệ trước khi tạo.');
             if (window.AuthoringPlan?.plans[isW ? 'w' : 'e']?.custom) return window.AuthoringPlan.generate(isW);
@@ -12634,6 +12666,37 @@ const app = {
                 templateAttempts: 0
             }));
             const maxTemplateAttemptsPerTopic = Math.max(100, app.game.questionsPerRound * 20);
+            // Chọn dạng trước khi quay vòng template trong phiếu ghép bài 38 và 39.
+            const pair = ['g4-math-hk2-b38','g4-math-hk2-b39'];
+            if (isW && requiresSupportedPartStructure && topics.length === 1 &&
+                lessonFilters.length === 2 && pair.every(id => lessonFilters.includes(id))) {
+                const pool = topicPools[0];
+                const stems = new Set();
+                const queues = pair.map(id => {
+                    const templates = pool.templates.filter(t => this.getTemplateLesson(t) === id);
+                    const sources = templates.map(t => app.data.generateTemplateQuestion(t)).filter(Boolean);
+                    const extra = [];
+                    const base = templates.find(t => ['g4-m-mul-single-digit','g4-m-div-single-digit'].includes(t.generator_key));
+                    if (base) {
+                        const fresh = app.data.generateTemplateQuestion(base);
+                        if (fresh) extra.push(...this.worksheetSingleDigitVariants(fresh));
+                    }
+                    const library = pool.library.filter(q => q.lesson === id);
+                    return [...library.slice(0,1), ...sources, ...extra, ...library.slice(1)];
+                });
+                for (let i = 0; i < app.game.questionsPerRound; i++) {
+                    const queue = queues[i % 2];
+                    while (queue.length) {
+                        const candidate = queue.shift();
+                        const stem = String(candidate.q).split(/<br\s*\/?>|\n/i)[0].replace(/<[^>]*>/g,'')
+                            .replace(/[\d\s]+/g,' ').trim().toLowerCase()
+                            .replace(/chọn tất cả phép tính (đúng|sai)/g,'chọn phép tính');
+                        if (!stem || stems.has(stem) || !addUnique(candidate)) continue;
+                        stems.add(stem);
+                        break;
+                    }
+                }
+            }
             const takeNextFromPool = pool => {
                 while (pool.libraryIndex < pool.library.length) {
                     if (addUnique(pool.library[pool.libraryIndex++])) return true;

@@ -367,6 +367,27 @@ for (const topicName of hk2TopicNames) {
     assert.equal((printHtml.match(/data-print-question="/g) || []).length, 10, `Bản in A4 Phiếu học tập ${topicName} phải hiển thị đủ 10 câu.`);
 }
 
+context.__checkedTopics = ['8. Phép nhân và phép chia'];
+const pair = ['g4-math-hk2-b38','g4-math-hk2-b39'];
+app.admin.getExamLessonSelectionState = () => ({ unrestricted:false, selectedLessons:pair });
+const originalLibrary = app.data.libraryQuestions;
+for (let run = 0; run < 20; run++) {
+    if (run === 10) {
+        app.data.libraryQuestions = Array.from({length:12}, (_,i) => ({
+            classlevel:'Lớp 4',subject:'Toán',topic:context.__checkedTopics[0],lesson:pair[i%2],
+            type:'Điền khuyết',answerMode:'single',partAnswerCounts:[1],options:[],
+            q:'Tính kết quả:<br>'+ (1000+i)+' × 2 = ___',ans:String(2*(1000+i))
+        }));
+    }
+    app.admin.autoGenerateExam(true);
+    const qs = app.admin.worksheetComposerDraft.questions;
+    assert.equal(new Set(qs.map(q => q.q.split('<br>')[0].replace(/[\d\s]+/g,' '))).size, 10);
+    for (const id of pair) assert.equal(qs.filter(q => q.lesson === id).length, 5);
+    for (const q of qs) assert.equal(app.data.validateQuestionScoring(q), '');
+    assert.equal((app.admin.renderExamPrintContent(app.admin.worksheetComposerDraft,'print-document',true).match(/data-print-question="/g)||[]).length,10);
+}
+
+app.data.libraryQuestions = originalLibrary;
 // Tạo Phiếu học tập cho 1 Bài học cụ thể (VD: Bài 57. Quy đồng mẫu số các phân số)
 context.__checkedTopics = ['10. Phân số'];
 app.admin.getExamLessonSelectionState = () => ({ unrestricted: false, selectedLessons: ['g4-math-hk2-b57'] });
