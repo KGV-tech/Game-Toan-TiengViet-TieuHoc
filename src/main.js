@@ -805,7 +805,7 @@ const app = {
             }
             const registry = window.CompleteTableTemplates?.templateIds.includes(template?.generator_key) ? window.CompleteTableTemplates : window.MultiSelectTemplates?.templateIds.includes(template?.generator_key) ? window.MultiSelectTemplates : app.data.normalizeQuestionPart(template?.subject) === app.data.normalizeQuestionPart('Tiếng Việt')
                 ? window.Grade4VietnameseTemplates
-                : window.Grade4MathTemplates;
+                : window.Grade4MathHK2?.templateIds.includes(template?.generator_key) ? window.Grade4MathHK2 : window.Grade4MathTemplates;
             if (!registry?.templateIds?.includes(template?.generator_key)) return null;
             try {
                 let generated = registry.generateQuestion(template.generator_key, template.config || {});
@@ -851,6 +851,11 @@ const app = {
                 console.error(`Không thể sinh câu hỏi từ template ${template?.generator_key}:`, error);
                 return null;
             }
+        },
+        practiceTemplates() {
+            const base = this.getEffectiveQuestionTemplates ? this.getEffectiveQuestionTemplates() : (this.questionTemplates || []);
+            const defaults = window.Grade4MathHK2?.getDefaultTemplates?.() || [];
+            return base.concat(defaults.filter(item => !base.some(t => t.generator_key === item.generator_key)));
         },
         validateQuestionMetadata(question) {
             const classlevel = String(question.classlevel || '').trim();
@@ -3550,7 +3555,7 @@ const app = {
             }
 
             const grade5Registry = window.Grade5PracticeTemplates;
-            let dynamicTemplates = (app.data.questionTemplates || []).filter(template => {
+            let dynamicTemplates = app.data.practiceTemplates().filter(template => {
                 if (template.is_active === false || window.Grade1PracticeTemplates?.isTemplate(template)
                     || grade5Registry?.templateIds.includes(template.generator_key)) return false;
                 const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
@@ -9593,6 +9598,7 @@ const app = {
                 const hk2Groups = hk2Topics.map(topicName => `<optgroup label="${esc(topicName)}">${hk2Templates.filter(item => item.topic === topicName).map(item => `<option value="${esc(item.id)}">${esc(item.name)} (${esc(item.question_type)})</option>`).join('')}</optgroup>`).join('');
                 box.insertAdjacentHTML('beforeend', `<section class="template-selection-library" id="hk2-worksheet-template-catalog"><h3>Toán Lớp 4 · Học kỳ 2 · Mẫu sinh Phiếu học tập (Bài 38 – Bài 73)</h3><p>53 cấu hình câu hỏi 1/2/4 ý phủ kín 6 Chủ đề và 36 Bài học Học kỳ 2, sẵn sàng cho Tạo Phiếu học tập tự động, Cơ cấu điểm tùy chỉnh và In A4.</p><select class="form-input" id="hk2-builtin-lesson" aria-label="Chọn mẫu câu hỏi Toán Lớp 4 Học kỳ 2">${hk2Groups}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk2-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
             }
+            window.Grade4MathHK2?.appendCatalog(box, filters);
             window.VietnameseQuickPractice?.appendCatalog(box);
             this.renderGrade5TemplateCatalog(box);
         },
@@ -12620,7 +12626,7 @@ const app = {
                 library: [...(app.data.libraryQuestions || [])]
                     .filter(question => eligible(question) && same(question.topic, topic))
                     .sort(() => Math.random() - 0.5),
-                templates: (app.data.getEffectiveQuestionTemplates?.() || app.data.questionTemplates || [])
+                templates: (app.data.practiceTemplates?.() || app.data.getEffectiveQuestionTemplates?.() || app.data.questionTemplates || [])
                     .filter(template => template.is_active !== false && eligible(template) && same(template.topic, topic))
                     .sort(() => Math.random() - 0.5),
                 libraryIndex: 0,
@@ -12870,7 +12876,7 @@ const app = {
 
             app.ui.importFromExcel(fileInput.files[0], async data => {
                 const importedWorksheets = data.flatMap(row => {
-                    const name = String(row['Tên phiếu'] || row['Tên đề'] || '').trim();
+                    const name = String(row['Tên phiếu'] || '').trim();
                     const subject = String(row['Môn'] || '').trim();
                     const classlevel = String(row['Cấp lớp'] || (app.scope?.defaultClassLabel || 'Lớp 4')).trim();
                     if (!name || !(app.scope?.getActiveSubjectLabels?.() || ['Toán']).includes(subject) || !(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).includes(classlevel)) return [];
