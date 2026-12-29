@@ -9596,7 +9596,7 @@ const app = {
             if (hk2Templates.length) {
                 const hk2Topics = [...new Set(hk2Templates.map(item => item.topic))];
                 const hk2Groups = hk2Topics.map(topicName => `<optgroup label="${esc(topicName)}">${hk2Templates.filter(item => item.topic === topicName).map(item => `<option value="${esc(item.id)}">${esc(item.name)} (${esc(item.question_type)})</option>`).join('')}</optgroup>`).join('');
-                box.insertAdjacentHTML('beforeend', `<section class="template-selection-library" id="hk2-worksheet-template-catalog"><h3>Toán Lớp 4 · Học kỳ 2 · Mẫu sinh Phiếu học tập (Bài 38 – Bài 73)</h3><p>53 cấu hình câu hỏi 1/2/4 ý phủ kín 6 Chủ đề và 36 Bài học Học kỳ 2, sẵn sàng cho Tạo Phiếu học tập tự động, Cơ cấu điểm tùy chỉnh và In A4.</p><select class="form-input" id="hk2-builtin-lesson" aria-label="Chọn mẫu câu hỏi Toán Lớp 4 Học kỳ 2">${hk2Groups}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk2-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
+                box.insertAdjacentHTML('beforeend', `<section class="template-selection-library" id="hk2-worksheet-template-catalog"><h3>Toán Lớp 4 · Học kỳ 2 · Mẫu sinh Phiếu học tập (Bài 38 – Bài 73)</h3><p>${window.Grade4MathTemplates.hk2Catalog.length} cấu hình câu hỏi 1/2/4 ý phủ kín 6 Chủ đề và 36 Bài học Học kỳ 2, sẵn sàng cho Tạo Phiếu học tập tự động, Cơ cấu điểm tùy chỉnh và In A4.</p><select class="form-input" id="hk2-builtin-lesson" aria-label="Chọn mẫu câu hỏi Toán Lớp 4 Học kỳ 2">${hk2Groups}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk2-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
             }
             window.Grade4MathHK2?.appendCatalog(box, filters);
             window.VietnameseQuickPractice?.appendCatalog(box);
@@ -12634,6 +12634,30 @@ const app = {
                 templateAttempts: 0
             }));
             const maxTemplateAttemptsPerTopic = Math.max(100, app.game.questionsPerRound * 20);
+            // Chọn dạng trước khi quay vòng template trong phiếu bài 38 và 39.
+            const pair = ['g4-math-hk2-b38','g4-math-hk2-b39'];
+            if (isW && requiresSupportedPartStructure && topics.length === 1 &&
+                lessonFilters.length && lessonFilters.every(id => pair.includes(id))) {
+                const pool = topicPools[0];
+                const stems = new Set();
+                const queues = lessonFilters.map(id => {
+                    const templates = pool.templates.filter(t => this.getTemplateLesson(t) === id);
+                    return [...new Map(templates.map(t => [t.generator_key, t])).values()];
+                });
+                for (let i = 0; i < app.game.questionsPerRound; i++) {
+                    const queue = queues[i % queues.length];
+                    while (queue.length) {
+                        const candidate = app.data.generateTemplateQuestion(queue.shift());
+                        if (!candidate) continue;
+                        const stem = String(candidate.q).split(/<br\s*\/?>|\n/i)[0].replace(/<[^>]*>/g,'')
+                            .replace(/[\d\s]+/g,' ').trim().toLowerCase()
+                            .replace(/chọn tất cả phép tính (đúng|sai)/g,'chọn phép tính');
+                        if (!stem || stems.has(stem) || !addUnique(candidate)) continue;
+                        stems.add(stem);
+                        break;
+                    }
+                }
+            }
             const takeNextFromPool = pool => {
                 while (pool.libraryIndex < pool.library.length) {
                     if (addUnique(pool.library[pool.libraryIndex++])) return true;
