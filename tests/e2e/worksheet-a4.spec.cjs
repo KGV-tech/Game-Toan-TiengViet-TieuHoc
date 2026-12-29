@@ -1,0 +1,37 @@
+const {test,expect}=require('@playwright/test');
+test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang',async({page})=>{
+  await page.context().route('https://**/*',r=>r.abort());
+  await page.goto('/');
+  const popup=page.waitForEvent('popup',{timeout:4000});
+  await page.evaluate(()=>{
+    app.data.worksheets=[{name:'Phiếu luyện tập',id:'a4-test',subject:'Toán',classlevel:'Lớp 4',
+      questions:Array.from({length:10},(_,i)=>Grade4MathTemplates.generateQuestion(
+        [0,5,7].includes(i)?'g4-m-b38-subtract':'g4-m-b38-add',{}))}];
+    app.admin.printExam(0,true);
+  });
+  const p=await popup;
+  await p.waitForLoadState();
+  const sheets=p.locator('.sheet');
+  await expect(p.locator('#send')).toBeEnabled({timeout:3000});
+  await expect(p.locator('#status')).toHaveText('2 trang · 5 + 5 câu');
+  await p.locator('#limit').fill('5');
+  await expect(sheets).toHaveCount(2);
+  for(const sheet of await sheets.all()) await expect(sheet.locator('.exam-print__question')).toHaveCount(5);
+  await expect(p.locator('[data-art]')).toHaveCount(13);
+  await p.locator('[data-art="school"]').click();
+  await expect(p.locator('.sheet img')).toHaveCount(1);
+  await p.locator('#repeat').check();
+  await expect(p.locator('.sheet img')).toHaveCount(2);
+  await expect(p.locator('#send')).toBeEnabled();
+  expect(await p.locator('.exam-print__question').evaluateAll(els=>els.map(e=>+e.dataset.printQuestion))).toEqual([1,2,3,4,5,6,7,8,9,10]);
+  const pdf=await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('sample.pdf')});
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  await p.locator('#save').click();
+  await expect(p.locator('#saved')).toContainText('Đã lưu');
+  await p.locator('#gap').fill('30');
+  await expect(p.locator('#send')).toBeDisabled();
+  await p.locator('button[type=reset]').click();
+  await expect(p.locator('#send')).toBeEnabled();
+  await p.setViewportSize({width:375,height:740});
+  expect(await p.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(375);
+});

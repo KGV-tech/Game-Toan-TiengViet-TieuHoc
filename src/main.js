@@ -13254,6 +13254,9 @@ const app = {
             const store = isW ? app.data.worksheets : app.data.exams;
             const exam = store[idx];
             if (!exam) return;
+            if (isW && !window.WorksheetDocument.isFreeform(exam)) {
+                return window.openWorksheetA4(exam, this.renderExamPrintContent(exam, 'source', true));
+            }
             const printWindow = window.open('', '_blank');
             if (!printWindow) {
                 this.printExamInPlace(idx);
