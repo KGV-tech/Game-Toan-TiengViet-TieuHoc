@@ -82,7 +82,7 @@ console.log('Phase 1 Deep-Cyan Neon-Model Map & Hotfix v8 layout/pedestal/auth c
 // 7. Post-login full-screen 16:9 gear-portal video transition into World Map
 assert.match(html, /id="login-portal-cutscene"[^>]*hidden/);
 assert.match(html, /id="login-portal-video"[^>]*src="\.\/public\/login_portal_open\.mp4"[^>]*preload="none"/);
-assert.match(html, /id="login-portal-skip"/);
+assert.doesNotMatch(html, /id="login-portal-skip"/);
 assert.match(phase1Css, /#login-screen\.is-portal-unlocking \.login-artwork-anchor/);
 assert.match(phase1Css, /\.login-portal-cutscene\.is-entering-map/);
 assert.match(main, /async openMapWithPortalCutscene\(\)/);

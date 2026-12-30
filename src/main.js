@@ -2006,19 +2006,16 @@ const app = {
                 app.daily.onMapEnter();
                 return;
             }
-            const reducedMotion = typeof window !== 'undefined'
-                && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
             const loginScreen = document.getElementById('login-screen');
             const overlay = document.getElementById('login-portal-cutscene');
             const video = document.getElementById('login-portal-video');
-            const skipBtn = document.getElementById('login-portal-skip');
 
-            if (!reducedMotion && loginScreen && loginScreen.classList.contains('active') && overlay && video) {
+            if (loginScreen && loginScreen.classList.contains('active') && overlay && video) {
                 loginScreen.classList.add('is-portal-unlocking');
                 await new Promise(resolve => window.setTimeout(resolve, 200));
             }
 
-            if (overlay && video && !reducedMotion) {
+            if (overlay && video) {
                 overlay.classList.remove('is-entering-map');
                 overlay.hidden = false;
                 overlay.setAttribute('aria-hidden', 'false');
@@ -2028,7 +2025,7 @@ const app = {
             app.daily.onMapEnter();
             if (loginScreen) loginScreen.classList.remove('is-portal-unlocking');
 
-            if (reducedMotion || !overlay || !video) {
+            if (!overlay || !video) {
                 return;
             }
 
@@ -2042,8 +2039,6 @@ const app = {
                 video.removeEventListener('ended', onEnded);
                 video.removeEventListener('error', onError);
                 video.removeEventListener('timeupdate', onTimeUpdate);
-                window.removeEventListener('keydown', onKeyDown);
-                if (skipBtn) skipBtn.onclick = null;
                 if (immediate) {
                     try { video.pause(); } catch {}
                     overlay.classList.remove('is-entering-map');
@@ -2064,23 +2059,15 @@ const app = {
             const onEnded = () => cleanup(false);
             const onError = () => cleanup(true);
             const onTimeUpdate = () => {
-                if (Number.isFinite(video.duration) && video.duration > 1 && video.currentTime >= video.duration - 0.45) {
-                    cleanup(false);
-                }
-            };
-            const onKeyDown = (event) => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
+                if (Number.isFinite(video.duration) && video.duration > 1 && video.currentTime >= video.duration - 0.35) {
                     cleanup(false);
                 }
             };
 
-            if (skipBtn) skipBtn.onclick = () => cleanup(false);
-            window.addEventListener('keydown', onKeyDown);
             video.addEventListener('ended', onEnded);
             video.addEventListener('error', onError);
             video.addEventListener('timeupdate', onTimeUpdate);
-            hardTimeout = window.setTimeout(() => cleanup(false), 12500);
+            hardTimeout = window.setTimeout(() => cleanup(false), 15000);
 
             try {
                 if (video.preload === 'none') {

@@ -85,11 +85,14 @@
 }
 
 #login-screen .login-artwork-anchor .login-logo {
-  width: min(364px, 35vw) !important;
+  /* Inner cyan-bordered plaque is 1020px inside 1100px canvas (40px gear overhang each side) ->
+     107.8431% makes the cyan border 100% equal in width to .login-panel below it! */
+  width: calc(100% * 1100 / 1020) !important;
+  max-width: none !important;
   height: auto !important;
-  margin: 0 auto clamp(8px, 1.3vh, 13px) !important;
+  margin: 0 calc(100% * -40 / 1020) clamp(8px, 1.2vh, 12px) !important;
   transform: none !important;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.58));
 }
 
 #login-screen .login-panel-frame,
@@ -224,7 +227,7 @@
 }
 
 #register-screen .register-logo {
-  width: min(368px, 34vw, 44vh) !important;
+  width: min(310px, 29vw, 31vh) !important;
   height: auto !important;
   transform: none !important;
   margin: 0 auto clamp(6px, 1vh, 10px) !important;
@@ -796,35 +799,6 @@
   pointer-events: none;
 }
 
-.login-portal-cutscene__skip {
-  position: absolute;
-  right: clamp(16px, 2.2vw, 28px);
-  bottom: clamp(14px, 2vh, 24px);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  border: 1.8px solid rgba(88, 233, 255, 0.85);
-  background: linear-gradient(180deg, rgba(11, 74, 120, 0.86), rgba(5, 35, 64, 0.92));
-  color: #e0f2fe;
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: none !important;
-  text-shadow: none;
-  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.45), 0 6px 18px rgba(0, 0, 0, 0.52);
-  backdrop-filter: blur(6px);
-  cursor: pointer;
-}
-
-.login-portal-cutscene__skip:hover {
-  filter: brightness(1.15);
-  transform: translateY(-1px);
-}
 
 /* 7. Admin "Trang chủ" (Replaces Island Map & Skips Video/Map Images for Admin Role) */
 #map-screen[data-role-view="admin"] > .top-nav,
