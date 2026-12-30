@@ -115,3 +115,11 @@ assert.match(questMgmtJs, /this\.questScope === 'personal-quests'/);
 
 assert.doesNotMatch(html, /admin-home-card__index|01 · SỔ TAY GIÁO VIÊN/);
 assert.match(phase1Css, /\.admin-home-card h2\s*\{[\s\S]*?font-size:\s*clamp\(1\.48rem,\s*2\.02vw,\s*2\.22rem\)/);
+
+// Non-repeating unique gradient palette per student/team card (zero index % 6 wrap-around):
+const weeklyPointsJs = fs.readFileSync('src/modules/weekly-points.js', 'utf8');
+const weeklyWorkspaceJs = fs.readFileSync('src/modules/weekly-workspace.js', 'utf8');
+assert.doesNotMatch(weeklyPointsJs, /index % 6/);
+assert.doesNotMatch(weeklyWorkspaceJs, /index % 6/);
+assert.match(weeklyPointsJs, /this\.classroomCardToneAttrs\(index\)/);
+assert.match(questMgmtJs, /classroomUniquePalettes:\s*\[/);
