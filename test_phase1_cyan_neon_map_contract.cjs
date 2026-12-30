@@ -101,3 +101,6 @@ assert.match(main, /openComposerCategory\(category = 'assessments'/);
 assert.match(main, /openTreasureManagement\(\)/);
 assert.match(questMgmtJs, /this\.questScope === 'competitions'/);
 assert.match(questMgmtJs, /this\.questScope === 'personal-quests'/);
+
+assert.doesNotMatch(html, /admin-home-card__index|01 · SỔ TAY GIÁO VIÊN/);
+assert.match(phase1Css, /\.admin-home-card h2\s*\{[\s\S]*?font-size:\s*clamp\(1\.48rem,\s*2\.02vw,\s*2\.22rem\)/);
