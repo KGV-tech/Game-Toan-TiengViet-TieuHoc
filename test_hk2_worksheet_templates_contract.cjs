@@ -350,7 +350,9 @@ assert.equal(app.game.normalizeFillAnswer('24\u00a0580'), '24580');
 // 4b. getEffectiveQuestionTemplates() và kiểm định toàn bộ 255 template qua app.data.generateTemplateQuestion + AuthoringPlan.flatten
 app.data.questionTemplates = [];
 const effective = app.data.getEffectiveQuestionTemplates();
-assert.equal(effective.length, 255, 'Khi Supabase chưa seed HK2, getEffectiveQuestionTemplates() phải cấp đủ 255 template mặc định.');
+assert.equal(effective.filter(t=>t.semester==='Học kỳ 2').length, 255);
+const firstTerm = effective.filter(t=>t.semester==='Học kỳ 1');
+assert.equal(new Set(firstTerm.map(t=>t.lesson)).size,37);
 
 effective.forEach(template => {
     const generated = app.data.generateTemplateQuestion(template);
@@ -371,6 +373,22 @@ context.document.getElementById('add-w-period').value = 'Học Kỳ 2';
 context.document.getElementById('add-w-lessons').hidden = true;
 
 const hk2TopicNames = hk2TopicEntries.map(entry => entry.topic);
+context.document.getElementById('add-w-period').value = 'Học Kỳ 1';
+for (const lesson of new Set(firstTerm.map(t=>t.lesson))) {
+    const bank=firstTerm.filter(t=>t.lesson===lesson);
+    assert.ok(bank.length>=20,lesson);
+    context.__checkedTopics=[bank[0].topic];
+    context.document.getElementById('add-w-name').value=lesson;
+    app.admin.getExamLessonSelectionState=()=>({unrestricted:false,selectedLessons:[lesson]});
+    AuthoringPlan.plans.w=AuthoringPlan.normalize({count:10,custom:false});
+    app.admin.worksheetComposerDraft=null;
+    app.admin.autoGenerateExam(true);
+    const rows=app.admin.worksheetComposerDraft?.questions || [];
+    assert.equal(rows.length,10,lesson);
+    assert.equal(new Set(rows.map(q=>q.q.split('<br>')[0])).size,10,lesson);
+    assert.ok(rows.every(q=>q.lesson===lesson),lesson);
+}
+context.document.getElementById('add-w-period').value = 'Học Kỳ 2';
 for (const topicName of hk2TopicNames) {
     context.__checkedTopics = [topicName];
     context.__checkedLessons = [];

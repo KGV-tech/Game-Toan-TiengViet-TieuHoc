@@ -12,6 +12,21 @@ async function open(page,isW=true){
  await page.locator(`#add-${isW?'w':'e'}-plan-custom`).check();
  await expect(page.locator(`#add-${isW?'w':'e'}-plan-count`)).toBeVisible();
 }
+for(const id of ['w','e']) test('Học kỳ 1: bài 6 cân bằng năm bài nguồn '+id,async({page})=>{
+ await open(page,id==='w');
+ await page.locator('#add-'+id+'-plan-custom').uncheck();
+ const result=await page.evaluate(async id=>{
+   await window.gameTemplatesReady;
+   const inputs=document.querySelectorAll('#add-'+id+'-topics input');
+   inputs.forEach((el,i)=>el.checked=i===0);
+   inputs[0].value='1. Ôn tập và bổ sung';
+   app.admin.getExamLessonSelectionState=()=>({unrestricted:false,selectedLessons:['g4-math-hk1-b06']});
+   app.admin.autoGenerateExam(id==='w');
+   return app.admin[id==='w'?'worksheetComposerDraft':'examComposerDraft'].questions
+     .map(q=>Grade4MathTemplates.getHk1Entry(q.templateId).sourceLesson).sort();
+ },id);
+ expect(result).toEqual([1,1,2,2,3,3,4,4,5,5]);
+});
 for(const id of ['w','e']) test('Chủ đề 8: bài 48 lấy đủ mười bài nguồn '+id,async({page})=>{
  await open(page,id==='w');
  await page.locator('#add-'+id+'-plan-custom').uncheck();
@@ -81,7 +96,11 @@ test('Chấm và khôi phục đáp án đề có số câu con tùy chọn',asy
 
 test('Không đủ nguồn giữ bản đang soạn; đổi thứ tự và xóa vẫn có cơ cấu hợp lệ',async({page})=>{
  await open(page);await create(page,'w');
- await page.evaluate(()=>app.data.libraryQuestions=[]);
+ await page.evaluate(()=>{
+   app.data.libraryQuestions=[];
+   app.data.practiceTemplates=()=>[];
+   app.data.getEffectiveQuestionTemplates=()=>[];
+ });
  await page.evaluate(()=>app.admin.autoGenerateExam(true));
  await expect(page.locator('#add-w-form-error')).toContainText('mới có 0');await expect(page.locator('.exam-question-card')).toHaveCount(3);
  page.on('dialog',d=>d.accept());await page.evaluate(()=>app.admin.submitAddExam(null,true));

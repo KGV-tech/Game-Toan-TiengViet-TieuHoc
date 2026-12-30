@@ -783,11 +783,12 @@ const app = {
         },
         getEffectiveQuestionTemplates() {
             const saved = Array.isArray(this.questionTemplates) ? this.questionTemplates : [];
-            const hk2Defaults = window.Grade4MathTemplates?.getDefaultHk2Templates?.() || [];
-            if (!hk2Defaults.length) return saved;
+            const defaults = [...(window.Grade4MathTemplates?.getDefaultHk1Templates?.() || []),
+                ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || [])];
+            if (!defaults.length) return saved;
             const keyOf = item => `${item?.generator_key || ''}:${app.curriculum?.getTemplateLesson(item) || item?.lesson || item?.config?.lesson || ''}`;
             const savedKeys = new Set(saved.map(keyOf));
-            return [...saved, ...hk2Defaults.filter(item => !savedKeys.has(keyOf(item)))];
+            return [...saved, ...defaults.filter(item => !savedKeys.has(keyOf(item)))];
         },
         generateTemplateQuestion(template) {
             if (window.Grade1PracticeTemplates?.isTemplate(template)) {
@@ -9754,7 +9755,9 @@ const app = {
             this.renderTemplateForm(null);
         },
         openHk2Template(id) {
-            const template = (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).find(item => item.id === id);
+            const registry=window.Grade4MathTemplates;
+            const template = (registry?.getDefaultHk2Templates?.() || []).find(item => item.id === id)
+                || registry?.getDefaultHk1Templates?.().find(item=>item.id===id);
             if (!template) return;
             this.selectionTemplateDraft = { ...template, id: undefined };
             this.renderTemplateForm(null);
@@ -9785,7 +9788,8 @@ const app = {
             // contain only persisted templates. Built-in Vietnamese templates are
             // read-only practice fallbacks and are not admin-library records.
             const templates = Array.isArray(app.data.questionTemplates) ? app.data.questionTemplates : [];
-            const filterTemplates = [...templates, ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []), ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
+            const hk1Defaults=window.Grade4MathTemplates?.getDefaultHk1Templates?.() || [];
+            const filterTemplates = [...templates, ...hk1Defaults, ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []), ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
             const unique = key => [...new Set(filterTemplates.map(item => item[key]).filter(Boolean))].sort();
             const optionList = (values, selected, label) => `<option value="">${label}</option>${values.map(value => `<option value="${app.data.sanitizeHTML(value)}" ${value === selected ? 'selected' : ''}>${app.data.sanitizeHTML(value)}</option>`).join('')}`;
             const filters = this.templateFilters;
@@ -9862,6 +9866,13 @@ const app = {
 
             const tableTemplate=window.CompleteTableTemplates.getDefaultTemplates()[0];
             if ((!filters.subject||filters.subject==='Toán')&&(!filters.lesson||filters.lesson===tableTemplate.lesson)&&(!filters.topic||filters.topic===tableTemplate.topic)) box.insertAdjacentHTML('beforeend','<section class="template-selection-library"><h3>Bài 10 · Hoàn thành Bảng</h3><p>4 dòng · Viết số, Đọc số và chữ số theo hàng · 0,25 điểm/dòng</p><button class="btn btn-primary" type="button" onclick="app.admin.openCompleteTableTemplate()">Xem và tùy chỉnh bảng</button></section>');
+            const hk1Options=hk1Defaults.filter(t=>['classlevel','subject','topic','lesson'].every(k=>!filters[k]||filters[k]===t[k])
+                && (!filters.questionType||filters.questionType===t.question_type)
+                && (!filters.generatorKey||filters.generatorKey===t.generator_key));
+            if (hk1Options.length) {
+                const options=hk1Options.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+                box.insertAdjacentHTML('beforeend',`<section class="template-selection-library"><h3>Toán Lớp 4 · Học kỳ 1 · Bài 1 – 37</h3><select class="form-input" id="hk1-builtin-lesson" aria-label="Chọn mẫu Toán học kỳ 1">${options}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk1-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
+            }
             const hk2Templates = (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).filter(item =>
                 (!filters.classlevel || item.classlevel === filters.classlevel)
                 && (!filters.subject || item.subject === filters.subject)
@@ -10010,7 +10021,8 @@ const app = {
                     variables: [['{question}', 'đề bài, ô trả lời hoặc bốn lựa chọn do game sinh']]
                 };
             }
-            const hk2Entry = window.Grade4MathTemplates?.hk2Catalog?.find(entry => entry.generator_key === generatorKey);
+            const hk2Entry = window.Grade4MathTemplates?.hk2Catalog?.find(entry => entry.generator_key === generatorKey)
+                || window.Grade4MathTemplates?.getHk1Entry?.(generatorKey);
             if (hk2Entry) {
                 return {
                     defaultPrompt: '{question}',
@@ -10018,7 +10030,7 @@ const app = {
                     hint: 'Giữ <code>{question}</code> để hiển thị câu dẫn và các ý a–d phục vụ Phiếu học tập & In A4.',
                     preview: 'live',
                     type: hk2Entry.question_type,
-                    variables: [['{question}', 'Nội dung câu hỏi 1/2/4 ý do bộ sinh câu hỏi Học kỳ 2 tạo tự động']]
+                    variables: [['{question}', 'Nội dung câu hỏi 1/2/4 ý được tạo tự động']]
                 };
             }
             return this.templatePresets?.[generatorKey] || this.templatePresets?.['number.digit_at_place'];
@@ -10315,6 +10327,8 @@ const app = {
                 if (generatorControl && !generatorControl.querySelector(`option[value="${value}"]`)) generatorControl.insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
             });
             const hk2TemplateOptions = (window.Grade4MathTemplates?.hk2Catalog || []).map(entry => [entry.generator_key, entry.name]);
+            const firstTermEntry=window.Grade4MathTemplates?.getHk1Entry?.(existing?.generator_key);
+            if (firstTermEntry) hk2TemplateOptions.push([firstTermEntry.generator_key,firstTermEntry.name]);
             hk2TemplateOptions.forEach(([value, label]) => {
                 if (generatorControl && !generatorControl.querySelector(`option[value="${value}"]`)) generatorControl.insertAdjacentHTML('beforeend', `<option value="${value}">${app.data.sanitizeHTML(label)}</option>`);
             });
@@ -11293,7 +11307,7 @@ const app = {
             const isPhase7Quad = generator === 'g4-m-quad-classify';
             const isPhase8Template = phase8TemplateKeys.includes(generator);
             const isPhase8FullReview = generator === 'number.hk1_review_b37_full';
-            const isHk2Template = Boolean(window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generator));
+            const isHk2Template = Boolean(window.Grade4MathTemplates?.getHk1Entry?.(generator) || window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generator));
             document.querySelectorAll('.template-editor__rule--range-controls').forEach(rule => { rule.hidden = isHk2Template || generator === 'number.match_number_words' || isFourArithmetic || generator === 'number.safe_password_by_place_value' || isAngleTemplate || isPhase2Template || isPhase4Review || isMeasurementTemplate || isPhase5Template || isPhase7Template || isPhase8Template || isB05Template || (isTopic5Template && !topic5DigitRange); });
             document.querySelectorAll('.template-editor__rule--b05-controls').forEach(rule => { rule.hidden = !isB05Template; });
             const displayIntro = document.querySelector('.template-editor__section--display .template-editor__section-intro');
@@ -11590,7 +11604,7 @@ const app = {
                             : generatorKey === 'measurement.word_problem_units'
                                 ? { scenarioKinds: measurementScenarioKinds }
                                 : genericConfig;
-            const isHk2Template = Boolean(window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generatorKey));
+            const isHk2Template = Boolean(window.Grade4MathTemplates?.getHk1Entry?.(generatorKey) || window.Grade4MathTemplates?.hk2Catalog?.some(entry => entry.generator_key === generatorKey));
             const hk2PreservedKeys = ['skills', 'groups', 'reviewMode', 'multiplicandDigits', 'quotientDigits', 'askKinds', 'properties', 'operations', 'modes', 'firstFactorDigits', 'termCounts', 'rateKinds', 'queryKinds', 'directions', 'compareKinds', 'denomModes', 'problemKinds', 'mulKinds', 'divKinds', 'contextModes', 'exprKinds'];
             const hk2Config = isHk2Template && this.templateOriginal?.generator_key === generatorKey && this.templateOriginal?.config
                 ? Object.fromEntries(Object.entries(this.templateOriginal.config).filter(([key]) => hk2PreservedKeys.includes(key)))
@@ -12917,10 +12931,22 @@ const app = {
                 templateAttempts: 0
             }));
             const maxTemplateAttemptsPerTopic = Math.max(100, app.game.questionsPerRound * 20);
-            if (balanceUnit8) {
+            const firstTerm = requiresSupportedPartStructure && topics.every(t=>/^[1-7]\./.test(t))
+                && topicPools.some(p=>p.templates.some(t=>t.generator_key?.startsWith('g4-hk1-practice-')));
+            if (balanceUnit8 || firstTerm) {
                 const stems = new Set();
                 const keys = new Set();
-                const queues = sourceLessons.map(id => {
+                const groups = new Map();
+                if (firstTerm) {
+                    for (const t of topicPools.flatMap(p=>p.templates)) {
+                        const id=this.getTemplateLesson(t);
+                        if (!id) continue;
+                        const group=t.sourceLesson || Number(id.split('-b').pop()) || id;
+                        if (!groups.has(group)) groups.set(group,[]);
+                        groups.get(group).push(t);
+                    }
+                }
+                const queues = firstTerm ? [...groups.values()] : sourceLessons.map(id => {
                     const templates = topicPools[0].templates.filter(t => this.getTemplateLesson(t) === id);
                     return [...new Map(templates.map(t => [t.generator_key, t])).values()];
                 });

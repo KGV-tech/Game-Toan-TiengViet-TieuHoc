@@ -43,6 +43,7 @@
         'angle.measure_read': require('./angle-measure'),
         'g4-m-angle-review': require('./angle-review'),
         'angle.review': require('./angle-review'),
+        ...require('./hk1-practice'),
         ...require('./mul-div-topic8'),
         ...require('./stats-prob-topic9'),
         ...require('./fractions-topic10'),
@@ -381,6 +382,9 @@ return {
     templateIds: Object.keys(generators),
     review48Lessons: Object.freeze(Array.from({length:10},(_,i)=>'g4-math-hk2-b'+(38+i))),
     hk2Catalog: HK2_TEMPLATE_CATALOG,
+    getHk1Entry: key => generators[key]?.hk1Entry,
+    getDefaultHk1Templates: () => Object.values(generators).filter(fn=>fn.hk1Entry)
+        .map(fn=>({...fn.hk1Entry,config:{...fn.hk1Entry.config}})),
     getDefaultHk2Templates
 };
 }));
