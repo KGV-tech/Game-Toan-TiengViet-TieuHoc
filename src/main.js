@@ -3698,7 +3698,8 @@ const app = {
                 const semesterTopics = selectedTopic && Object.entries(topicData).find(([, topics]) => topics.includes(selectedTopic));
                 const matchSemester = semesterTopics && same(template.semester, semesterTopics[0] === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2');
                 const templateLesson = selectedLessonId ? this.getTemplateLessonId(template) : '';
-                const matchLesson = !selectedLessonId || same(templateLesson, selectedLessonId);
+                const matchLesson = !selectedLessonId || same(templateLesson, selectedLessonId)
+                    || (selectedLessonId==='g4-math-hk2-b48' && window.Grade4MathTemplates?.review48Lessons?.includes(templateLesson));
                 return matchSubject && matchClass && matchTopic && matchSemester
                     && matchLesson
                     && this.isTemplateAllowedForTopic(template.generator_key, selectedTopic);
@@ -9865,7 +9866,8 @@ const app = {
                 (!filters.classlevel || item.classlevel === filters.classlevel)
                 && (!filters.subject || item.subject === filters.subject)
                 && (!filters.topic || item.topic === filters.topic)
-                && (!filters.lesson || item.lesson === filters.lesson)
+                && (!filters.lesson || item.lesson === filters.lesson
+                    || (filters.lesson==='g4-math-hk2-b48' && window.Grade4MathTemplates.review48Lessons.includes(item.lesson)))
                 && (!filters.questionType || item.question_type === filters.questionType)
                 && (!filters.generatorKey || item.generator_key === filters.generatorKey)
             );
@@ -12869,15 +12871,20 @@ const app = {
             const lessonFilters = selectionState.selectedLessons;
             const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
             const requiresSupportedPartStructure = same(classlevel, 'Lớp 4') && same(subject, 'Toán');
+            const unit8 = window.Grade4MathTemplates?.review48Lessons || [];
+            const balanceUnit8 = requiresSupportedPartStructure && topics.length===1 &&
+                same(topics[0],'8. Phép nhân và phép chia');
+            const sourceLessons = balanceUnit8 && (!lessonFilters.length || lessonFilters.includes('g4-math-hk2-b48'))
+                ? unit8 : [...new Set(lessonFilters)];
             const eligible = item => {
                 if (!item || !same(item.classlevel, classlevel) || !same(item.subject, subject)) return false;
                 if (!topics.some(topic => same(item.topic, topic))) return false;
-                if (!lessonFilters.length) return true;
+                if (!sourceLessons.length) return true;
                 const itemLesson = item.generator_key
                     ? this.getTemplateLesson(item)
                     : item.lesson || item.config?.lesson || '';
                 if (!itemLesson) return Boolean(item.generator_key);
-                return lessonFilters.some(lesson => same(itemLesson, lesson));
+                return sourceLessons.some(lesson => same(itemLesson, lesson));
             };
             const used = new Set();
             let skippedUnsupportedStructure = false;
@@ -12910,29 +12917,40 @@ const app = {
                 templateAttempts: 0
             }));
             const maxTemplateAttemptsPerTopic = Math.max(100, app.game.questionsPerRound * 20);
-            // Chọn dạng trước khi quay vòng template trong phiếu bài 38 và 39.
-            const pair = ['g4-math-hk2-b38','g4-math-hk2-b39'];
-            if (isW && requiresSupportedPartStructure && topics.length === 1 &&
-                lessonFilters.length && lessonFilters.every(id => pair.includes(id))) {
-                const pool = topicPools[0];
+            if (balanceUnit8) {
                 const stems = new Set();
-                const queues = lessonFilters.map(id => {
-                    const templates = pool.templates.filter(t => this.getTemplateLesson(t) === id);
+                const keys = new Set();
+                const queues = sourceLessons.map(id => {
+                    const templates = topicPools[0].templates.filter(t => this.getTemplateLesson(t) === id);
                     return [...new Map(templates.map(t => [t.generator_key, t])).values()];
                 });
-                for (let i = 0; i < app.game.questionsPerRound; i++) {
-                    const queue = queues[i % queues.length];
-                    while (queue.length) {
-                        const candidate = app.data.generateTemplateQuestion(queue.shift());
-                        if (!candidate) continue;
-                        const stem = String(candidate.q).split(/<br\s*\/?>|\n/i)[0].replace(/<[^>]*>/g,'')
-                            .replace(/[\d\s]+/g,' ').trim().toLowerCase()
-                            .replace(/chọn tất cả phép tính (đúng|sai)/g,'chọn phép tính');
-                        if (!stem || stems.has(stem) || !addUnique(candidate)) continue;
-                        stems.add(stem);
-                        break;
+                if (queues.some(queue=>!queue.length))
+                    return alert('Có bài chưa có mẫu đang bật. Hãy kiểm tra lại trước khi tạo.');
+                // Mỗi vòng lấy một mẫu mỗi bài, xáo thứ tự để câu dư không ưu tiên bài đầu.
+                while (questions.length < app.game.questionsPerRound && queues.some(q=>q.length)) {
+                    for (let i=queues.length-1;i>0;i--) {
+                        const j=Math.floor(Math.random()*(i+1));
+                        [queues[i],queues[j]]=[queues[j],queues[i]];
+                    }
+                    for (const queue of queues) {
+                        if (questions.length===app.game.questionsPerRound) break;
+                        while (queue.length) {
+                            const template=queue.pop();
+                            if (keys.has(template.generator_key)) continue;
+                            const candidate=app.data.generateTemplateQuestion(template);
+                            if (!candidate) continue;
+                            const stem=String(candidate.q).split(/<br\s*\/?>|\n/i)[0].replace(/<[^>]*>/g,'')
+                                .replace(/[\d\s]+/g,' ').trim().toLowerCase()
+                                .replace(/chọn tất cả phép tính (đúng|sai)/g,'chọn phép tính');
+                            if (!stem || stems.has(stem) || !addUnique(candidate)) continue;
+                            keys.add(template.generator_key);
+                            stems.add(stem);
+                            break;
+                        }
                     }
                 }
+                if (questions.length<app.game.questionsPerRound)
+                    return alert('Không đủ mẫu khác nhau cho các bài đã chọn. Hãy kiểm tra các mẫu đang bật.');
             }
             const takeNextFromPool = pool => {
                 while (pool.libraryIndex < pool.library.length) {

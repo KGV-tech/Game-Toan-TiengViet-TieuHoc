@@ -1067,7 +1067,6 @@ const bookTasks = {
     'g4-m-b39-verify': ['Kiểm tra thương và số dư', 'tf'],
     'g4-m-b39-correct': ['Sửa kết quả phép chia sai', 'mc'],
     'g4-m-b39-unit': ['Tìm đơn giá từ số tiền đã đưa và tiền thừa', 'fill'],
-    'g4-m-b39-cycle': ['Xác định màu theo quy luật lặp', 'mc'],
     'g4-m-b39-pair': ['Tìm hai số từ tổng và hiệu', 'mc'],
     'g4-m-b39-packing': ['Tìm số bao đầy và lượng còn dư', 'mc'],
     'g4-m-b39-parts': ['Tìm giá trị một phần bằng nhau', 'fill'],
@@ -1137,20 +1136,6 @@ function bookQuestion(key, random) {
         case 'g4-m-b39-unit':
             return fill(`Đưa ${f(price*b+fee)} đồng mua ${b} kg cam, nhận lại ${f(fee)} đồng. Giá mỗi ki-lô-gam là ___ đồng.`,
                 price,`(${f(price*b+fee)} − ${f(fee)}) : ${b}`);
-        case 'g4-m-b39-cycle': {
-            const colors=shuffle(['đỏ','xanh','vàng','tím'],random);
-            const pos=int(13,99);
-            if (i%2===0) {
-                const period=int(3,6);
-                const pattern='○ '.repeat(period-1)+'●';
-                return mc(`Dãy ${pattern}  ${pattern} … lặp lại. Hình tròn thứ ${pos} như thế nào?`,
-                    pos%period===0?'Tô kín':'Để trắng',
-                    [pos%period===0?'Để trắng':'Tô kín','Tô một nửa','Tô một phần tư'],
-                    'Hình tô kín có số thứ tự chia hết cho '+period+'.');
-            }
-            return mc(`Lặp dãy màu ${colors.join(' – ')} từ hình thứ nhất. Hình thứ ${pos} màu gì?`,
-                colors[(pos-1)%4],colors.filter((_,j)=>j!==(pos-1)%4),'Chia '+pos+' cho 4; dư 0 ứng với màu thứ tư.');
-        }
         case 'g4-m-b39-pair': {
             const small=int(100,400)*100, diff=int(10,90)*100, big=small+diff;
             const sum=big+small;
@@ -1187,7 +1172,204 @@ function bookQuestion(key, random) {
         explanation:work, templateVariables:{question:title+':'}};
 }
 
+// Chủ đề 8, SGK tr.9–35 và VBT tr.9–31. Mỗi mẫu ghép câu hỏi với phép tính đáp án.
+const f = formatNumber;
+const practiceTasks = {
+    'g4-m-b40-practice-01': ['Đổi chỗ hai thừa số', 'fill', ({a,b}) => [`${f(a)} × ${f(b)} = ${f(b)} × ___`, a]],
+    'g4-m-b40-practice-02': ['Tìm tích của cặp phép nhân bằng nhau', 'fill', ({a,b}) => [`${f(a)} × ${f(b)} = ${f(b)} × ${f(a)}. Tích chung là ___`, a*b]],
+    'g4-m-b40-practice-03': ['Ghép hai thừa số cuối', 'choice', ({a,b,c}) => [`(${f(a)} × ${f(b)}) × ${f(c)} = ${f(a)} × ___`, b*c]],
+    'g4-m-b40-practice-04': ['Ghép hai thừa số đầu', 'judge', ({a,b,c}) => [`${f(a)} × (${f(b)} × ${f(c)}) = ___ × ${f(c)}`, a*b]],
+    'g4-m-b40-practice-05': ['Hoàn thành bảng tích ba số', 'fill', ({a,b,c}) => [`a = ${f(a)}, b = ${f(b)}, c = ${f(c)}. (a × b) × c = ___`, a*b*c]],
+    'g4-m-b40-practice-06': ['Tính thuận tiện bằng cách tạo 100', 'choice', ({a}) => [`25 × ${f(a)} × 4 = ___`, 100*a]],
+    'g4-m-b40-practice-07': ['Ghép cặp tạo một nghìn', 'fill', ({a}) => [`8 × ${f(a)} × 125 = ___`, 1000*a]],
+    'g4-m-b40-practice-08': ['Nhóm cặp tạo số tròn chục', 'fill', ({a,b}) => [`5 × ${f(a)} × 2 × ${f(b)} = ___`, 10*a*b]],
+    'g4-m-b40-practice-09': ['Tìm số trong tích đổi thứ tự', 'judge', ({a,b,c}) => [`${f(a)} × ${f(b)} × ${f(c)} = ${f(c)} × ___ × ${f(a)}`, b]],
+    'g4-m-b40-practice-10': ['Suy ra tích từ dữ kiện', 'fill', ({a,b,t}) => [`Biết ${f(a)} × ${f(b)} = ${f(a*b)}. Tính ${f(b)} × ${f(a)} × 2 = ___`, 2*a*b]],
+    'g4-m-b40-practice-11': ['Giải mã số trên thẻ', 'fill', ({a,b}) => [`Thẻ ghi ${f(b)} × ${f(a)} × 5. Mã bằng giá trị trên thẻ: ___`, a*b*5]],
+    'g4-m-b40-practice-12': ['Đếm vật trong nhiều lớp hộp', 'choice', ({a,b,c}) => [`${f(b)} thùng, mỗi thùng ${f(c)} hộp, mỗi hộp ${f(a)} viên. Có ___ viên.`, a*b*c]],
+    'g4-m-b40-practice-13': ['Tính số quả trang trí', 'fill', ({a,b,c,t}) => [`${f(b)} bánh, mỗi bánh ${f(c)} tầng, mỗi tầng ${f(a)} quả. Cần ___ quả.`, a*b*c]],
+    'g4-m-b40-practice-14': ['Đếm khối lập phương', 'judge', ({a,b,c}) => [`Khối hộp có ${f(b)} lớp, mỗi lớp ${f(c)} hàng, mỗi hàng ${f(a)} khối nhỏ. Có ___ khối.`, a*b*c]],
+    'g4-m-b40-practice-15': ['Tìm tích lớn nhất', 'choice', ({a,b,t}) => [`Giá trị lớn nhất trong ${f(a)} × ${f(b)} × 2; ${f(b)} × ${f(a)} × 3; ${f(a)} × ${f(b)} là ___`, 3*a*b]],
+    'g4-m-b40-practice-16': ['Tìm tích nhỏ nhất', 'choice', ({a,b,t,v}) => [`Giá trị nhỏ nhất giữa ${f(a)} × ${f(b)} × 4 và 2 × ${f(a)} × ${f(b)} là ___`, 2*a*b]],
+    'g4-m-b40-practice-17': ['Tính giá trị sau khi gấp một thừa số', 'fill', ({a,b,c,t,u,v}) => [`Hai thừa số là ${f(a)} và ${f(b)}. Gấp thừa số đầu ${f(c)} lần, tích mới là ___`, a*b*c]],
+    'g4-m-b40-practice-18': ['Khôi phục thừa số trong ngoặc', 'choice', ({a,b,c}) => [`(${f(a)} × ___) × ${f(c)} = ${f(a)} × (${f(b)} × ${f(c)})`, b]],
+    'g4-m-b40-practice-19': ['Tính hiệu hai tích đảo vị trí', 'judge', ({a,b}) => [`(${f(a)} + 1) × ${f(b)} − ${f(b)} × ${f(a)} = ___`, b]],
+    'g4-m-b41-practice-01': ['Nhân nhẩm với mười', 'fill', ({a}) => [`${f(a)} × 10 = ___`, a*10]],
+    'g4-m-b41-practice-02': ['Nhân nhẩm với một trăm', 'fill', ({a}) => [`${f(a)} × 100 = ___`, a*100]],
+    'g4-m-b41-practice-03': ['Nhân nhẩm với một nghìn', 'choice', ({a}) => [`${f(a)} × 1 000 = ___`, a*1000]],
+    'g4-m-b41-practice-04': ['Chia nhẩm cho mười', 'judge', ({a}) => [`${f(a*10)} : 10 = ___`, a]],
+    'g4-m-b41-practice-05': ['Chia nhẩm cho một trăm', 'fill', ({a}) => [`${f(a*100)} : 100 = ___`, a]],
+    'g4-m-b41-practice-06': ['Chia nhẩm cho một nghìn', 'choice', ({a}) => [`${f(a*1000)} : 1 000 = ___`, a]],
+    'g4-m-b41-practice-07': ['Điền số bị chia tròn nghìn', 'fill', ({a}) => [`___ : 1 000 = ${f(a)}`, a*1000]],
+    'g4-m-b41-practice-08': ['Tìm số chia trong bảng', 'fill', ({a,t}) => [`${f(a*t)} : ___ = ${f(a)}`, t]],
+    'g4-m-b41-practice-09': ['Tìm thừa số là 10, 100 hoặc 1 000', 'judge', ({a,t}) => [`${f(a)} × ___ = ${f(a*t)}`, t]],
+    'g4-m-b41-practice-10': ['Đổi ki-lô-gam ra yến', 'fill', ({a}) => [`${f(a*10)} kg = ___ yến`, a]],
+    'g4-m-b41-practice-11': ['Đổi khối lượng sang tạ', 'fill', ({a,t}) => [`${f(a*100)} kg = ___ tạ`, a]],
+    'g4-m-b41-practice-12': ['Đổi khối lượng sang tấn', 'choice', ({a,t}) => [`${f(a*1000)} kg = ___ tấn`, a]],
+    'g4-m-b41-practice-13': ['Đổi yến thành tấn', 'fill', ({a,t}) => [`${f(a*100)} yến = ___ tấn`, a]],
+    'g4-m-b41-practice-14': ['Tính quãng đường nhiều vòng', 'judge', ({a,c,t,v}) => [`Mỗi vòng ${f(a)} m. Đi ${f(t)} vòng được ___ m.`, a*t]],
+    'g4-m-b41-practice-15': ['Tính số ghế hai bên lối đi', 'choice', ({a,b,c,t}) => [`Có 10 hàng, mỗi hàng ${f(a)} ghế mỗi bên của một lối đi. Có ___ ghế.`, 20*a]],
+    'g4-m-b41-practice-16': ['Sức chứa đoàn tàu', 'fill', ({b,c}) => [`Có ${f(b)} toa, mỗi toa 10 khoang, mỗi khoang ${f(c)} chỗ. Có ___ chỗ.`, b*10*c]],
+    'g4-m-b41-practice-17': ['Đếm cọc có cả hai đầu', 'fill', ({a,c,t,u}) => [`Đoạn đường ${f(a*10)} m, cứ 10 m có một cọc kể cả hai đầu. Có ___ cọc.`, a+1]],
+    'g4-m-b41-practice-18': ['Nhóm 5 và 2 để tính nhanh', 'choice', ({a,b}) => [`${f(a)} × 5 × 2 × ${f(b)} = ___`, a*10*b]],
+    'g4-m-b41-practice-19': ['Đổi số tiền theo mệnh giá', 'judge', ({a,c,t}) => [`Có ${f(a)} tờ 10 000 đồng. Tổng cộng ___ đồng.`, a*10000]],
+    'g4-m-b42-practice-01': ['Phân phối thừa số bên trái', 'fill', ({a,b,c}) => [`${f(a)} × (${f(b)} + ${f(c)}) = ${f(a)} × ${f(b)} + ___`, a*c]],
+    'g4-m-b42-practice-02': ['Phân phối thừa số bên phải', 'fill', ({a,b,c}) => [`(${f(a)} + ${f(b)}) × ${f(c)} = ${f(a)} × ${f(c)} + ___`, b*c]],
+    'g4-m-b42-practice-03': ['Đưa thừa số chung ra ngoài', 'choice', ({a,b,c}) => [`${f(a)} × ${f(b)} + ${f(a)} × ${f(c)} = ${f(a)} × ___`, b+c]],
+    'g4-m-b42-practice-04': ['Tách một hiệu thành hai tích', 'judge', ({a,b,d}) => [`${f(a)} × (${f(d)} − ${f(b)}) = ${f(a)} × ${f(d)} − ___`, a*b]],
+    'g4-m-b42-practice-05': ['Thu gọn hiệu hai tích', 'fill', ({a,b,d}) => [`${f(a)} × ${f(d)} − ${f(b)} × ${f(a)} = ${f(a)} × ___`, d-b]],
+    'g4-m-b42-practice-06': ['Tạo tổng bằng 100', 'choice', ({a,d}) => [`${f(a)} × ${f(d)} + ${f(a)} × ${f(100-d)} = ___`, a*100]],
+    'g4-m-b42-practice-07': ['Tạo hiệu bằng 10', 'fill', ({a,d}) => [`${f(a+10)} × ${f(d)} − ${f(a)} × ${f(d)} = ___`, 10*d]],
+    'g4-m-b42-practice-08': ['Cộng ba tích cùng thừa số', 'fill', ({a,b,c,d}) => [`${f(a)} × ${f(b)} + ${f(a)} × ${f(c)} + ${f(a)} × ${f(d)} = ___`, a*(b+c+d)]],
+    'g4-m-b42-practice-09': ['Nhận ra thừa số một', 'judge', ({a,d}) => [`${f(a)} × ${f(d)} + ${f(a)} = ___`, a*(d+1)]],
+    'g4-m-b42-practice-10': ['Bớt một lần thừa số', 'fill', ({a,d}) => [`${f(a)} × ${f(d)} − ${f(a)} = ___`, a*(d-1)]],
+    'g4-m-b42-practice-11': ['Tính tích với 99', 'fill', ({a}) => [`${f(a)} × 99 = ___`, 99*a]],
+    'g4-m-b42-practice-12': ['Tính tích với 101', 'choice', ({a}) => [`101 × ${f(a)} = ___`, 101*a]],
+    'g4-m-b42-practice-13': ['Điền số trong ngoặc tổng', 'fill', ({a,b,d}) => [`${f(a)} × (___ + ${f(b)}) = ${f(a)} × ${f(d)} + ${f(a)} × ${f(b)}`, d]],
+    'g4-m-b42-practice-14': ['So sánh bằng cách tính phần hơn', 'judge', ({a,b,d,u}) => [`${f(a)} × (${f(d)} + ${f(b)}) lớn hơn ${f(a)} × ${f(d)} bao nhiêu? ___`, a*b]],
+    'g4-m-b42-practice-15': ['Hoàn thành bảng giá trị biểu thức', 'choice', ({a,b,c}) => [`a = ${f(a)}, b = ${f(b)}, c = ${f(c)}. a × b + a × c = ___`, a*(b+c)]],
+    'g4-m-b42-practice-16': ['Tổng số học sinh hai khối', 'fill', ({b,c,d,v}) => [`Hai khối có ${f(b)} và ${f(c)} lớp, mỗi lớp ${f(d)} học sinh. Tổng số học sinh là ___`, d*(b+c)]],
+    'g4-m-b42-practice-17': ['Số hàng còn trên tàu', 'fill', ({a,b,d,u}) => [`Tàu chở ${f(d)} kiện, dỡ ${f(b)} kiện, mỗi kiện ${f(a)} kg. Còn ___ kg.`, a*(d-b)]],
+    'g4-m-b42-practice-18': ['Tổng số bút hai loại', 'choice', ({a,b,c,t,v}) => [`${f(b)} hộp bút đỏ và ${f(c)} hộp bút đen, mỗi hộp ${f(a)} bút. Có ___ bút.`, a*(b+c)]],
+    'g4-m-b42-practice-19': ['Diện tích phần đất còn lại', 'judge', ({a,b,c,d,t,u}) => [`Đất rộng ${f(a)} m, dài ${f(d)} m. Bớt ${f(b)} m chiều dài, diện tích còn ___ m².`, a*(d-b)]],
+    'g4-m-b43-practice-01': ['Tìm tích riêng thứ nhất', 'fill', ({a,c,d,t,v}) => [`Khi nhân ${f(a)} với ${f(d)}, tích của ${f(a)} với chữ số hàng đơn vị là ___`, a*(d%10)]],
+    'g4-m-b43-practice-02': ['Tìm giá trị hàng chục trong tích', 'fill', ({a,c,d,v}) => [`Phần do hàng chục của ${f(d)} đóng góp khi nhân với ${f(a)} là ___`, a*(d-d%10)]],
+    'g4-m-b43-practice-03': ['Nhân với số tròn chục', 'choice', ({a,b}) => [`${f(a)} × ${f(b*10)} = ___`, a*b*10]],
+    'g4-m-b43-practice-04': ['Nhân hai số tròn chục', 'judge', ({a,b}) => [`${f(a*10)} × ${f(b*10)} = ___`, a*b*100]],
+    'g4-m-b43-practice-05': ['Nhân với 11', 'fill', ({a}) => [`${f(a)} × 11 = ___`, a*11]],
+    'g4-m-b43-practice-06': ['Nhân bằng cách tách chục', 'choice', ({a,d}) => [`${f(a)} × ${f(d)} = ${f(a)} × ${f(d-d%10)} + ___`, a*(d%10)]],
+    'g4-m-b43-practice-07': ['Điền thừa số thứ hai', 'fill', ({a,d}) => [`${f(a)} × ___ = ${f(a*d)}`, d]],
+    'g4-m-b43-practice-08': ['Điền tích trong bảng', 'fill', ({a,d,v}) => [`Hai thừa số là ${f(d)} và ${f(a)}. Tích là ___`, d*a]],
+    'g4-m-b43-practice-09': ['Hoàn thành sơ đồ nhân rồi cộng', 'judge', ({a,c,d}) => [`${f(a)} × ${f(d)} + ${f(c)} = ___`, a*d+c]],
+    'g4-m-b43-practice-10': ['Hoàn thành sơ đồ nhân rồi trừ', 'fill', ({a,c,d}) => [`${f(a)} × ${f(d)} − ${f(c)} = ___`, a*d-c]],
+    'g4-m-b43-practice-11': ['Kiểm tra phép đặt tính lệch hàng', 'fill', ({a,d,t}) => [`Bạn viết ${f(a)} × ${f(d)} = ${f(a*(Math.floor(d/10)+d%10))}. Tích đúng là ___`, a*d]],
+    'g4-m-b43-practice-12': ['Tính diện tích theo công thức', 'choice', ({a,b,d}) => [`S = a × b, a = ${f(a)} cm, b = ${f(d)} cm. S = ___ cm².`, a*d]],
+    'g4-m-b43-practice-13': ['Diện tích sau khi đổi đơn vị', 'fill', ({a,d,t}) => [`Dài ${f(a)} m, rộng ${f(d)} dm. Diện tích ___ dm².`, a*10*d]],
+    'g4-m-b43-practice-14': ['Tính khối lượng nhiều bao', 'judge', ({a,d}) => [`${f(d)} bao, mỗi bao ${f(a)} kg. Tổng khối lượng ___ kg.`, a*d]],
+    'g4-m-b43-practice-15': ['Tính tiền hai loại hàng', 'choice', ({a,b,c,d,t,v}) => [`Mua ${f(d)} vở giá ${f(b*1000)} đồng và ${f(a)} bút giá ${f(c*1000)} đồng. Hết ___ đồng.`, (d*b+a*c)*1000]],
+    'g4-m-b43-practice-16': ['So sánh số trang đã đọc', 'fill', ({b,c,d,t,v}) => [`Hai bạn đọc ${f(d)} ngày, mỗi ngày lần lượt ${f(b)} và ${f(c)} trang. Chênh nhau ___ trang.`, d*(c-b)]],
+    'g4-m-b43-practice-17': ['Tìm số sản phẩm sau nhiều ngày', 'fill', ({a,d}) => [`Mỗi ngày làm ${f(a)} sản phẩm, trong ${f(d)} ngày làm ___ sản phẩm.`, a*d]],
+    'g4-m-b43-practice-18': ['Tính số tiền sau giảm giá', 'choice', ({a,b,d}) => [`Mua ${f(d)} món, giá mỗi món ${f(a*1000)} đồng, giảm ${f(b)} nghìn đồng mỗi món. Trả ___ nghìn đồng.`, d*(a-b)]],
+    'g4-m-b43-practice-19': ['Khôi phục tích từ phép nhân đảo', 'judge', ({a,d,t}) => [`Biết ${f(d)} × ${f(a)} = ${f(d*a)}. Tính ${f(a)} × ${f(d)} + 10 = ___`, a*d+10]],
+    'g4-m-b44-practice-01': ['Chia hai số tròn chục', 'fill', ({a,d}) => [`${f(a*d*10)} : ${f(d*10)} = ___`, a]],
+    'g4-m-b44-practice-02': ['Chia hai số tròn trăm', 'fill', ({a,d}) => [`${f(a*d*100)} : ${f(d*100)} = ___`, a]],
+    'g4-m-b44-practice-03': ['Điền số chia hai chữ số', 'choice', ({a,d}) => [`${f(a*d)} : ___ = ${f(a)}`, d]],
+    'g4-m-b44-practice-04': ['Tìm số bị chia khi chia hết', 'judge', ({a,d}) => [`___ : ${f(d)} = ${f(a)}`, d*a]],
+    'g4-m-b44-practice-05': ['Tìm số bị chia có dư', 'fill', ({a,b,c,d}) => [`Chia cho ${f(d)} được thương ${f(a)} dư ${f(b)}. Số bị chia ___`, a*d+b]],
+    'g4-m-b44-practice-06': ['Tìm số dư khi biết thương', 'choice', ({a,b,c,d}) => [`${f(a*d+b)} : ${f(d)} được ${f(a)} dư ___`, b]],
+    'g4-m-b44-practice-07': ['Chia cho một tích', 'fill', ({a,b,c}) => [`${f(a*b*c)} : (${f(b)} × ${f(c)}) = ___`, a]],
+    'g4-m-b44-practice-08': ['Chia liên tiếp', 'fill', ({a,b,c}) => [`${f(a*b*c)} : ${f(c)} : ${f(b)} = ___`, a]],
+    'g4-m-b44-practice-09': ['Chia rồi nhân', 'judge', ({a,b,d}) => [`${f(a*d)} : ${f(d)} × ${f(b)} = ___`, a*b]],
+    'g4-m-b44-practice-10': ['Tìm số nhóm đầy', 'fill', ({a,b,d,t,v}) => [`Có ${f(a*d+b)} vé, mỗi tập ${f(d)} vé. Đủ ___ tập trọn vẹn.`, a]],
+    'g4-m-b44-practice-11': ['Số xe tối thiểu', 'fill', ({a,b,d,t}) => [`Có ${f(a*d+b)} người, mỗi xe chở tối đa ${f(d)} người. Cần ít nhất ___ xe.`, a+1]],
+    'g4-m-b44-practice-12': ['Tính chu vi từ diện tích', 'choice', ({a,d,t}) => [`Vườn chữ nhật diện tích ${f(a*d)} m², rộng ${f(d)} m. Chu vi ___ m.`, 2*(a+d)]],
+    'g4-m-b44-practice-13': ['Số hàng ghế', 'fill', ({a,d,u}) => [`Xếp đều ${f(a*d)} ghế, mỗi hàng ${f(d)} ghế. Có ___ hàng.`, a]],
+    'g4-m-b44-practice-14': ['Tính khoản thu mỗi ngày', 'judge', ({a,d,u}) => [`Trong ${f(d)} ngày thu đều ${f(a*d)} nghìn đồng. Mỗi ngày thu ___ nghìn đồng.`, a]],
+    'g4-m-b44-practice-15': ['Số chuyến thuyền cả đi lẫn về', 'choice', ({a,d,t,u,v}) => [`Chở ${f(a*d)} người, mỗi chuyến ${f(d)} người. Sau mỗi chuyến đều quay về. Tổng số lượt đi và về ___`, 2*a]],
+    'g4-m-b44-practice-16': ['Bổ sung để chia hết', 'fill', ({a,b,d,t,v}) => [`Cần thêm ít nhất ___ vào ${f(a*d+b)} để chia hết cho ${f(d)}.`, d-b]],
+    'g4-m-b44-practice-17': ['Xác định chữ số hàng chục của thương', 'fill', ({a,c,d,v}) => [`Thương của ${f(a*d)} và ${f(d)} có chữ số hàng chục là ___`, Math.floor(a/10)%10]],
+    'g4-m-b44-practice-18': ['Tìm thương chứa chữ số 0', 'choice', ({b,c,d}) => [`${f((100*b+c)*d)} : ${f(d)} = ___`, 100*b+c]],
+    'g4-m-b45-practice-01': ['Làm tròn đến hàng chục', 'fill', ({a,c,u}) => [`Làm tròn ${f(a)} đến hàng chục: ___`, u]],
+    'g4-m-b45-practice-02': ['Làm tròn đến hàng trăm', 'fill', ({a,b,u}) => [`Làm tròn ${f(a*10+b)} đến hàng trăm: ___`, u*10]],
+    'g4-m-b45-practice-03': ['Làm tròn đến hàng nghìn', 'choice', ({a,b,u}) => [`Làm tròn ${f(a*100+b)} đến hàng nghìn: ___`, u*100]],
+    'g4-m-b45-practice-04': ['Ước lượng tổng đến chục', 'judge', ({a,c,d,t,u,v}) => [`Làm tròn từng số đến chục rồi cộng ${f(a)} và ${f(d)}: ___`, u+v]],
+    'g4-m-b45-practice-05': ['Ước lượng hiệu đến chục', 'fill', ({a,c,d,t,u,v}) => [`Làm tròn từng số đến chục rồi tính ${f(a)} − ${f(d)}: ___`, u-v]],
+    'g4-m-b45-practice-06': ['Ước lượng tích hai số', 'choice', ({a,c,d,u,v}) => [`Làm tròn cả hai thừa số đến chục: ${f(a)} × ${f(d)} ≈ ___`, u*v]],
+    'g4-m-b45-practice-07': ['Ước lượng số khách đến nghìn', 'fill', ({a,d,t,u,v}) => [`Hai ngày đón ${f(a*100)} và ${f(d*100)} khách. Làm tròn từng ngày đến nghìn, tổng khoảng ___ khách.`, (u+v)*100]],
+    'g4-m-b45-practice-08': ['Ước lượng tiền mua hàng', 'fill', ({a,b,t,u}) => [`Giá ${f(a*100)} đồng một món. Làm tròn giá đến nghìn, mua ${f(b)} món khoảng ___ đồng.`, u*b*100]],
+    'g4-m-b45-practice-09': ['Ước lượng số ghế', 'judge', ({a,c,d,u}) => [`Có ${f(d)} hàng, mỗi hàng ${f(a)} ghế. Làm tròn số ghế mỗi hàng đến chục, cả phòng khoảng ___ ghế.`, u*d]],
+    'g4-m-b45-practice-10': ['Ước lượng diện tích', 'fill', ({a,c,d,t,u,v}) => [`Dài ${f(a)} m, rộng ${f(d)} m. Làm tròn hai cạnh đến chục, diện tích khoảng ___ m².`, u*v]],
+    'g4-m-b45-practice-11': ['Ước lượng chu vi', 'fill', ({a,c,d,t,u,v}) => [`Hai cạnh vườn chữ nhật ${f(a)} m và ${f(d)} m. Làm tròn từng cạnh đến chục, chu vi khoảng ___ m.`, 2*(u+v)]],
+    'g4-m-b45-practice-12': ['Ước lượng thương bằng số tròn', 'choice', ({a,u}) => [`Làm tròn ${f(a*10)} đến trăm rồi chia 10: ___`, u]],
+    'g4-m-b45-practice-13': ['Tìm chênh lệch do làm tròn', 'fill', ({a,c,t,u,v}) => [`Làm tròn ${f(a)} đến chục. Kết quả lệch số ban đầu ___ đơn vị.`, Math.abs(u-a)]],
+    'g4-m-b45-practice-14': ['Kiểm tra dự đoán tổng gần đúng', 'judge', ({a,c,d,t,u,v}) => [`${f(a)} + ${f(d)} xấp xỉ ___ nếu làm tròn từng số đến chục`, u+v]],
+    'g4-m-b45-practice-15': ['Tìm số tròn trăm ngay dưới', 'choice', ({a,b,d,t}) => [`Số tròn trăm sát dưới ${f(a*100+b)} là ___`, a*100]],
+    'g4-m-b45-practice-16': ['Tìm số tròn nghìn ngay trên', 'fill', ({a,d,t}) => [`Số tròn nghìn sát trên ${f(a*1000+d)} là ___`, (a+1)*1000]],
+    'g4-m-b45-practice-17': ['Ước lượng khối lượng', 'fill', ({a,b,u}) => [`Mỗi bao ${f(a*10)} g. Làm tròn đến trăm gam, ${f(b)} bao khoảng ___ g.`, u*10*b]],
+    'g4-m-b45-practice-18': ['Ước lượng bằng cách làm tròn số trừ', 'choice', ({a,c,d,v}) => [`Giữ nguyên ${f(a)}, làm tròn ${f(d)} đến chục rồi trừ: ___`, a-v]],
+    'g4-m-b45-practice-19': ['Ước lượng tiền còn lại', 'judge', ({a,c,d,u,v}) => [`Có ${f(a*100)} đồng, chi ${f(d*100)} đồng. Làm tròn mỗi khoản đến nghìn, còn khoảng ___ đồng.`, (u-v)*100]],
+    'g4-m-b46-practice-01': ['Trung bình của hai số', 'fill', ({a,b,c,v}) => [`Trung bình cộng của ${f(a-b)} và ${f(a+b)} là ___`, a]],
+    'g4-m-b46-practice-02': ['Trung bình của ba số', 'fill', ({a,b,c,v}) => [`Trung bình của ${f(a-b)}, ${f(a-c)} và ${f(a+b+c)} là ___`, a]],
+    'g4-m-b46-practice-03': ['Trung bình của bốn số', 'choice', ({a,b,c,d}) => [`Tìm trung bình của ${f(a-d)}, ${f(a+b)}, ${f(a+d)}, ${f(a-b)}: ___`, a]],
+    'g4-m-b46-practice-04': ['Tìm tổng từ trung bình', 'judge', ({a,b,c}) => [`Trung bình của ${f(b)} số là ${f(a)}. Tổng là ___`, a*b]],
+    'g4-m-b46-practice-05': ['Tìm số hạng còn thiếu', 'fill', ({a,b,c,t}) => [`Hai số có trung bình ${f(a)}. Một số là ${f(a-b)}. Số kia ___`, a+b]],
+    'g4-m-b46-practice-06': ['Khôi phục số thứ ba', 'choice', ({a,b,c,t,v}) => [`Ba số có trung bình ${f(a)}. Biết hai số ${f(a-b)} và ${f(a+c)}. Số còn lại ___`, a+b-c]],
+    'g4-m-b46-practice-07': ['Tính trung bình khi biết tổng', 'fill', ({a,b}) => [`Tổng ${f(b)} số là ${f(a*b)}. Trung bình là ___`, a]],
+    'g4-m-b46-practice-08': ['Trung bình số cây trồng', 'fill', ({a,c,d,t,v}) => [`Hai tổ trồng ${f(a-d)} và ${f(a+d)} cây. Bình quân ___ cây mỗi tổ.`, a]],
+    'g4-m-b46-practice-09': ['Quãng đường trung bình mỗi chặng', 'judge', ({a,b,d,v}) => [`Ba chặng dài ${f(a-d)}, ${f(a)} và ${f(a+d)} km. Trung bình ___ km mỗi chặng.`, a]],
+    'g4-m-b46-practice-10': ['Trung bình số học sinh mỗi lớp', 'fill', ({b,c,d,t}) => [`${f(b)} lớp có ${f(d*b)} học sinh. Bình quân ___ học sinh một lớp.`, d]],
+    'g4-m-b46-practice-11': ['Tìm số ở tâm bông hoa', 'fill', ({a,b,c,t}) => [`Số ở tâm bằng trung bình các cánh ${f(a+b)}, ${f(a-b)}, ${f(a)}. Điền ___`, a]],
+    'g4-m-b46-practice-12': ['Tuổi trung bình sau nhiều năm', 'choice', ({b,c,d}) => [`Hai người hiện có tuổi trung bình ${f(d)}. Sau ${f(b)} năm trung bình tuổi là ___`, d+b]],
+    'g4-m-b46-practice-13': ['Trung bình khi thêm một số', 'fill', ({a,b,c}) => [`Hai số có trung bình ${f(a)}. Thêm số ${f(a+3*b)}, trung bình mới là ___`, a+b]],
+    'g4-m-b46-practice-14': ['Tìm trung bình sau khi bớt', 'judge', ({a,b,c}) => [`Ba số trung bình ${f(a)}. Bỏ số ${f(a-2*b)}. Trung bình hai số còn lại ___`, a+b]],
+    'g4-m-b46-practice-15': ['Trung bình khi tăng đều', 'choice', ({a,b,c,t,v}) => [`Một nhóm số trung bình ${f(a)}. Tăng mỗi số ${f(c)} đơn vị. Trung bình mới ___`, a+c]],
+    'g4-m-b46-practice-16': ['Trung bình của dãy cách đều', 'fill', ({a,b,c}) => [`Các số ${f(a)}, ${f(a+b)}, ${f(a+2*b)}, ${f(a+3*b)}, ${f(a+4*b)} có trung bình ___`, a+2*b]],
+    'g4-m-b46-practice-17': ['Chi phí bình quân hai loại hàng', 'fill', ({a,b,d,t,v}) => [`Mua ${f(b)} bút giá ${f(a-d)} nghìn và ${f(b)} vở giá ${f(a+d)} nghìn mỗi món. Bình quân ___ nghìn đồng mỗi món.`, a]],
+    'g4-m-b46-practice-18': ['Tính phần bù để đạt trung bình', 'choice', ({b,c,d,v}) => [`Hai ngày đã đọc ${f(d)} và ${f(d+b)} trang. Để bình quân ba ngày ${f(d)} trang, ngày ba cần ___ trang.`, d-b]],
+    'g4-m-b47-practice-01': ['Giá tiền một quyển vở', 'fill', ({b,c,d,t,v}) => [`${f(b)} quyển vở cùng giá hết ${f(d*b)} nghìn đồng. Một quyển giá ___ nghìn đồng.`, d]],
+    'g4-m-b47-practice-02': ['Mua thêm cùng đơn giá', 'fill', ({b,c,d,t}) => [`${f(b)} bút giá ${f(b*c)} nghìn đồng. ${f(d)} bút cùng loại giá ___ nghìn đồng.`, d*c]],
+    'g4-m-b47-practice-03': ['Từ số tiền tìm số món', 'choice', ({a,b,c,d,v}) => [`${f(b)} hộp giá ${f(b*d)} nghìn đồng. Có ${f(c*d)} nghìn đồng mua vừa đủ ___ hộp.`, c]],
+    'g4-m-b47-practice-04': ['Chia kẹo đều vào túi', 'judge', ({a,b,c,t,v}) => [`${f(b)} túi có ${f(a*b)} viên kẹo. ${f(c)} túi như vậy có ___ viên.`, a*c]],
+    'g4-m-b47-practice-05': ['Tìm số túi cần dùng', 'fill', ({a,b,c,d,t,v}) => [`${f(b)} túi chứa ${f(b*d)} kg. Để chứa ${f(d*c)} kg cần ___ túi như vậy.`, c]],
+    'g4-m-b47-practice-06': ['Điền bảng lượng muối và giá', 'choice', ({b,c,d}) => [`${f(b)} kg muối giá ${f(b*c*1000)} đồng. ${f(d)} kg giá ___ đồng.`, c*d*1000]],
+    'g4-m-b47-practice-07': ['Sản lượng trong một ngày', 'fill', ({a,b,u}) => [`Trong ${f(b)} ngày làm đều ${f(b*a)} sản phẩm. Mỗi ngày làm ___ sản phẩm.`, a]],
+    'g4-m-b47-practice-08': ['Số ngày hoàn thành đơn hàng', 'fill', ({a,b,c,t}) => [`${f(b)} ngày làm ${f(a*b)} sản phẩm. Cùng năng suất, làm ${f(a*c)} sản phẩm cần ___ ngày.`, c]],
+    'g4-m-b47-practice-09': ['Chuyển đổi lượng giấy thu gom', 'judge', ({b,c,d,u}) => [`${f(b)} kg giấy đổi được ${f(b*d)} cây. ${f(b+c)} kg giấy đổi được ___ cây nếu mỗi kg đổi được số cây như nhau.`, (b+c)*d]],
+    'g4-m-b47-practice-10': ['Số chai nước', 'fill', ({a,b,c,d,t}) => [`${f(b)} chai như nhau chứa ${f(b*c)} lít. ${f(c*d)} lít cần ___ chai.`, d]],
+    'g4-m-b47-practice-11': ['Chia bánh theo hộp', 'fill', ({b,c,d}) => [`${f(b)} hộp có ${f(b*c)} bánh. ${f(d)} hộp như thế có ___ bánh.`, c*d]],
+    'g4-m-b47-practice-12': ['Tính số que dựng hình', 'choice', ({b,c,d}) => [`${f(b)} tam giác rời cần ${f(3*b)} que. ${f(d)} tam giác như thế cần ___ que.`, d*3]],
+    'g4-m-b47-practice-13': ['Chu vi hình ghép', 'fill', ({b,c,d,t,u}) => [`${f(b)} tam giác đều rời có tổng chu vi ${f(b*d*3)} cm. Ghép hai tam giác như thế chung một cạnh. Chu vi ngoài ___ cm.`, 4*d]],
+    'g4-m-b47-practice-14': ['Số tiền mua thêm', 'judge', ({a,b,c,t}) => [`${f(b)} áo giá ${f(a*b)} nghìn đồng. Mua thêm ${f(c)} áo cùng giá thì cả hai lần hết ___ nghìn đồng.`, (b+c)*a]],
+    'g4-m-b47-practice-15': ['Quãng đường với vận tốc đều', 'choice', ({b,c,d,t,v}) => [`Trong ${f(b)} giờ đi được ${f(d*b)} km. Với cùng vận tốc, ${f(c)} giờ đi ___ km.`, c*d]],
+    'g4-m-b47-practice-16': ['Số xe chở hàng', 'fill', ({a,b,c,u,v}) => [`${f(b)} xe chở đều ${f(b*a)} kg. Cần ___ xe như vậy để chở ${f(c*a)} kg.`, c]],
+    'g4-m-b47-practice-17': ['Tìm phần còn lại sau phân phát', 'fill', ({b,c,d,t,u}) => [`${f(b)} lớp nhận đều ${f(b*d)} quyển. Sau khi phát cho một lớp còn ___ quyển.`, (b-1)*d]],
+    'g4-m-b47-practice-18': ['Đổi số tiền giữa hai đơn hàng', 'choice', ({b,c,d,t,u}) => [`${f(b)} cuốn cùng giá hết ${f(b*d)} nghìn đồng. Mua ${f(c)} cuốn trả nhiều hơn ___ nghìn đồng.`, (c-b)*d]],
+    'g4-m-b48-practice-01': ['So sánh diện tích hai mảnh đất', 'fill', ({b,c,d,t,v}) => [`Hình vuông cạnh ${f(d)} m và hình chữ nhật dài ${f(d)} m rộng ${f(b)} m. Diện tích chênh nhau ___ m².`, d*(d-b)]],
+    'g4-m-b48-practice-02': ['Trung bình từ bảng số lớp', 'fill', ({b,d,v}) => [`Có ${f(b)} lớp mỗi lớp ${f(d)} bạn và ${f(b)} lớp mỗi lớp ${f(d+2)} bạn. Trung bình mỗi lớp ___ bạn.`, d+1]],
+    'g4-m-b48-practice-03': ['Chọn đường có kết quả lẻ', 'choice', ({a,d,t,v}) => [`Hai lối ghi ${f(a)} × 2 và ${f(2*d+1)} × 3. Đi theo kết quả lẻ, ghi số đó: ___`, (2*d+1)*3]],
+    'g4-m-b48-practice-04': ['Tìm tích lớn nhất sau khi tính nhẩm', 'judge', ({a,d,t,v}) => [`Tích lớn nhất giữa ${f(a)} × ${f(d)} và ${f(a+1)} × ${f(d)} là ___`, (a+1)*d]],
+    'g4-m-b48-practice-05': ['Chia hàng sau khi bán', 'fill', ({a,b,c,t,u,v}) => [`Có ${f(a)} kg, bán ${f(a-b*c)} kg. Chia đều phần còn lại vào ${f(b)} túi, mỗi túi ___ kg.`, c]],
+    'g4-m-b48-practice-06': ['Tìm số hộp đầy và hàng lẻ', 'choice', ({b,c,d,t,u,v}) => [`${f(b)} hộp có ${f(b*d)} bút. Với ${f(d*c+1)} bút, đóng được nhiều nhất ___ hộp như vậy.`, c]],
+    'g4-m-b48-practice-07': ['Cặp tích có chung thừa số', 'fill', ({a,d}) => [`${f(a)} × ${f(d)} + ${f(100-a%100)} × ${f(d)} = ___`, (a+100-a%100)*d]],
+    'g4-m-b48-practice-08': ['Kiểm tra phép chia bằng phép ngược', 'fill', ({a,d}) => [`___ : ${f(d)} = ${f(a)}`, a*d]],
+    'g4-m-b48-practice-09': ['Ước lượng đơn hàng nhiều kiện', 'judge', ({a,b,c,u}) => [`Có ${f(b)} kiện, mỗi kiện ${f(a)} món. Làm tròn số món mỗi kiện đến chục, cả lô khoảng ___ món.`, b*u]],
+};
+
+function practiceGenerator(key, [title, mode, solve]) {
+    const lesson = 'g4-math-hk2-' + key.split('-')[2];
+    const type = {fill:'Điền khuyết', choice:'Trắc nghiệm', judge:'Đúng/Sai'}[mode];
+    const prompt = mode==='judge' ? 'Đúng hay sai? '+title : title+':';
+    const generate = (config, random = Math.random) => {
+        const truth = shuffle([true,true,false,false],random);
+        const rows = uniqueParts(4, i => {
+            const a = randomInt(101, 899, random);
+            const b = randomInt(2, 5, random);
+            const c = randomInt(6, 9, random);
+            const d = randomInt(11, 89, random);
+            const t = choose([10,100,1000],random);
+            const [display,answer] = solve({a,b,c,d,t,u:Math.round(a/10)*10,v:Math.round(d/10)*10});
+            if (mode==='fill') return {display,answer};
+            const step = answer>=1000 ? 100 : answer>=100 ? 10 : 1;
+            const wrong = shuffle([-2,-1,1,2,3].map(k=>answer+k*step).filter(n=>n>=0),random);
+            if (mode==='choice') return {prompt:display,answer:f(answer),
+                options:shuffle([answer,...wrong.slice(0,3)],random).map(n=>f(n))};
+            return {label:LABELS[i],text:display.replace('___',f(truth[i]?answer:wrong[0])),
+                answer:truth[i]?'Đúng':'Sai',correction:f(answer)};
+        },row=>row.display||row.prompt||row.text);
+        const explanation=rows.map((row,i)=>LABELS[i]+') '+(row.correction||row.answer)).join('; ');
+        if(mode==='fill') return hk2FillQuestion(key,lesson,prompt,rows,explanation);
+        if(mode==='choice') return hk2McqQuestion(key,lesson,prompt,rows,explanation);
+        return {classlevel:'Lớp 4',subject:'Toán',semester:SEMESTER,topic:TOPIC,lesson,
+            templateId:key,type,q:prompt,statements:rows,ans:rows.map(r=>r.answer).join(', '),
+            options:[],partAnswerCounts:[1,1,1,1],explanation,templateVariables:{question:prompt}};
+    };
+    generate.catalogEntry = {generator_key:key,lesson,topic:TOPIC,question_type:type,
+        name:'Bài '+lesson.slice(-2)+' · '+title,guide:title+' (4 ý).'};
+    return generate;
+}
+
 return {
+    ...Object.fromEntries(Object.entries(practiceTasks).map(([key, task]) => [key, practiceGenerator(key,task)])),
     ...Object.fromEntries(Object.keys(bookTasks).map(key => [key, (config, random = Math.random) => bookQuestion(key, random)])),
     ...Object.fromEntries(Object.keys(singleDigitTasks).map(key => [key, (config, random = Math.random) => buildSingleDigitTask(key, random)])),
     'g4-m-mul-single-digit': generateMulSingleDigit,

@@ -134,7 +134,6 @@
                 'g4-m-b39-verify': 'g4-math-hk2-b39',
                 'g4-m-b39-correct': 'g4-math-hk2-b39',
                 'g4-m-b39-unit': 'g4-math-hk2-b39',
-                'g4-m-b39-cycle': 'g4-math-hk2-b39',
                 'g4-m-b39-pair': 'g4-math-hk2-b39',
                 'g4-m-b39-packing': 'g4-math-hk2-b39',
                 'g4-m-b39-parts': 'g4-math-hk2-b39',
@@ -171,6 +170,11 @@
                 'g4-m-mul-single-digit': 'g4-math-hk2-b38',
                 'g4-m-div-single-digit': 'g4-math-hk2-b39',
                 'g4-m-div-single-digit-remainder': 'g4-math-hk2-b39',
+                ...Object.fromEntries([19,19,19,19,18,19,18,18,9].flatMap((count,index)=>
+                    Array.from({length:count},(_,i)=>[
+                        'g4-m-b'+(40+index)+'-practice-'+String(i+1).padStart(2,'0'),
+                        'g4-math-hk2-b'+(40+index)
+                    ]))),
                 'g4-m-mul-properties': 'g4-math-hk2-b40',
                 'g4-m-mul-div-powers-of-ten': 'g4-math-hk2-b41',
                 'g4-m-distributive-property': 'g4-math-hk2-b42',
