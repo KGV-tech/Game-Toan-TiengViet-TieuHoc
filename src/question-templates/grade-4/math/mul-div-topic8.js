@@ -1054,7 +1054,141 @@ function buildSingleDigitTask(key, random) {
         : 'Số bị chia bằng thương nhân số chia cộng số dư. Số dư nhỏ hơn số chia.');
 }
 
+// SGK và VBT Toán 4 tập hai, trang in 4–8. Dữ kiện được sinh mới.
+const bookTasks = {
+    'g4-m-b38-verify': ['Đúng hay sai về tích', 'tf'],
+    'g4-m-b38-batch': ['Tính tổng khối lượng các kiện hàng', 'fill'],
+    'g4-m-b38-times': ['Tìm đại lượng gấp nhiều lần đại lượng đã biết', 'fill'],
+    'g4-m-b38-delivery': ['Tính tiền hàng và phí vận chuyển', 'mc'],
+    'g4-m-b38-change': ['Tính tiền còn lại sau khi mua hàng', 'mc'],
+    'g4-m-b38-mixed': ['Cộng hoặc trừ một tích theo đúng thứ tự', 'fill'],
+    'g4-m-b38-weights': ['Tính tổng khối lượng cả bao và phần lẻ', 'fill'],
+    'g4-m-b38-double': ['Tìm số ở vị trí tiếp theo trong dãy gấp đôi', 'fill'],
+    'g4-m-b39-verify': ['Kiểm tra thương và số dư', 'tf'],
+    'g4-m-b39-correct': ['Sửa kết quả phép chia sai', 'mc'],
+    'g4-m-b39-unit': ['Tìm đơn giá từ số tiền đã đưa và tiền thừa', 'fill'],
+    'g4-m-b39-cycle': ['Xác định màu theo quy luật lặp', 'mc'],
+    'g4-m-b39-pair': ['Tìm hai số từ tổng và hiệu', 'mc'],
+    'g4-m-b39-packing': ['Tìm số bao đầy và lượng còn dư', 'mc'],
+    'g4-m-b39-parts': ['Tìm giá trị một phần bằng nhau', 'fill'],
+    'g4-m-b39-donate': ['Tìm giá trị các phần còn lại sau khi lấy một phần', 'mc'],
+    'g4-m-b39-bridge': ['Chọn xe đủ điều kiện qua cầu', 'mc'],
+    'g4-m-b39-capacity': ['Chọn lượng nước vừa sức chứa của bình', 'mc'],
+};
+
+function bookQuestion(key, random) {
+    const [title, mode] = bookTasks[key];
+    const lesson = 'g4-math-hk2-' + key.split('-')[2];
+    const f = formatNumber;
+    const int = (lo, hi) => randomInt(lo, hi, random);
+    const truth = shuffle([true,true,false,false],random);
+    const rows = uniqueParts(4, i => {
+        const b = int(2,9), a = int(12000,95000), p = a*b;
+        const r = int(1,b-1), price = int(15,95)*1000, fee = int(2,12)*1000;
+        const fill = (display,answer,work) => ({display,answer,work});
+        const mc = (prompt,answer,others,work) => ({
+            prompt,answer,options:shuffle([answer,...others],random),work
+        });
+        const amount = (prompt,value,work) => mc(prompt,f(value),
+            [value-1000,value+1000,value+10000].map(v=>f(v)),work);
+        const judge = (text,work) => ({label:LABELS[i],text,answer:truth[i]?'Đúng':'Sai',work});
+        const product = f(a)+' × '+b+' = '+f(p);
+        const division = (q,d) => f(q)+' (dư '+d+')';
+        switch (key) {
+        case 'g4-m-b38-verify':
+            return judge(f(a)+' × '+b+' = '+f(truth[i]?p:p+choose([-1000,100,10],random)),product);
+        case 'g4-m-b38-batch':
+            return fill(`Có ${b} kiện hàng, mỗi kiện nặng ${f(a)} g. Tất cả nặng ___ g.`,p,product);
+        case 'g4-m-b38-times':
+            return fill(`Máy A chạy được ${f(a)} giờ. Thời gian chạy của máy B gấp ${b} lần máy A. Máy B chạy được ___ giờ.`,p,product);
+        case 'g4-m-b38-delivery':
+            return amount(`Mua ${b} hộp bánh giá ${f(price)} đồng mỗi hộp, trả thêm ${f(fee)} đồng tiền giao cả đơn. Tổng cộng bao nhiêu đồng?`,
+                price*b+fee,`${f(price)} × ${b} + ${f(fee)}`);
+        case 'g4-m-b38-change': {
+            const cash = price*b+fee*10;
+            return amount(`Có ${f(cash)} đồng, mua ${b} cuốn sách giá ${f(price)} đồng mỗi cuốn. Còn bao nhiêu đồng?`,
+                fee*10,`${f(cash)} − ${f(price)} × ${b}`);
+        }
+        case 'g4-m-b38-mixed': {
+            const c = int(p+1,999999);
+            return fill(`${f(c)} ${i%2?'−':'+'} ${f(a)} × ${b} = ___`,i%2?c-p:c+p,product);
+        }
+        case 'g4-m-b38-weights':
+            return fill(`Có ${b} bao gạo, mỗi bao ${f(price)} g và thêm ${f(fee)} g gạo lẻ. Tổng khối lượng là ___ g.`,
+                price*b+fee,`${f(price)} × ${b} + ${f(fee)}`);
+        case 'g4-m-b38-double': {
+            const pos=int(10,19), seeds=2**(pos-1);
+            return fill(`Ô đầu có 1 hạt, mỗi ô sau gấp đôi ô trước. Ô ${pos} có ${f(seeds)} hạt. Ô ${pos+1} có ___ hạt.`,
+                seeds*2,f(seeds)+' × 2');
+        }
+        case 'g4-m-b39-verify': {
+            const d=i%2?r:0;
+            const q=truth[i]?a:a-1;
+            return judge(`${f(p+d)} : ${b} = ${division(q,p+d-q*b)}`,`${f(p+d)} : ${b} = ${division(a,d)}`);
+        }
+        case 'g4-m-b39-correct':
+        case 'g4-m-b39-packing': {
+            const fix=key.endsWith('correct');
+            const result=fix?division:(q,d)=>f(q)+' bao (dư '+d+' kg)';
+            return mc(fix?`Bạn tính ${f(p+r)} : ${b} = ${division(a-1,b+r)}. Kết quả đúng là gì?`
+                :`Đóng ${f(p+r)} kg đậu vào bao ${b} kg. Được nhiều nhất bao nhiêu bao đầy và còn dư bao nhiêu ki-lô-gam?`,
+                result(a,r),[result(a-1,r),result(a+1,r),result(a,r-1)],`${f(p+r)} = ${f(a)} × ${b} + ${r}`);
+        }
+        case 'g4-m-b39-unit':
+            return fill(`Đưa ${f(price*b+fee)} đồng mua ${b} kg cam, nhận lại ${f(fee)} đồng. Giá mỗi ki-lô-gam là ___ đồng.`,
+                price,`(${f(price*b+fee)} − ${f(fee)}) : ${b}`);
+        case 'g4-m-b39-cycle': {
+            const colors=shuffle(['đỏ','xanh','vàng','tím'],random);
+            const pos=int(13,99);
+            if (i%2===0) {
+                const period=int(3,6);
+                const pattern='○ '.repeat(period-1)+'●';
+                return mc(`Dãy ${pattern}  ${pattern} … lặp lại. Hình tròn thứ ${pos} như thế nào?`,
+                    pos%period===0?'Tô kín':'Để trắng',
+                    [pos%period===0?'Để trắng':'Tô kín','Tô một nửa','Tô một phần tư'],
+                    'Hình tô kín có số thứ tự chia hết cho '+period+'.');
+            }
+            return mc(`Lặp dãy màu ${colors.join(' – ')} từ hình thứ nhất. Hình thứ ${pos} màu gì?`,
+                colors[(pos-1)%4],colors.filter((_,j)=>j!==(pos-1)%4),'Chia '+pos+' cho 4; dư 0 ứng với màu thứ tư.');
+        }
+        case 'g4-m-b39-pair': {
+            const small=int(100,400)*100, diff=int(10,90)*100, big=small+diff;
+            const sum=big+small;
+            if (i>=2) return mc(`Tổng hai số là ${f(sum)}, hiệu là ${f(diff)}. Số ${i===2?'bé':'lớn'} là bao nhiêu?`,
+                f(i===2?small:big),[i===2?big:small,sum/2,sum].map(v=>f(v)),
+                `(${f(sum)} ${i===2?'−':'+'} ${f(diff)}) : 2`);
+            const pair=(x,y)=>f(x)+' và '+f(y);
+            return mc(`Tổng là ${f(sum)}, hiệu là ${f(diff)}. Chọn số bé rồi số lớn.`,pair(small,big),
+                [pair(small-100,big+100),pair(small+100,big-100),pair(small,big+100)],
+                `Số bé = (${f(sum)} − ${f(diff)}) : 2; số lớn = số bé + ${f(diff)}.`);
+        }
+        case 'g4-m-b39-parts':
+            return fill(`Cứ ${b} bạn lập thành một đội. Với ${f(p)} bạn, lập được ___ đội.`,a,f(p)+' : '+b);
+        case 'g4-m-b39-donate':
+            return amount(`Chia ${f(price*b)} đồng thành ${b} phần bằng nhau, dùng một phần mua sách. Còn bao nhiêu đồng để mua vở?`,
+                price*(b-1),`${f(price*b)} − ${f(price*b)} : ${b}`);
+        case 'g4-m-b39-bridge':
+        case 'g4-m-b39-capacity': {
+            const bridge=key.endsWith('bridge'), limit=int(10,30);
+            const totals=[limit*1000-int(0,900),limit*1000+int(1,900),limit*1000+int(901,1800),limit*1000+int(1801,2700)];
+            const opts=totals.map(v=>{const d=int(2,9);return f(v*d)+' : '+d;});
+            return mc(bridge?`Kết quả mỗi phép chia là khối lượng một xe (kg). Xe nào qua được cầu giới hạn ${limit} tấn?`
+                :`Mỗi thương là lượng nước trong một chậu (ml). Chậu nào đổ hết vào bình rỗng ${limit} lít mà không tràn?`,
+                opts[0],opts.slice(1),`Chọn thương không vượt quá ${f(limit*1000)} ${bridge?'kg':'ml'}.`);
+        }
+        }
+    }, row=>row.prompt||row.text||row.display);
+    const work=rows.map((row,i)=>LABELS[i]+') '+row.work).join('; ');
+    if (mode==='fill') return hk2FillQuestion(key,lesson,title+':',rows,work);
+    if (mode==='mc') return hk2McqQuestion(key,lesson,title+':',rows,work);
+    return {classlevel:'Lớp 4', subject:'Toán', semester:SEMESTER, topic:TOPIC, lesson,
+        type:'Đúng/Sai', templateId:key, q:title+':', statements:rows, options:[],
+        ans:rows.map(row=>row.answer).join(', '),partAnswerCounts:[1,1,1,1],
+        explanation:work, templateVariables:{question:title+':'}};
+}
+
 return {
+    ...Object.fromEntries(Object.keys(bookTasks).map(key => [key, (config, random = Math.random) => bookQuestion(key, random)])),
     ...Object.fromEntries(Object.keys(singleDigitTasks).map(key => [key, (config, random = Math.random) => buildSingleDigitTask(key, random)])),
     'g4-m-mul-single-digit': generateMulSingleDigit,
     'g4-m-div-single-digit': generateDivSingleDigit,
