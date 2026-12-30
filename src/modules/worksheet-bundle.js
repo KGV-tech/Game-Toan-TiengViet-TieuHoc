@@ -2,7 +2,8 @@
 
 // authoring-plan.js
 ;(function(root){
-  const TYPES=['Trắc nghiệm','Điền khuyết','Đúng/Sai','So sánh','Chuỗi Quy luật','Kéo thả','Đối chiếu trùng khớp'];
+  const TYPES=['Trắc nghiệm','Điền khuyết','Đúng/Sai','So sánh','Chuỗi Quy luật','Kéo thả','Đối chiếu trùng khớp','Hoàn thành Bảng','Chọn nhiều Đúng/Sai'];
+  const LEAF_PART_TYPES=['Trắc nghiệm','Điền khuyết','Đúng/Sai','So sánh','Chuỗi Quy luật','Kéo thả','Đối chiếu trùng khớp'];
   const clone=v=>JSON.parse(JSON.stringify(v));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plain=v=>String(v??'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]*>/g,'');
@@ -41,6 +42,11 @@
   function target(record,fallback=10){const n=record?.questions?.[0]?.authoringPlan?.mainCount;return integer(n,50)?Number(n):fallback;}
   function validateLeaf(q){
     if(!TYPES.includes(q?.type)||!String(q.q||'').trim()||!String(q.ans||'').trim()) return 'Câu cần đủ nội dung, loại câu và đáp án.';
+    if(q.type==='Hoàn thành Bảng') return root.CompleteTableTemplates?.validate?.(q)||(Array.isArray(q.tableRows)&&q.tableRows.length===4?'':'Bảng cần đủ 4 dòng hợp lệ.');
+    if(q.type==='Chọn nhiều Đúng/Sai'){
+      if(!Array.isArray(q.selectionItems)||q.selectionItems.length<2) return 'Câu Chọn nhiều Đúng/Sai cần ít nhất 2 mệnh đề.';
+      return root.app?.data?.validateQuestionScoring?.(q)||'';
+    }
     const choices=(q.options||[]).map(String).filter(v=>v.trim());
     if(q.type==='Trắc nghiệm'&&(choices.length<2||!choices.includes(String(q.ans)))) return 'Câu trắc nghiệm cần các lựa chọn và đáp án khớp một lựa chọn.';
     if(q.type==='Đúng/Sai'&&!['Đúng','Sai'].includes(q.ans)) return 'Chọn đáp án Đúng hoặc Sai.';
@@ -56,7 +62,7 @@
     if(p.hasSub){
       if(!Array.isArray(q.authoringParts)||q.authoringParts.length!==p.partCount) return 'Số câu con chưa đúng cơ cấu đã chọn.';
       for(const child of q.authoringParts){
-        if(child.authoringPlan||child.authoringParts||!TYPES.includes(child.type)||!String(child.q||'').trim()||!String(child.ans||'').trim()) return 'Mỗi câu con cần đủ nội dung, loại câu và đáp án.';
+        if(child.authoringPlan||child.authoringParts||!LEAF_PART_TYPES.includes(child.type)||!String(child.q||'').trim()||!String(child.ans||'').trim()) return 'Mỗi câu con cần đủ nội dung, loại câu và đáp án.';
         const error=validateLeaf(child);if(error)return error;
       }
     }else {
@@ -83,14 +89,30 @@
     const answers=app.game.getAnsArr(String(q.ans||''));
     const common={classlevel:q.classlevel,subject:q.subject,semester:q.semester,topic:q.topic,lesson:q.lesson,explanation:q.explanation||''};
     let parts;
-    if(q.subquestions&&app.admin.getExamQuestionStructureKind(q)==='subquestions') parts=q.subquestions.map(p=>({...common,type:'Trắc nghiệm',q:[q.passage||q.sharedPrompt||q.q,app.game.getSubquestionPrompt(q,p)].filter(Boolean).join('\n'),options:p.options||[],ans:p.answer??p.ans??''}));
+    if(Array.isArray(q.tableRows)&&q.tableRows.length){
+      parts=q.tableRows.map(row=>{
+        if(row.given==='write') return {...common,type:'Điền khuyết',q:`Đọc số ${row.write}: ___`,options:[],ans:String(row.read||'')};
+        if(row.given==='read') return {...common,type:'Điền khuyết',q:`Viết số "${row.read}": ___`,options:[],ans:String(row.write||'')};
+        return {...common,type:'Điền khuyết',q:`Viết số có các chữ số theo thứ tự hàng (${(row.places||[]).filter(Boolean).join(', ')}): ___`,options:[],ans:String(row.write||'')};
+      });
+    }
+    else if(Array.isArray(q.selectionItems)&&q.selectionItems.length){
+      parts=q.selectionItems.filter(it=>!/<(?:svg|img)\b/i.test(String(it.visual||'')+String(it.text||''))).slice(0,4).map(it=>({
+        ...common,
+        type:'Đúng/Sai',
+        q:`Khẳng định sau đúng hay sai: ${plain(it.text)}`,
+        options:['Đúng','Sai'],
+        ans:it.correct?'Đúng':'Sai'
+      }));
+    }
+    else if(q.subquestions&&app.admin.getExamQuestionStructureKind(q)==='subquestions') parts=q.subquestions.map(p=>({...common,type:'Trắc nghiệm',q:[q.passage||q.sharedPrompt||q.q,app.game.getSubquestionPrompt(q,p)].filter(Boolean).join('\n'),options:p.options||[],ans:p.answer??p.ans??''}));
     else if(q.statements)parts=q.statements.map(p=>({...common,type:'Đúng/Sai',q:[q.sharedPrompt||q.q,p.text].filter(Boolean).join('\n'),options:['Đúng','Sai'],ans:p.answer}));
     else if(q.comparisonRows)parts=q.comparisonRows.map((p,i)=>({...common,type:'So sánh',q:`${p.leftText} ___ ${p.rightText}`,options:[],ans:p.answer||answers[i]}));
     else if(q.sequenceRounds)parts=q.sequenceRounds.map(p=>({...common,type:'Chuỗi Quy luật',q:p.display||p.sequence?.map((v,i)=>p.blankIndexes?.includes(i)?'___':v).join(', '),options:[],ans:p.answers?.join(', ')}));
     else if(q.practiceRows||q.subquestions)parts=(q.practiceRows||q.subquestions).map(p=>({...common,type:q.type,q:p.expression??p.display??p.text,options:q.options||[],ans:p.answers?.join(', ')||p.answer}));
     else if(q.angleItems||q.angleCountRows||app.admin.getExamQuestionStructureKind(q)) return [];
     else parts=[q];
-    return parts.map(p=>({...p,q:plain(p.q)})).filter(p=>TYPES.includes(p.type)&&p.q?.trim()&&String(p.ans||'').trim()&&!validateLeaf(p));
+    return parts.map(p=>({...p,q:plain(p.q)})).filter(p=>LEAF_PART_TYPES.includes(p.type)&&p.q?.trim()&&String(p.ans||'').trim()&&!validateLeaf(p));
   }
   const plans={},invalid={};
   function mount(record,isW){
@@ -147,7 +169,7 @@
   }
   function editor(q,index,isW){
     const id=isW?'w':'e',count=q.authoringPlan.mainCount;
-    return `<fieldset class="authoring-parts" data-structured-kind="authoringParts"><legend>Câu con · ${badge(count,q.authoringParts.length)} / câu con</legend>${q.authoringParts.map((p,n)=>`<article class="authoring-part"><h6>Câu ${index+1}.${n+1} · ${badge(count,q.authoringParts.length)}</h6><label>Loại câu con<select class="form-input" id="ap-${id}-${index}-${n}-type" onchange="AuthoringPlan.changePartType(${index},${n},${isW})">${TYPES.map(t=>`<option ${p.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Nội dung câu con<textarea class="form-input" id="ap-${id}-${index}-${n}-q">${esc(p.q)}</textarea></label>${['Trắc nghiệm','Kéo thả','Đối chiếu trùng khớp'].includes(p.type)?`<label>${p.type==='Đối chiếu trùng khớp'?'Hai cột: mỗi dòng một cột, các mục cách nhau bằng dấu phẩy':'Các lựa chọn: mỗi dòng một lựa chọn'}<textarea class="form-input" id="ap-${id}-${index}-${n}-options">${esc((p.options||[]).filter(Boolean).join('\n'))}</textarea></label>`:''}<label>Đáp án câu con${['Đúng/Sai','So sánh'].includes(p.type)?`<select class="form-input" id="ap-${id}-${index}-${n}-ans"><option value="">-- Chọn --</option>${(p.type==='Đúng/Sai'?['Đúng','Sai']:['<','>','=']).map(a=>`<option value="${esc(a)}" ${a===p.ans?'selected':''}>${esc(a)}</option>`).join('')}</select>`:`<input class="form-input" id="ap-${id}-${index}-${n}-ans" value="${esc(p.ans)}" placeholder="${p.type==='Đối chiếu trùng khớp'?'Trái:Phải, Trái:Phải':'Nhiều ô trống: cách nhau bằng dấu phẩy'}">`}</label></article>`).join('')}</fieldset>`;
+    return `<fieldset class="authoring-parts" data-structured-kind="authoringParts"><legend>Câu con · ${badge(count,q.authoringParts.length)} / câu con</legend>${q.authoringParts.map((p,n)=>`<article class="authoring-part"><h6>Câu ${index+1}.${n+1} · ${badge(count,q.authoringParts.length)}</h6><label>Loại câu con<select class="form-input" id="ap-${id}-${index}-${n}-type" onchange="AuthoringPlan.changePartType(${index},${n},${isW})">${LEAF_PART_TYPES.map(t=>`<option ${p.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Nội dung câu con<textarea class="form-input" id="ap-${id}-${index}-${n}-q">${esc(p.q)}</textarea></label>${['Trắc nghiệm','Kéo thả','Đối chiếu trùng khớp'].includes(p.type)?`<label>${p.type==='Đối chiếu trùng khớp'?'Hai cột: mỗi dòng một cột, các mục cách nhau bằng dấu phẩy':'Các lựa chọn: mỗi dòng một lựa chọn'}<textarea class="form-input" id="ap-${id}-${index}-${n}-options">${esc((p.options||[]).filter(Boolean).join('\n'))}</textarea></label>`:''}<label>Đáp án câu con${['Đúng/Sai','So sánh'].includes(p.type)?`<select class="form-input" id="ap-${id}-${index}-${n}-ans"><option value="">-- Chọn --</option>${(p.type==='Đúng/Sai'?['Đúng','Sai']:['<','>','=']).map(a=>`<option value="${esc(a)}" ${a===p.ans?'selected':''}>${esc(a)}</option>`).join('')}</select>`:`<input class="form-input" id="ap-${id}-${index}-${n}-ans" value="${esc(p.ans)}" placeholder="${p.type==='Đối chiếu trùng khớp'?'Trái:Phải, Trái:Phải':'Nhiều ô trống: cách nhau bằng dấu phẩy'}">`}</label></article>`).join('')}</fieldset>`;
   }
   function read(q,index,isW){
     const id=isW?'w':'e',value=(n,key)=>document.getElementById(`ap-${id}-${index}-${n}-${key}`)?.value.trim()||'';
@@ -172,7 +194,7 @@
       else scope.querySelectorAll('[data-exam-part]').forEach((el,i)=>el.value=chosen[i]||'');
     });
   }
-  root.AuthoringPlan={normalize,amount,badge,assemble,isPlanned,target,validateQuestion,validateRecord,flatten,plans,invalid,mount,generate,editor,read,changePartType,restore,plain};
+  root.AuthoringPlan={TYPES,LEAF_PART_TYPES,normalize,amount,badge,assemble,isPlanned,target,validateQuestion,validateRecord,flatten,plans,invalid,mount,generate,editor,read,changePartType,restore,plain};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.AuthoringPlan;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
@@ -431,7 +453,7 @@
   const legacyHeaders = { leaves: 'watercolor-books', stars: 'space-purple', rainbow: 'pastel', pencils: 'playful', geometry: 'school' };
   const headerId = value => value === 'none' ? 'none' : headerTemplates.find(item => item.id === value)?.id || (Object.hasOwn(legacyHeaders, value) ? legacyHeaders[value] : null) || 'school';
   const resolveHeader = value => headerTemplates.find(item => item.id === headerId(value));
-  const questionKinds = [['question','Tự luận / Câu hỏi'],['multipleChoice','Trắc nghiệm'],['trueFalse','Đúng/Sai'],['fill','Điền khuyết'],['compare','So sánh'],['sequence','Chuỗi quy luật'],['drag','Kéo thả / Chọn từ'],['matching','Đối chiếu / Nối cặp']];
+  const questionKinds = [['question','Tự luận / Câu hỏi'],['multipleChoice','Trắc nghiệm'],['trueFalse','Đúng/Sai'],['multiSelect','Chọn nhiều Đúng/Sai'],['fill','Điền khuyết'],['compare','So sánh'],['sequence','Chuỗi quy luật'],['drag','Kéo thả / Chọn từ'],['matching','Đối chiếu / Nối cặp']];
   const contentKinds = [...questionKinds, ['table','Bảng'],['diagram','Sơ đồ'],['text','Tiêu đề / Nội dung đọc']];
   const kindOf = value => contentKinds.some(([kind]) => kind === value) ? value : 'question';
   const partLabel = index => { let n=index+1,label='';while(n){n--;label=String.fromCharCode(97+n%26)+label;n=Math.floor(n/26);}return label+')'; };
@@ -517,6 +539,11 @@
         choices=`<div class="ws-matching">${left.map((item,i)=>`<p>${escape(item)} ${interactive ? `<select data-ws-answer="${key}-match-${i}" aria-label="Nối ${escape(item)}"><option value="">-- Chọn --</option>${right.map(value=>`<option value="${escape(value)}" ${answers[`${key}-match-${i}`]===value?'selected':''}>${escape(value)}</option>`).join('')}</select>` : '<span class="ws-answer-space"></span>'}</p>`).join('')}<p>${right.map(escape).join(' · ')}</p></div>`;
       } else if (kind === 'drag') {
         choices=options.length ? `<div class="ws-word-bank">Từ để chọn: ${options.map(escape).join(' · ')}</div>` : '';
+      } else if (kind === 'multiSelect' && options.length) {
+        choices=`<div class="ws-choices ws-choices--multi">${options.map((option,i)=>{
+          const checked=answers[`${key}-multi-${i}`]==='1'||answers[`${key}-multi-${i}`]===true;
+          return interactive ? `<label><input type="checkbox" data-ws-answer="${key}-multi-${i}" value="1" ${checked?'checked':''}> ${escape(choiceText(option))}</label>` : `<span>□ ${escape(choiceText(option))}</span>`;
+        }).join('')}</div>`;
       } else if (['question','multipleChoice','trueFalse','compare','table','diagram'].includes(kind) && options.length) {
         const isMc=['multipleChoice','question','table','diagram'].includes(kind);
         choices=`<div class="ws-choices">${options.map((option,i)=>{

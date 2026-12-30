@@ -3,7 +3,7 @@ const fs = require('node:fs');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('src/style.css', 'utf8');
-const main = fs.readFileSync('src/main.js', 'utf8');
+const main = require('./scripts/read-app-source.cjs')(__dirname);
 
 assert.match(html, /id="admin-compose-screen"/, 'Admin needs a dedicated Soạn Đề screen.');
 assert.match(html, /id="admin-compose-quickstart"/, 'Soạn Đề must expose the quick-start panel.');

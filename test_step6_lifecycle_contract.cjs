@@ -5,7 +5,7 @@ const path = require('node:path');
 const root = __dirname;
 const lifecyclePath = path.join(root, 'src', 'modules', 'lifecycle.js');
 const lifecycle = fs.readFileSync(lifecyclePath, 'utf8');
-const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+const main = require('./scripts/read-app-source.cjs')(root);
 const router = fs.readFileSync(path.join(root, 'src', 'modules', 'router.js'), 'utf8');
 const remote = fs.readFileSync(path.join(root, 'src', 'modules', 'team-competition-supabase.js'), 'utf8');
 

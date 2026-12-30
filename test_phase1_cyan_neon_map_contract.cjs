@@ -3,7 +3,7 @@ const fs = require('node:fs');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const phase1Css = fs.readFileSync('src/phase1-cyan-neon-map.css', 'utf8');
-const main = fs.readFileSync('src/main.js', 'utf8');
+const main = require('./scripts/read-app-source.cjs')(__dirname);
 const router = fs.readFileSync('src/modules/router.js', 'utf8');
 
 // 1. Original Vietnamese wording & student rank titles preserved 100% (no "Thợ máy" or cheesy gear slogans)

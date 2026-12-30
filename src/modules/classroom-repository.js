@@ -1,6 +1,20 @@
 /* Classroom administration has its own records; no game scores or rewards. */
 (function () {
     const copy = value => JSON.parse(JSON.stringify(value));
+    const readRawStorage = key => {
+        if (typeof app !== 'undefined' && app?.safeStorage?.getItem) {
+            const val = app.safeStorage.getItem(key);
+            if (val !== null) return val;
+        }
+        return localStorage.getItem(key);
+    };
+    const writeRawStorage = (key, value) => {
+        if (typeof app !== 'undefined' && app?.safeStorage?.trySetItem) {
+            if (!app.safeStorage.trySetItem(key, value)) throw new Error('storage_blocked');
+            return;
+        }
+        localStorage.setItem(key, value);
+    };
     const api = {
         owner: '', sections: [], weeks: [], deletedWeekIds: new Set(), status: 'local', error: '', client: null, pending: null, loaded: false,
         configure(client) { this.client = client; this.loaded = false; },
@@ -12,12 +26,12 @@
                 this.owner = owner; this.loaded = false; this.pending = null; this.error = ''; this.status = 'local';
                 this.sections = []; this.weeks = []; this.deletedWeekIds = new Set();
                 try {
-                    const local = JSON.parse(localStorage.getItem(`classroom:v1:${owner}`) || 'null');
+                    const local = JSON.parse(readRawStorage(`classroom:v1:${owner}`) || 'null');
                     if (local) {
                         this.sections = Array.isArray(local.sections) ? local.sections : [];
                         this.weeks = Array.isArray(local.weeks) ? local.weeks : [];
                     } else {
-                        const legacy = JSON.parse(localStorage.getItem(`student-roster-drafts:v1:${owner}`) || '[]');
+                        const legacy = JSON.parse(readRawStorage(`student-roster-drafts:v1:${owner}`) || '[]');
                         this.sections = Array.isArray(legacy) ? legacy.filter(record => record?.type === 'sections' && typeof record.name === 'string' && Array.isArray(record.members)).map(record => ({ ...record, version: 0 })) : [];
                     }
                 } catch (_) { this.error = 'Không đọc được dữ liệu lưu trên máy. Chưa cho phép ghi đè.'; }
@@ -27,18 +41,26 @@
         getClient() { return this.client || (supabaseClient !== dummySupabase ? supabaseClient : null); },
         localCommit(sections, weeks) {
             if (this.error && this.status === 'local') throw new Error(this.error);
-            try { localStorage.setItem(`classroom:v1:${this.owner}`, JSON.stringify({ sections, weeks })); }
+            try { writeRawStorage(`classroom:v1:${this.owner}`, JSON.stringify({ sections, weeks })); }
             catch (_) { throw new Error('Trình duyệt không cho lưu. Nội dung chưa được lưu.'); }
             this.sections = sections; this.weeks = weeks;
         },
         cacheServerState() {
             // Server acknowledgement remains authoritative when a browser blocks its cache.
-            try { localStorage.setItem(`classroom:v1:${this.owner}`, JSON.stringify({ sections: this.sections, weeks: this.weeks })); } catch (_) { /* Non-fatal cache failure. */ }
+            try { writeRawStorage(`classroom:v1:${this.owner}`, JSON.stringify({ sections: this.sections, weeks: this.weeks })); } catch (_) { /* Non-fatal cache failure. */ }
         },
         message(error) {
-            if (['42P01', 'PGRST202', 'PGRST205'].includes(error?.code)) return 'Chưa có cấu trúc lưu Tổ/Thi đua tuần trên máy chủ. Cần áp dụng migration đã duyệt.';
+            const code = String(error?.code || error?.status || '');
+            const rawMsg = String(error?.message || '');
+            if (['42P01', 'PGRST202', 'PGRST205'].includes(code)) return 'Chưa có cấu trúc lưu Tổ/Thi đua tuần trên máy chủ. Cần áp dụng migration đã duyệt.';
+            if (code === '401' || code === 'PGRST301' || /jwt expired|invalid jwt|auth session missing/i.test(rawMsg)) {
+                return 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại rồi lưu tiếp; nội dung đang soạn được giữ nguyên.';
+            }
+            if (code === '403' || code === '42501') {
+                return 'Bạn không có quyền quản lý hoặc phiên đăng nhập không còn hợp lệ.';
+            }
             const known = { week_conflict: 'Tuần đã được thay đổi trên thiết bị khác. Tải lại trước khi lưu hoặc xóa.', section_conflict: 'Tổ đã được thay đổi trên thiết bị khác. Tải lại trước khi lưu.', member_conflict: 'Học sinh đã thuộc tổ khác trong lớp.', invalid_members: 'Danh sách học sinh đã thay đổi hoặc không thuộc lớp đã chọn.', duplicate_section: 'Tên tổ đã tồn tại trong lớp.', forbidden: 'Bạn không có quyền quản lý.', invalid_week: 'Thông tin tuần hoặc danh sách thành viên không hợp lệ.', point_conflict: 'Lượt điểm đã thay đổi. Tải lại bảng điểm.' };
-            return known[error?.message] || 'Chưa thể đồng bộ. Kiểm tra kết nối rồi thử lại; nội dung đang soạn được giữ nguyên.';
+            return known[rawMsg] || 'Chưa thể đồng bộ. Kiểm tra kết nối rồi thử lại; nội dung đang soạn được giữ nguyên.';
         },
         async rows(table, fields) {
             const result = [];
@@ -73,7 +95,10 @@
                     this.sections = [...savedSections, ...drafts]; this.weeks = [...savedWeeks, ...localWeeks];
                     this.loaded = true; this.status = 'synced'; this.error = '';
                     this.cacheServerState();
-                } catch (error) { if (this.owner === owner) { this.status = 'error'; this.error = this.message(error); } }
+                } catch (error) {
+                    app.logger?.warn('classroom', 'ensure_failed', error);
+                    if (this.owner === owner) { this.status = 'error'; this.error = this.message(error); }
+                }
                 finally { if (this.owner === owner) this.pending = null; }
                 return this;
             })();
@@ -83,7 +108,10 @@
             this.activate();
             const owner = this.owner;
             const { data, error } = await this.getClient().rpc(name, args);
-            if (error) throw new Error(this.message(error));
+            if (error) {
+                app.logger?.warn('classroom', `rpc_${name}_failed`, error);
+                throw new Error(this.message(error));
+            }
             if (!app.admin.isAdminUser() || (app.data.currentUser.id || app.data.currentUser.username) !== owner) throw new Error('Tài khoản đã thay đổi.');
             const row = Array.isArray(data) ? data[0] : data;
             if (!row || typeof row !== 'object') throw new Error('Máy chủ chưa xác nhận lưu dữ liệu.');

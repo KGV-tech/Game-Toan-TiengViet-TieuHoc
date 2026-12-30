@@ -7,10 +7,10 @@ async function openWorksheetLibrary(page, width = 1440, height = 900) {
   await page.goto('/');
   await page.evaluate(() => {
     app.data.currentUser = { username: 'teacher', role: 'admin' };
-    app.data.exams = [{ name: 'Đề kiểm tra không được hiện ở đây', classlevel: 'Lớp 5', subject: 'Toán', questions: [] }];
+    app.data.exams = [{ name: 'Đề kiểm tra không được hiện ở đây', classlevel: 'Lớp 4', subject: 'Toán', questions: [] }];
     app.data.worksheets = [
-      { name: 'Phiếu phân số', classlevel: 'Lớp 5', subject: 'Toán', period: 'Học Kỳ 1', questions: Array.from({ length: 3 }, () => ({ topic: 'Phân số' })) },
-      { name: 'Phiếu đọc hiểu', classlevel: 'Lớp 4', subject: 'Tiếng Việt', period: 'Học Kỳ 2', questions: Array.from({ length: 10 }, () => ({ topic: 'Đọc hiểu' })) }
+      { name: 'Phiếu phân số', classlevel: 'Lớp 4', subject: 'Toán', period: 'Học Kỳ 1', questions: Array.from({ length: 3 }, () => ({ topic: '10. Phân số' })) },
+      { name: 'Phiếu đọc hiểu', classlevel: 'Lớp 4', subject: 'Toán', period: 'Học Kỳ 2', questions: Array.from({ length: 10 }, () => ({ topic: '13. Ôn tập cuối năm' })) }
     ];
     app.admin.openComposer('worksheets');
   });

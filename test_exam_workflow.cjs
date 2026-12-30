@@ -1,7 +1,7 @@
 const fs = require('fs');
 const assert = require('assert');
 
-const source = fs.readFileSync('src/main.js', 'utf8');
+const source = require('./scripts/read-app-source.cjs')(__dirname);
 const migration = fs.readFileSync('supabase_exam_quests.sql', 'utf8');
 
 assert(source.includes('renderQuestionInput(question, index)'), 'Exam UI must render controls by question type.');

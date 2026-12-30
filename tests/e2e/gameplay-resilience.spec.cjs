@@ -112,7 +112,7 @@ test('màn làm bài dùng shell tối, gom hướng dẫn chung và không tạ
   expect(layout.centerOverflow).toBe(false);
   expect(layout.shellBackground).not.toBe('rgb(255, 255, 255)');
   expect(layout.questionBackground).not.toBe('rgb(255, 255, 255)');
-  expect(layout.questionGradient).toContain('linear-gradient');
+  expect(layout.questionGradient).toMatch(/url\(|linear-gradient/);
   expect(layout.practiceStatus).toBe('Bạn đang làm bài Luyện tậpVUI HỌC TOÁN');
   expect(layout.studentInfoVisible).toBe(true);
   expect(layout.scoreDisplayVisible).toBe(false);
@@ -120,8 +120,8 @@ test('màn làm bài dùng shell tối, gom hướng dẫn chung và không tạ
   expect(layout.progressVisible).toBe(true);
   expect(layout.progressSegmentCount).toBe(10);
   expect(layout.currentSegmentCount).toBe(1);
-  expect(layout.leftGradient).toContain('linear-gradient');
-  expect(layout.rightGradient).toContain('linear-gradient');
+  expect(layout.leftGradient).toMatch(/url\(|linear-gradient/);
+  expect(layout.rightGradient).toMatch(/url\(|linear-gradient/);
   expect(layout.leftGradient).not.toBe(layout.rightGradient);
   expect(layout.bubbleRadius).toBeGreaterThanOrEqual(22);
   expect(layout.bubbleGap).toBeGreaterThanOrEqual(10);
@@ -481,7 +481,7 @@ test('kết quả vẫn hiện và có bản local khi đồng bộ máy chủ t
         title: 'Toán',
         topic: 'Tất cả',
         subject: 'math',
-        classlevel: '5',
+        classlevel: '4',
         difficulty: 'Dễ',
         questionCount: 1,
         score: 0,

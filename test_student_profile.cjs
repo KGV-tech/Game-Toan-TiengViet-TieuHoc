@@ -1,7 +1,7 @@
 const fs = require('fs');
 const assert = require('assert');
 
-const source = fs.readFileSync('src/main.js', 'utf8');
+const source = require('./scripts/read-app-source.cjs')(__dirname);
 
 assert(source.includes("{ id: 'student-profile', label: 'Hồ sơ học sinh' }"), 'Admin treasure must expose the student profile tab.');
 assert(source.includes('async loadStudentProfile(username)'), 'Profile must load a selected student.');

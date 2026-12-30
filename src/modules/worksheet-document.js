@@ -92,7 +92,7 @@
   const legacyHeaders = { leaves: 'watercolor-books', stars: 'space-purple', rainbow: 'pastel', pencils: 'playful', geometry: 'school' };
   const headerId = value => value === 'none' ? 'none' : headerTemplates.find(item => item.id === value)?.id || (Object.hasOwn(legacyHeaders, value) ? legacyHeaders[value] : null) || 'school';
   const resolveHeader = value => headerTemplates.find(item => item.id === headerId(value));
-  const questionKinds = [['question','Tự luận / Câu hỏi'],['multipleChoice','Trắc nghiệm'],['trueFalse','Đúng/Sai'],['fill','Điền khuyết'],['compare','So sánh'],['sequence','Chuỗi quy luật'],['drag','Kéo thả / Chọn từ'],['matching','Đối chiếu / Nối cặp']];
+  const questionKinds = [['question','Tự luận / Câu hỏi'],['multipleChoice','Trắc nghiệm'],['trueFalse','Đúng/Sai'],['multiSelect','Chọn nhiều Đúng/Sai'],['fill','Điền khuyết'],['compare','So sánh'],['sequence','Chuỗi quy luật'],['drag','Kéo thả / Chọn từ'],['matching','Đối chiếu / Nối cặp']];
   const contentKinds = [...questionKinds, ['table','Bảng'],['diagram','Sơ đồ'],['text','Tiêu đề / Nội dung đọc']];
   const kindOf = value => contentKinds.some(([kind]) => kind === value) ? value : 'question';
   const partLabel = index => { let n=index+1,label='';while(n){n--;label=String.fromCharCode(97+n%26)+label;n=Math.floor(n/26);}return label+')'; };
@@ -178,6 +178,11 @@
         choices=`<div class="ws-matching">${left.map((item,i)=>`<p>${escape(item)} ${interactive ? `<select data-ws-answer="${key}-match-${i}" aria-label="Nối ${escape(item)}"><option value="">-- Chọn --</option>${right.map(value=>`<option value="${escape(value)}" ${answers[`${key}-match-${i}`]===value?'selected':''}>${escape(value)}</option>`).join('')}</select>` : '<span class="ws-answer-space"></span>'}</p>`).join('')}<p>${right.map(escape).join(' · ')}</p></div>`;
       } else if (kind === 'drag') {
         choices=options.length ? `<div class="ws-word-bank">Từ để chọn: ${options.map(escape).join(' · ')}</div>` : '';
+      } else if (kind === 'multiSelect' && options.length) {
+        choices=`<div class="ws-choices ws-choices--multi">${options.map((option,i)=>{
+          const checked=answers[`${key}-multi-${i}`]==='1'||answers[`${key}-multi-${i}`]===true;
+          return interactive ? `<label><input type="checkbox" data-ws-answer="${key}-multi-${i}" value="1" ${checked?'checked':''}> ${escape(choiceText(option))}</label>` : `<span>□ ${escape(choiceText(option))}</span>`;
+        }).join('')}</div>`;
       } else if (['question','multipleChoice','trueFalse','compare','table','diagram'].includes(kind) && options.length) {
         const isMc=['multipleChoice','question','table','diagram'].includes(kind);
         choices=`<div class="ws-choices">${options.map((option,i)=>{

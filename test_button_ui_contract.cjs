@@ -3,7 +3,7 @@ const fs = require('node:fs');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('src/style.css', 'utf8');
-const main = fs.readFileSync('src/main.js', 'utf8');
+const main = require('./scripts/read-app-source.cjs')(__dirname);
 const ui = fs.readFileSync('src/modules/ui.js', 'utf8');
 
 const groupOneAssets = [

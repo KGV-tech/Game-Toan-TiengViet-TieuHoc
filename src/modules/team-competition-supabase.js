@@ -26,6 +26,7 @@
         syncPromise: null,
         pendingWrite: Promise.resolve(),
         idMap: new Map(),
+        confirmedSnapshots: new Map(),
         channel: null,
         syncTimer: null,
         submitPending: false,
@@ -66,6 +67,11 @@
         return state.idMap.get(`${prefix}:${key}`);
     }
 
+    function toRemoteExamUuid(examId) {
+        const raw = String(examId || '').trim();
+        return UUID_RE.test(raw) ? raw : null;
+    }
+
     function toDateValue(value) {
         if (value === null || value === undefined || value === '') return null;
         if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -93,14 +99,27 @@
 
     function normalizeForRemote(input) {
         const normalized = api.normalizeCompetition(input);
+        const safeName = (String(normalized.name || '').trim() || 'Bản nháp thi đua nhóm').slice(0, 160);
+        const usedTeamNames = new Set();
         return {
             ...normalized,
+            name: safeName,
             id: mapId(normalized.id, 'competition'),
-            teams: normalized.teams.map((team, index) => ({
-                ...team,
-                id: mapId(team.id || `team-${index + 1}`, 'team'),
-                memberUsernames: Array.from(new Set(team.memberUsernames || []))
-            }))
+            teams: normalized.teams.map((team, index) => {
+                const baseName = (String(team.name || '').trim() || `Đội ${index + 1}`).slice(0, 108);
+                let uniqueName = baseName;
+                let suffix = 2;
+                while (usedTeamNames.has(uniqueName.toLowerCase())) {
+                    uniqueName = `${baseName} (${suffix++})`;
+                }
+                usedTeamNames.add(uniqueName.toLowerCase());
+                return {
+                    ...team,
+                    name: uniqueName,
+                    id: mapId(team.id || `team-${index + 1}`, 'team'),
+                    memberUsernames: Array.from(new Set(team.memberUsernames || []))
+                };
+            })
         };
     }
 
@@ -263,6 +282,61 @@
         return requireResult(state.client.rpc(name, args));
     }
 
+    function resolveQuestionsForTeam(competition, team) {
+        const examId = competition.questionMode === 'same' ? competition.commonExamId : team.examId;
+        const exam = (app.data.exams || []).find(item => String(item.id) === String(examId));
+        if (exam?.questions?.length) return copy(exam.questions);
+        const remoteCached = api.getQuestionsForTeam?.(competition, team) || [];
+        return remoteCached.length ? copy(remoteCached) : [];
+    }
+
+    async function writeLegacySteps(candidate, skipUpsert = false) {
+        const row = {
+            id: candidate.id,
+            name: candidate.name,
+            classlevel: candidate.classlevel,
+            class_name: candidate.className || null,
+            participant_mode: candidate.participantMode,
+            question_mode: candidate.questionMode,
+            common_exam_id: candidate.questionMode === 'same' ? toRemoteExamUuid(candidate.commonExamId) : null,
+            presentation_theme: candidate.presentationTheme,
+            presentation_team_identity: candidate.presentationTeamIdentity,
+            time_limit_minutes: candidate.timeLimitMinutes,
+            status: 'draft',
+            version: candidate.version || 1
+        };
+        if (!skipUpsert) {
+            await requireResult(state.client.from('team_competitions').upsert(row, { onConflict: 'id' }));
+        }
+        await requireResult(state.client.from('team_competition_members').delete().eq('competition_id', candidate.id));
+        await requireResult(state.client.from('team_competition_teams').delete().eq('competition_id', candidate.id));
+        const teamRows = candidate.teams.map((team, index) => ({
+            id: team.id,
+            competition_id: candidate.id,
+            name: team.name,
+            position: index + 1,
+            target_member_count: team.targetMemberCount,
+            leader_username: team.leaderUsername || draftLeaderUsername(team.id),
+            exam_id: toRemoteExamUuid(candidate.questionMode === 'same' ? candidate.commonExamId : team.examId),
+            status: 'pending'
+        }));
+        if (teamRows.length) await requireResult(state.client.from('team_competition_teams').insert(teamRows));
+        const memberRows = candidate.teams.flatMap(team => team.memberUsernames.map((username, index) => ({
+            competition_id: candidate.id,
+            team_id: team.id,
+            username,
+            position: index + 1
+        })));
+        if (memberRows.length) await requireResult(state.client.from('team_competition_members').insert(memberRows));
+
+        for (const team of candidate.teams) {
+            const questions = resolveQuestionsForTeam(candidate, team);
+            if (questions.length) {
+                await invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: questions });
+            }
+        }
+    }
+
     function scheduleSync() {
         if (!state.enabled || state.syncTimer) return;
         state.syncTimer = setTimeout(() => {
@@ -342,9 +416,12 @@
             const missingThemeCheck = String(error?.code || '') === '23514';
             const unsupportedGroupedAnswers = error?.code === 'P0001'
                 && /\bunsupported_question_answer_count\b/.test(detail);
+            const versionConflict = /\bversion_conflict\b/i.test(detail);
+            const duplicateTeamName = errorCode === '23505' || /\bduplicate_team_name\b/i.test(detail);
+            const invalidExamUuid = ['22P02', '23503'].includes(errorCode);
             const missingUuidDefaults = error?.code === 'team_competition_uuid_setup_required'
                 || (error?.code === '42883' && /\buuid_generate_v4\b/i.test(detail));
-            const permissionDenied = ['401', '403', '42501'].includes(String(error?.code || ''))
+            const permissionDenied = ['401', '403', '42501', 'PGRST301'].includes(errorCode)
                 || /(permission denied|row-level security|not authorized|jwt|auth session)/i.test(detail);
             if (missingPresentation) {
                 return 'Không thể lưu trận thi đua vì Supabase còn thiếu cột cấu hình giao diện. Bản nháp vẫn được giữ trên máy. Quản trị viên cần áp dụng migration 20260915_team_competition_presentations.sql vào đúng dự án Supabase, rồi thử lưu lại.';
@@ -357,6 +434,15 @@
             }
             if (missingUuidDefaults) {
                 return 'Không thể lưu trận thi đua vì Supabase chưa có cấu hình UUID cần thiết. Bản nháp vẫn được giữ trên máy. Quản trị viên cần áp dụng migration 20260916_team_competition_uuid_defaults.sql vào đúng dự án Supabase, rồi thử lưu lại.';
+            }
+            if (versionConflict) {
+                return 'Trận thi đua vừa được cập nhật trên thiết bị khác. Bản nháp vẫn được giữ trên máy; hãy tải lại danh sách trận trước khi lưu đè.';
+            }
+            if (duplicateTeamName) {
+                return 'Tên các đội trong cùng một trận thi đua không được trùng nhau. Bản nháp vẫn được giữ trên máy; hãy đổi tên đội rồi lưu lại.';
+            }
+            if (invalidExamUuid) {
+                return `Không thể lưu trận thi đua vì đề thi đã chọn chưa được đồng bộ lên Supabase${codeNote}. Bản nháp vẫn được giữ trên máy; hãy lưu đề thi lên máy chủ trước rồi thử lại.`;
             }
             if (permissionDenied) {
                 return `Không thể lưu trận thi đua vì phiên đăng nhập Admin hoặc quyền RLS trên Supabase không hợp lệ${codeNote}. Bản nháp vẫn được giữ trên máy. Hãy đăng nhập lại bằng tài khoản Admin và kiểm tra policy của đúng dự án Supabase.`;
@@ -399,6 +485,7 @@
             state.status = 'offline';
             state.realtime = 'disconnected';
             state.error = null;
+            state.confirmedSnapshots.clear();
             api.clearRemoteQuestions?.();
             this.enabled = false;
             this.status = state.status;
@@ -427,7 +514,11 @@
                     state.syncing = true;
                     originalStore.clear();
                     api.attemptStore.clear?.();
-                    competitions.forEach(item => originalStore.upsert(item));
+                    state.confirmedSnapshots.clear();
+                    competitions.forEach(item => {
+                        originalStore.upsert(item);
+                        state.confirmedSnapshots.set(item.id, copy(item));
+                    });
                     competitions.forEach(item => Object.values(item.attempts || {}).forEach(attempt => api.attemptStore.upsert(attempt)));
                     state.syncing = false;
                     state.status = 'ready';
@@ -445,6 +536,7 @@
                     state.error = error;
                     state.status = 'schema_missing';
                     remote.status = state.status;
+                    app.logger?.warn('team_competition', 'syncRemote_failed', error);
                     console.warn('Chưa đồng bộ được thi đua nhóm từ Supabase:', error.message || error);
                     return originalStore.list();
                 } finally {
@@ -462,6 +554,67 @@
             if (candidate.status === api.STATUS.ACTIVE) return this.startCompetition(candidate.id);
             if (candidate.status === api.STATUS.ENDED) return this.endCompetition(candidate.id);
 
+            const previousConfirmed = state.confirmedSnapshots.get(candidate.id) || null;
+            const expectedVersion = previousConfirmed ? toNumber(previousConfirmed.version, null) : null;
+
+            // Stage 1.3: Prefer single-transaction atomic Postgres RPC when deployed.
+            const atomicPayload = {
+                id: candidate.id,
+                name: candidate.name,
+                classlevel: candidate.classlevel,
+                class_name: candidate.className || null,
+                participant_mode: candidate.participantMode,
+                question_mode: candidate.questionMode,
+                common_exam_id: candidate.questionMode === 'same' ? toRemoteExamUuid(candidate.commonExamId) : null,
+                presentation_theme: candidate.presentationTheme,
+                presentation_team_identity: candidate.presentationTeamIdentity,
+                time_limit_minutes: candidate.timeLimitMinutes,
+                prepare: candidate.status === api.STATUS.PREPARED,
+                teams: candidate.teams.map((team, index) => ({
+                    id: team.id,
+                    name: team.name,
+                    position: index + 1,
+                    target_member_count: team.targetMemberCount,
+                    leader_username: team.leaderUsername || draftLeaderUsername(team.id),
+                    exam_id: toRemoteExamUuid(candidate.questionMode === 'same' ? candidate.commonExamId : team.examId),
+                    member_usernames: team.memberUsernames,
+                    questions: resolveQuestionsForTeam(candidate, team)
+                }))
+            };
+            const atomicResponse = await state.client.rpc('team_competition_save_atomic', {
+                p_payload: atomicPayload,
+                p_expected_version: expectedVersion
+            });
+            const atomicRow = firstRow(atomicResponse?.data);
+            if (atomicResponse?.error) {
+                const errCode = String(atomicResponse.error.code || '');
+                const errMsg = String(atomicResponse.error.message || '');
+                const missingAtomicRpc = ['PGRST202', '42883'].includes(errCode) && /team_competition_save_atomic/i.test(errMsg);
+                if (!missingAtomicRpc) {
+                    throw remoteError(atomicResponse.error);
+                }
+            } else if (atomicRow && atomicRow.atomic === true) {
+                const nextVersion = toNumber(atomicRow.version, candidate.version || 1);
+                candidate.version = nextVersion;
+                state.syncing = true;
+                originalStore.upsert(candidate);
+                state.syncing = false;
+                if (candidate.status === api.STATUS.PREPARED) {
+                    await this.syncRemote({ silent: true });
+                } else {
+                    state.confirmedSnapshots.set(candidate.id, copy(candidate));
+                }
+                if (writeEpoch === state.lifecycleEpoch && state.enabled) {
+                    state.error = null;
+                    state.status = 'ready';
+                    this.status = state.status;
+                }
+                return candidate;
+            }
+
+            // Fallback multi-step path when atomic RPC is not yet deployed on Supabase:
+            // Upsert competition header first; if any post-delete step fails, restore
+            // the last server-confirmed snapshot so teams/questions are never left wiped.
             const row = {
                 id: candidate.id,
                 name: candidate.name,
@@ -469,7 +622,7 @@
                 class_name: candidate.className || null,
                 participant_mode: candidate.participantMode,
                 question_mode: candidate.questionMode,
-                common_exam_id: candidate.questionMode === 'same' ? candidate.commonExamId : null,
+                common_exam_id: candidate.questionMode === 'same' ? toRemoteExamUuid(candidate.commonExamId) : null,
                 presentation_theme: candidate.presentationTheme,
                 presentation_team_identity: candidate.presentationTeamIdentity,
                 time_limit_minutes: candidate.timeLimitMinutes,
@@ -477,42 +630,26 @@
                 version: candidate.version || 1
             };
             await requireResult(state.client.from('team_competitions').upsert(row, { onConflict: 'id' }));
-            // Draft/prepared edits have no attempts yet, so replacing the team
-            // roster atomically keeps deleted members and stale snapshots out.
-            await requireResult(state.client.from('team_competition_members').delete().eq('competition_id', candidate.id));
-            await requireResult(state.client.from('team_competition_teams').delete().eq('competition_id', candidate.id));
-            const teamRows = candidate.teams.map((team, index) => ({
-                id: team.id,
-                competition_id: candidate.id,
-                name: team.name,
-                position: index + 1,
-                target_member_count: team.targetMemberCount,
-                leader_username: team.leaderUsername || draftLeaderUsername(team.id),
-                exam_id: candidate.questionMode === 'same' ? candidate.commonExamId : team.examId,
-                status: 'pending'
-            }));
-            if (teamRows.length) await requireResult(state.client.from('team_competition_teams').insert(teamRows));
-            const memberRows = candidate.teams.flatMap(team => team.memberUsernames.map((username, index) => ({
-                competition_id: candidate.id,
-                team_id: team.id,
-                username,
-                position: index + 1
-            })));
-            if (memberRows.length) await requireResult(state.client.from('team_competition_members').insert(memberRows));
-
-            for (const team of candidate.teams) {
-                const examId = candidate.questionMode === 'same' ? candidate.commonExamId : team.examId;
-                const exam = (app.data.exams || []).find(item => String(item.id) === String(examId));
-                if (exam?.questions?.length) {
-                    await invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: copy(exam.questions) });
+            try {
+                await writeLegacySteps(candidate, true);
+                if (candidate.status === api.STATUS.PREPARED) {
+                    await this.prepareCompetition(candidate.id);
+                    await this.syncRemote({ silent: true });
+                } else {
+                    state.confirmedSnapshots.set(candidate.id, copy(candidate));
                 }
-            }
-            if (candidate.status === api.STATUS.PREPARED) {
-                await this.prepareCompetition(candidate.id);
-                // The initial upsert is intentionally a draft so its roster and
-                // questions can be written safely. Re-read after the prepare RPC:
-                // otherwise a realtime draft event can overwrite the local board.
-                await this.syncRemote({ silent: true });
+            } catch (stepError) {
+                if (previousConfirmed) {
+                    try {
+                        await writeLegacySteps(previousConfirmed, false);
+                        if (previousConfirmed.status === api.STATUS.PREPARED) {
+                            await this.prepareCompetition(previousConfirmed.id);
+                        }
+                    } catch (rollbackError) {
+                        app.logger?.error('team_competition', 'legacy_rollback_failed', rollbackError);
+                    }
+                }
+                throw stepError;
             }
             if (writeEpoch === state.lifecycleEpoch && state.enabled) {
                 state.error = null;
@@ -538,6 +675,7 @@
         async deleteCompetition(id) {
             if (!state.enabled || !isAdmin()) return;
             await requireResult(state.client.from('team_competitions').delete().eq('id', id));
+            state.confirmedSnapshots.delete(id);
         },
         async openLeaderAttempt(competitionId) {
             const user = app.data?.currentUser;
@@ -593,25 +731,11 @@
             if (state.submitPending && !isRetry) return;
             let attempt = api.state.activeAttempt;
             if (!attempt || attempt.status !== api.ATTEMPT_STATUS.ACTIVE) return;
-            // Re-read the authoritative session before writing. This preserves a
-            // leader's turn across a reconnect or a delayed realtime update.
-            // Best-effort: if sync fails or the attempt is not yet in DB (e.g. local
-            // ID not yet mapped), we continue with the local attempt instead of
-            // locking the user out unnecessarily.
             if (!isRetry) {
                 await this.syncRemote({ silent: true });
             }
             const canonicalAttempt = api.attemptStore.get(attempt.competitionId, attempt.teamId);
-            // Only lock if the server explicitly confirms a terminal status.
-            // A null/undefined canonical means the DB doesn't have this attempt yet
-            // (common when offline or during the first submit), so we continue locally.
             if (canonicalAttempt && canonicalAttempt.status !== api.ATTEMPT_STATUS.ACTIVE) {
-                // Special case: server marks the attempt as 'completed' but the local
-                // questions suggest there are more remaining. This can happen when
-                // team_competition_questions had a wrong question_count (e.g. only 1
-                // question was saved due to unsupported_question_answer_count during
-                // team_competition_save_questions). Continue locally if the leader
-                // clearly has more questions to answer.
                 const localQuestions = (() => {
                     try {
                         const comp = api.store.get(canonicalAttempt.competitionId);
@@ -627,7 +751,6 @@
                         `DB có ${canonicalAttempt.questionCount} câu, local có ${localQuestions.length} câu. ` +
                         'Tiếp tục chấm điểm local. Hãy gọi lại team_competition_save_questions để sửa.'
                     );
-                    // Use the local attempt to continue
                 } else {
                     return api.renderLeaderLocked('Lượt nhóm đã kết thúc.');
                 }
@@ -683,7 +806,6 @@
                 const isSessionMismatch = /attempt_session_mismatch/i.test(errCode) || /attempt_session_mismatch/i.test(errMsg);
 
                 if (isTimeout) {
-                    // 1. Nếu hết giờ (timeout): Tự động thông báo rõ ràng và đóng bài nộp, không bắt học sinh nhấn nộp lại vô ích.
                     await this.syncRemote({ silent: true });
                     const locked = { ...attempt, status: api.ATTEMPT_STATUS.LOCKED, lockReason: 'timeout' };
                     api.attemptStore.upsert(locked);
@@ -695,7 +817,6 @@
                     if (typeof alert === 'function') alert(timeoutMsg);
                     return;
                 } else if (isInactive) {
-                    // 2. Nếu trận đã dừng bởi Admin: Thông báo rõ "Trận thi đua đã kết thúc bởi Giáo viên".
                     await this.syncRemote({ silent: true });
                     const locked = { ...attempt, status: api.ATTEMPT_STATUS.LOCKED, lockReason: 'competition_closed' };
                     api.attemptStore.upsert(locked);
@@ -707,7 +828,6 @@
                     if (typeof alert === 'function') alert(closedMsg);
                     return;
                 } else if (isSessionMismatch) {
-                    // 3. Nếu lệch phiên: Tự động đồng bộ lại Session ID từ máy chủ và thử gửi lại 1 lần cho học sinh
                     await this.syncRemote({ silent: true });
                     const refreshed = api.attemptStore.get(attempt.competitionId, attempt.teamId);
                     if (!isRetry && refreshed && refreshed.status === api.ATTEMPT_STATUS.ACTIVE && refreshed.sessionId && refreshed.sessionId !== attempt.sessionId) {
@@ -725,7 +845,6 @@
                             : 'Lượt đội đã bị khóa từ thiết bị khác; các câu đã nộp vẫn được tính điểm.');
                         return;
                     }
-                    // Nếu máy chủ vẫn xác nhận lượt đang mở: không khóa nhầm, cho phép nộp lại
                     api.state.activeAttempt = refreshed || attempt;
                     api.renderLeaderQuestion?.();
                     if (typeof alert === 'function') alert('Phiên làm bài có sự thay đổi. Lượt của nhóm vẫn đang mở, hãy nộp lại.');
@@ -789,15 +908,31 @@
                     state.error = error;
                     state.status = 'error';
                     remote.status = state.status;
+                    app.logger?.error('team_competition', 'persistCompetition_failed', error, { id: result?.id });
                     console.error('Không thể lưu thi đua nhóm lên Supabase:', error);
                 });
         }
         return result;
     };
     api.store.remove = function (id) {
+        const backup = originalStore.get(id);
         const result = originalStore.remove(id);
         if (state.enabled && isAdmin() && !state.syncing) {
-            state.pendingWrite = state.pendingWrite.catch(() => {}).then(() => remote.deleteCompetition(mapId(id, 'competition'))).catch(error => console.error('Không thể xóa trận thi đua trên Supabase:', error));
+            state.pendingWrite = state.pendingWrite
+                .catch(() => {})
+                .then(() => remote.deleteCompetition(mapId(id, 'competition')))
+                .catch(error => {
+                    if (backup) {
+                        state.syncing = true;
+                        originalStore.upsert(backup);
+                        state.syncing = false;
+                    }
+                    state.error = error;
+                    state.status = 'error';
+                    remote.status = state.status;
+                    app.logger?.error('team_competition', 'deleteCompetition_failed', error, { id });
+                    console.error('Không thể xóa trận thi đua trên Supabase:', error);
+                });
         }
         return result;
     };

@@ -1,5 +1,5 @@
-// Lộ trình học sinh: dữ liệu thuần, không tự suy đoán Bài học khi danh mục
-// chính thức chưa tồn tại cho khối/môn đó.
+// Lộ trình học sinh: dữ liệu thuần, nguồn sự thật duy nhất cho mốc mở bài,
+// khóa chủ đề của giáo viên và chuẩn đầu ra (Giai đoạn 2.1).
 ;(function (root) {
     if (!root.app) root.app = {};
 
@@ -59,7 +59,6 @@
         const entries = getEntries({ classlevel: classNumber, subject: subjectKey });
         const release = entries.find(entry => entry.id === id);
         if (release || classNumber !== '5') return release || null;
-        // A class may still have a topic-level release saved from before the Grade 5 lesson catalog.
         const legacyTopics = getTopics(classNumber, subjectKey);
         let order = 0;
         for (const semester of ['hk1', 'hk2']) {
@@ -111,8 +110,6 @@
                 && (!round.classlevel || normalizeClass(round.classlevel) === normalizeClass(classlevel))
                 && isCompletedPractice(round) && String(round.date || '').endsWith(day);
         });
-        // The existing daily reward is credited once for the first practice of
-        // the day (1 star, or 6 when the five-day streak resets), across subjects.
         const firstCredited = (user?.history || []).find(round => isCompletedPractice(round) && String(round.date || '').endsWith(day));
         const dayKey = day.split('/').reverse().join('-');
         const stars = user?.last_practice_date === dayKey && normalizeSubject(firstCredited?.subject || firstCredited?.title) === normalizeSubject(subject)
@@ -122,25 +119,107 @@
             seconds, minutes: Math.floor(seconds / 60) };
     };
 
-    const getProgressStates = ({ entries = [], releaseId = '', history = [], subject = '', classlevel = '', settings } = {}) => {
+    const isTopicLockedInSettings = (settings, classlevel, subject, topic) => {
+        if (!settings || !topic) return false;
+        const cls = normalizeClass(classlevel);
+        const sub = normalizeSubject(subject);
+        const bucket = settings.topicLocks?.[cls]?.[sub] || settings.lockedTopics?.[`${cls}:${sub}`];
+        if (Array.isArray(bucket)) return bucket.some(item => same(item, topic));
+        if (bucket && typeof bucket === 'object') return Boolean(bucket[topic]);
+        return false;
+    };
+
+    const getProgressStates = ({ entries = [], releaseId = '', history = [], subject = '', classlevel = '', settings, isTopicLocked } = {}) => {
         const safeEntries = Array.isArray(entries) ? entries : [];
         const configuredReleaseIndex = releaseId ? safeEntries.findIndex(entry => entry.id === releaseId) : -1;
         const releaseIndex = configuredReleaseIndex >= 0
             ? configuredReleaseIndex
             : (safeEntries[0]?.kind === 'lesson' ? 0 : safeEntries.length - 1);
         const policy = getPracticePolicy(settings, subject);
+        const checkTopicLock = entry => {
+            if (typeof isTopicLocked === 'function' && isTopicLocked(entry.topic, entry)) return true;
+            return isTopicLockedInSettings(settings, classlevel, subject, entry.topic);
+        };
         const completed = new Set(safeEntries
             .filter(entry => (Array.isArray(history) ? history : []).some(round => roundMatchesEntry(round, entry, { subject, classlevel }) && isPassingPractice(round, policy)))
             .map(entry => entry.id));
-        const currentIndex = safeEntries.findIndex((entry, index) => index <= releaseIndex && !completed.has(entry.id));
+        const currentIndex = safeEntries.findIndex((entry, index) => index <= releaseIndex && !checkTopicLock(entry) && !completed.has(entry.id));
 
         return safeEntries.map((entry, index) => {
+            const teacherTopicLock = checkTopicLock(entry);
+            const pastRelease = index > releaseIndex;
             let state = 'available';
-            if (index > releaseIndex || (policy.enabled && currentIndex >= 0 && index > currentIndex)) state = 'locked';
-            else if (completed.has(entry.id)) state = 'completed';
-            else if (index === currentIndex) state = 'current';
-            return { ...entry, state, lockReason: index > releaseIndex ? 'teacher' : state === 'locked' ? 'progression' : '' };
+            let lockReason = '';
+            if (pastRelease || teacherTopicLock) {
+                state = 'locked';
+                lockReason = 'teacher';
+            } else if (policy.enabled && currentIndex >= 0 && index > currentIndex) {
+                state = 'locked';
+                lockReason = 'progression';
+            } else if (completed.has(entry.id)) {
+                state = 'completed';
+            } else if (index === currentIndex) {
+                state = 'current';
+            }
+            return { ...entry, state, lockReason };
         });
+    };
+
+    const getUnlockFeedback = ({ isExam = false, examName = '', finalScore = 0, questionCount = 10, settings, subject = 'math', classlevel = '4', lessonId = '' } = {}) => {
+        if (isExam) {
+            return {
+                variant: 'exam',
+                icon: '🏅',
+                text: `Hoàn thành đề: ${examName || 'Bài kiểm tra'}`
+            };
+        }
+        const policy = getPracticePolicy(settings, subject);
+        if (!policy.enabled || policy.score <= 0) {
+            return {
+                variant: 'unlocked',
+                icon: '🔓',
+                text: 'Đã đủ điều kiện mở Bài tiếp theo!'
+            };
+        }
+        if (Number(questionCount) !== 10) {
+            return {
+                variant: 'target',
+                icon: '🔒',
+                text: `Cần hoàn thành lượt đủ 10 câu (đạt ${policy.score}/10 điểm) để mở Bài tiếp theo`
+            };
+        }
+        if (Number(finalScore) < policy.score) {
+            return {
+                variant: 'target',
+                icon: '🔒',
+                text: `Cần đạt ${policy.score}/10 điểm để mở Bài tiếp theo`
+            };
+        }
+        const entries = getEntries({ classlevel, subject });
+        if (lessonId && entries.length) {
+            const idx = entries.findIndex(e => same(e.id, lessonId));
+            const release = getReleaseBoundary({ settings, classlevel, subject });
+            const releaseIdx = release ? entries.findIndex(e => e.id === release.id) : 0;
+            if (idx >= 0 && idx === entries.length - 1) {
+                return {
+                    variant: 'unlocked',
+                    icon: '🏆',
+                    text: 'Xuất sắc! Bạn đã hoàn thành bài cuối cùng của lộ trình!'
+                };
+            }
+            if (idx >= 0 && releaseIdx >= 0 && idx >= releaseIdx) {
+                return {
+                    variant: 'unlocked',
+                    icon: '🔓',
+                    text: 'Đã đạt chuẩn bài học! Chờ giáo viên mở mốc bài tiếp theo'
+                };
+            }
+        }
+        return {
+            variant: 'unlocked',
+            icon: '🔓',
+            text: 'Đã mở khóa Bài tiếp theo!'
+        };
     };
 
     const getRecommendedEntry = states => {
@@ -168,6 +247,8 @@
         getEntries,
         getReleaseBoundary,
         getProgressStates,
+        getUnlockFeedback,
+        isTopicLockedInSettings,
         getRecommendedEntry,
         getSummary,
         roundMatchesEntry,

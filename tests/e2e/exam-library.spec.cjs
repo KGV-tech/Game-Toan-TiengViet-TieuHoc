@@ -8,9 +8,9 @@ async function openLibrary(page, width = 1440, height = 900) {
   await page.evaluate(() => {
     app.data.currentUser = { username: 'teacher', role: 'admin' };
     app.data.exams = [
-      { name: 'Ôn tập phân số', classlevel: 'Lớp 5', subject: 'Toán', period: 'Giữa kỳ 1', questions: Array.from({ length: 3 }, () => ({ topic: 'Phân số' })) },
-      { name: 'Đọc hiểu mùa thu', classlevel: 'Lớp 4', subject: 'Tiếng Việt', period: 'Cuối kỳ 2', questions: Array.from({ length: 10 }, () => ({ topic: 'Đọc hiểu' })) },
-      { name: 'Kho tổng hợp', classlevel: 'Lớp 5', subject: 'Toán', period: 'Cả năm', questions: Array.from({ length: 1000 }, () => ({})) }
+      { name: 'Ôn tập phân số', classlevel: 'Lớp 4', subject: 'Toán', period: 'Giữa kỳ 1', questions: Array.from({ length: 3 }, () => ({ topic: '10. Phân số' })) },
+      { name: 'Đọc hiểu mùa thu', classlevel: 'Lớp 4', subject: 'Toán', period: 'Cuối kỳ 2', questions: Array.from({ length: 10 }, () => ({ topic: '13. Ôn tập cuối năm' })) },
+      { name: 'Kho tổng hợp', classlevel: 'Lớp 4', subject: 'Toán', period: 'Cả năm', questions: Array.from({ length: 1000 }, () => ({})) }
     ];
     app.admin.openComposer();
     app.admin.renderComposerModule('exams');
