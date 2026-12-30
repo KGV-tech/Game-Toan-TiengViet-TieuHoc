@@ -754,20 +754,47 @@
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
+  #login-screen.screen.active {
+    padding: 6px clamp(14px, 3vw, 36px) !important;
+  }
+  #login-screen .login-artwork-anchor {
+    width: min(264px, 34vw, calc((100dvh - 16px) * 0.80)) !important;
+    max-width: 296px !important;
+  }
   #login-screen .login-artwork-anchor .login-logo {
-    width: min(260px, 28vw) !important;
-    margin-bottom: 6px !important;
+    width: calc(100% * 1430 / 1308) !important;
+    margin: 0 calc(100% * -61 / 1308) 4px !important;
   }
   #login-screen .login-artwork-anchor .login-panel {
-    padding: 26px 28px !important;
+    padding: clamp(20px, 5.8dvh, 25px) clamp(20px, 2.4vw, 24px) clamp(14px, 4dvh, 18px) !important;
+  }
+  #login-screen .login-heading {
+    font-size: clamp(0.88rem, 3.6dvh, 1.05rem) !important;
+    margin: 0 0 5px !important;
   }
   #login-screen .login-panel .login-field {
-    height: 38px !important;
-    margin-bottom: 7px !important;
+    height: clamp(29px, 8.8dvh, 35px) !important;
+    margin: 0 0 5px !important;
+    padding: 0 10px !important;
+    border-radius: 10px !important;
+  }
+  #login-screen .login-panel .login-field .input-glass {
+    font-size: 0.78rem !important;
+    padding: 0 6px !important;
   }
   #login-screen .login-panel .login-action {
-    width: min(64%, 200px) !important;
-    margin-top: 6px !important;
+    width: min(62%, 168px) !important;
+    margin: 3px auto 1px !important;
+  }
+  #login-screen .login-account-links {
+    margin-top: 5px !important;
+    gap: 5px !important;
+  }
+  #login-screen .login-account-links .login-password-link,
+  #login-screen .login-account-links .login-register-link {
+    min-height: 24px !important;
+    padding: 3px 8px !important;
+    font-size: 0.68rem !important;
   }
 }
 
