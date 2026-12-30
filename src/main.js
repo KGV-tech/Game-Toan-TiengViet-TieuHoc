@@ -1858,8 +1858,23 @@ const app = {
             this.bindAuthFeedback(['username', 'password'], 'login-error');
             this.bindAuthFeedback(['reg-fullname', 'reg-username', 'reg-class', 'reg-password', 'reg-class-name', 'reg-gender'], 'register-error');
             this.bindAuthFeedback(['change-password-username', 'change-password-old', 'change-password-new', 'change-password-confirm'], 'change-password-error');
+            const warmPortalVideo = () => {
+                const portalVideo = document.getElementById('login-portal-video');
+                if (portalVideo && portalVideo.preload === 'none') {
+                    portalVideo.preload = 'auto';
+                    try { portalVideo.load(); } catch {}
+                }
+            };
+            ['username', 'password'].forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                    field.addEventListener('focus', warmPortalVideo, { once: true, passive: true });
+                    field.addEventListener('input', warmPortalVideo, { once: true, passive: true });
+                }
+            });
             document.getElementById('login-form').onsubmit = (event) => {
                 event.preventDefault();
+                warmPortalVideo();
                 this.login();
             };
             document.getElementById('toggle-password').onclick = () => {
@@ -1968,6 +1983,108 @@ const app = {
                 await supabaseClient.auth.signOut();
                 this.changePasswordPending = false;
                 app.ui.setButtonLoading('change-password-submit', false);
+            }
+        },
+        dismissPortalCutscene(immediate = true) {
+            if (typeof this._cleanupPortalCutscene === 'function') {
+                this._cleanupPortalCutscene(immediate);
+            }
+        },
+        async openMapWithPortalCutscene() {
+            const reducedMotion = typeof window !== 'undefined'
+                && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+            const loginScreen = document.getElementById('login-screen');
+            const overlay = document.getElementById('login-portal-cutscene');
+            const video = document.getElementById('login-portal-video');
+            const skipBtn = document.getElementById('login-portal-skip');
+
+            if (!reducedMotion && loginScreen && loginScreen.classList.contains('active') && overlay && video) {
+                loginScreen.classList.add('is-portal-unlocking');
+                await new Promise(resolve => window.setTimeout(resolve, 200));
+            }
+
+            if (overlay && video && !reducedMotion) {
+                overlay.classList.remove('is-entering-map');
+                overlay.hidden = false;
+                overlay.setAttribute('aria-hidden', 'false');
+            }
+
+            app.router.open('map-screen');
+            app.daily.onMapEnter();
+            if (loginScreen) loginScreen.classList.remove('is-portal-unlocking');
+
+            if (reducedMotion || !overlay || !video) {
+                return;
+            }
+
+            let closed = false;
+            let hardTimeout = null;
+            const cleanup = (immediate = false) => {
+                if (closed) return;
+                closed = true;
+                this._cleanupPortalCutscene = null;
+                if (hardTimeout) window.clearTimeout(hardTimeout);
+                video.removeEventListener('ended', onEnded);
+                video.removeEventListener('error', onError);
+                video.removeEventListener('timeupdate', onTimeUpdate);
+                window.removeEventListener('keydown', onKeyDown);
+                if (skipBtn) skipBtn.onclick = null;
+                if (immediate) {
+                    try { video.pause(); } catch {}
+                    overlay.classList.remove('is-entering-map');
+                    overlay.hidden = true;
+                    overlay.setAttribute('aria-hidden', 'true');
+                    return;
+                }
+                overlay.classList.add('is-entering-map');
+                window.setTimeout(() => {
+                    try { video.pause(); } catch {}
+                    overlay.classList.remove('is-entering-map');
+                    overlay.hidden = true;
+                    overlay.setAttribute('aria-hidden', 'true');
+                }, 460);
+            };
+            this._cleanupPortalCutscene = cleanup;
+
+            const onEnded = () => cleanup(false);
+            const onError = () => cleanup(true);
+            const onTimeUpdate = () => {
+                if (Number.isFinite(video.duration) && video.duration > 1 && video.currentTime >= video.duration - 0.45) {
+                    cleanup(false);
+                }
+            };
+            const onKeyDown = (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    cleanup(false);
+                }
+            };
+
+            if (skipBtn) skipBtn.onclick = () => cleanup(false);
+            window.addEventListener('keydown', onKeyDown);
+            video.addEventListener('ended', onEnded);
+            video.addEventListener('error', onError);
+            video.addEventListener('timeupdate', onTimeUpdate);
+            hardTimeout = window.setTimeout(() => cleanup(false), 12500);
+
+            try {
+                if (video.preload === 'none') {
+                    video.preload = 'auto';
+                }
+                video.currentTime = 0;
+                video.muted = false;
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {
+                        video.muted = true;
+                        const mutedPromise = video.play();
+                        if (mutedPromise && typeof mutedPromise.catch === 'function') {
+                            mutedPromise.catch(() => cleanup(true));
+                        }
+                    });
+                }
+            } catch {
+                cleanup(true);
             }
         },
         async ensureGameAssetsLoaded() {
@@ -2129,12 +2246,10 @@ const app = {
                         app.game.resumeSavedAttempt();
                     } else {
                         app.game.discardAttemptDraft(app.game.restoredAttemptKind);
-                        app.router.open('map-screen');
-                        app.daily.onMapEnter();
+                        await this.openMapWithPortalCutscene();
                     }
                 } else {
-                    app.router.open('map-screen');
-                    app.daily.onMapEnter();
+                    await this.openMapWithPortalCutscene();
                 }
 
                 // Hiển thị mũi tên hướng dẫn nếu là lần đầu login
@@ -2253,6 +2368,7 @@ const app = {
             }
         },
         async logout() {
+            this.dismissPortalCutscene(true);
             if (app.teamCompetition?.hasActiveLeaderAttempt?.()) {
                 const confirmed = await app.teamCompetition.confirmLeaderExit('logout');
                 if (!confirmed) return;

@@ -751,3 +751,77 @@
     transition: none !important;
   }
 }
+
+/* 6. Post-Login Full-Screen 16:9 Gear Portal Cutscene -> World Map Transition */
+#login-screen .login-artwork-anchor {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+#login-screen.is-portal-unlocking .login-artwork-anchor {
+  opacity: 0 !important;
+  transform: translateX(-18px) scale(0.97) !important;
+  pointer-events: none !important;
+}
+
+.login-portal-cutscene[hidden] {
+  display: none !important;
+}
+
+.login-portal-cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #020c18;
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 450ms ease, transform 450ms ease;
+}
+
+.login-portal-cutscene.is-entering-map {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.login-portal-cutscene__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 36% center;
+  display: block;
+  pointer-events: none;
+}
+
+.login-portal-cutscene__skip {
+  position: absolute;
+  right: clamp(16px, 2.2vw, 28px);
+  bottom: clamp(14px, 2vh, 24px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1.8px solid rgba(88, 233, 255, 0.85);
+  background: linear-gradient(180deg, rgba(11, 74, 120, 0.86), rgba(5, 35, 64, 0.92));
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none !important;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.45), 0 6px 18px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.login-portal-cutscene__skip:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
