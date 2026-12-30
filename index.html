@@ -155,6 +155,12 @@
         Ver. 1.00</div>
     </div>
 
+    <!-- Đoạn video chuyển cảnh mở cổng bánh răng tự động sau khi đăng nhập thành công -->
+    <div id="login-portal-cutscene" class="login-portal-cutscene" hidden aria-hidden="true">
+      <video id="login-portal-video" class="login-portal-cutscene__video" src="./public/login_portal_open.mp4" poster="./public/login_reference_bg.webp" playsinline preload="none"></video>
+      <button type="button" id="login-portal-skip" class="login-portal-cutscene__skip" aria-label="Bỏ qua cảnh mở cổng">Bỏ qua ⏭</button>
+    </div>
+
     <div id="change-password-modal" class="modal auth-password-modal" aria-hidden="true">
       <section class="modal-content auth-password-card" role="dialog" aria-modal="true" aria-labelledby="change-password-title" aria-describedby="change-password-intro change-password-note change-password-error">
         <button type="button" id="change-password-cancel" class="auth-password-close admin-compose-back" aria-label="Đóng cửa sổ đổi mật khẩu"><span aria-hidden="true">←</span> Quay về</button>

@@ -61,8 +61,19 @@ for (const p of [
   'public/stations-v3/cai-dat.png',
   'public/stations-v3/kho-bau.png',
   'public/stations-v3/huong-dan.png',
+  'public/login_portal_open.mp4',
 ]) {
   assert.ok(fs.existsSync(p), `Missing Phase 1 asset: ${p}`);
 }
 
 console.log('Phase 1 Deep-Cyan Neon-Model Map & Hotfix v8 layout/pedestal/auth contract verified.');
+
+// 7. Post-login full-screen 16:9 gear-portal video transition into World Map
+assert.match(html, /id="login-portal-cutscene"[^>]*hidden/);
+assert.match(html, /id="login-portal-video"[^>]*src="\.\/public\/login_portal_open\.mp4"[^>]*preload="none"/);
+assert.match(html, /id="login-portal-skip"/);
+assert.match(phase1Css, /#login-screen\.is-portal-unlocking \.login-artwork-anchor/);
+assert.match(phase1Css, /\.login-portal-cutscene\.is-entering-map/);
+assert.match(main, /async openMapWithPortalCutscene\(\)/);
+assert.match(main, /await this\.openMapWithPortalCutscene\(\)/);
+assert.ok(fs.statSync('public/login_portal_open.mp4').size > 1_000_000, 'Portal video must be a valid non-empty MP4.');
