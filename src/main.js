@@ -13695,6 +13695,9 @@ const app = {
             `;
             document.getElementById('admin-' + mId + '-subarea').innerHTML = html;
         },
+        studentLogin(user) {
+            return this.studentLogins?.get(user.auth_user_id || user.id) || user.username;
+        },
         renderPlayers(box) {
             this.studentRosterModePending = false;
             this.studentRosterTab = 'players';
@@ -13718,6 +13721,16 @@ const app = {
                 </section>
             `;
             this.renderPlayersList(false);
+            if (window.supabase && this.isAdminUser() && app.data.users.some(u=>u.auth_user_id)) {
+                const admin=app.data.currentUser;
+                void app.auth.manageStudentAccount({action:'list_logins'}).then(({logins})=>{
+                    if (admin !== app.data.currentUser || !logins) return;
+                    this.studentLogins=new Map(Object.entries(logins));
+                    if (this.currentTab==='players' && !document.getElementById('add-username')) this.refreshStudentRosterView();
+                }).catch(()=>{
+                    if (admin===app.data.currentUser) this.studentLogins=undefined;
+                });
+            }
             void app.classroom.ensure().then(() => {
                 if (this.isAdminUser() && this.currentTab === 'players' && document.getElementById('treasure-modal')?.classList.contains('active')) this.refreshStudentRosterView();
             });
@@ -13826,7 +13839,7 @@ const app = {
                     </div>
                     <div class="admin-student-card__meta">
                         <div><span>Giới tính</span><strong>${esc(genderText)}</strong></div>
-                        <div><span>Tên đăng nhập</span><strong>${esc(rawUsername)}</strong></div>
+                        <div><span>Tên đăng nhập</span><strong>${esc(this.studentLogin(u))}</strong></div>
                     </div>
                     <div class="admin-student-card__security"><span aria-hidden="true">▣</span> Mật khẩu được bảo mật · có thể đặt lại</div>
                     <footer class="admin-student-card__actions">${actionBtns}</footer>
@@ -13920,7 +13933,7 @@ const app = {
                         <div class="admin-student-form__notice"><span aria-hidden="true">i</span><p>Mật khẩu không hiển thị trong danh sách. Khi cần, cô có thể đặt lại từ hồ sơ này.</p></div>
                         <div class="admin-student-form__grid">
                             <label class="admin-student-form__field admin-student-form__field--wide"><span>Họ và tên</span><input type="text" id="add-fullname" placeholder="Ví dụ: Nguyễn Minh An" class="form-input" value="${u ? app.data.sanitizeHTML(u.fullname) : ''}"></label>
-                            <label class="admin-student-form__field"><span>Tên đăng nhập</span><input type="text" id="add-username" placeholder="Tên đăng nhập" class="form-input" value="${u ? app.data.sanitizeHTML(u.username) : ''}"></label>
+                            <label class="admin-student-form__field"><span>Tên đăng nhập</span><input type="text" id="add-username" placeholder="Tên đăng nhập" autocomplete="off" class="form-input" value="${u ? app.data.sanitizeHTML(this.studentLogin(u)) : ''}"></label>
                             <label class="admin-student-form__field"><span>${u ? 'Mật khẩu mới' : 'Mật khẩu'}</span><input type="password" id="add-password" placeholder="${u ? 'Để trống nếu không đổi mật khẩu' : 'Ít nhất 8 ký tự'}" class="form-input" value="" aria-describedby="add-password-help"><small id="add-password-help">${u ? 'Không nhập nếu giữ mật khẩu hiện tại.' : 'Dùng ít nhất 8 ký tự.'}</small></label>
                             <label class="admin-student-form__field"><span>Cấp lớp</span><select id="add-class" class="form-input" onchange="app.admin.updateStudentClassNameOptions()">${[...new Set([...(app.scope?.getActiveClassNumbers?.() || ['4']), ...(selectedClassLevel ? [selectedClassLevel] : [])])].sort().map(n => `<option value="${n}" ${selectedClassLevel === n ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
                             <label class="admin-student-form__field"><span>Lớp cụ thể</span><select id="add-class-name" class="form-input">${classNameOptions}</select><small>Chỉ chọn lớp đã có trong roster; để trống nếu chưa phân lớp.</small></label>
@@ -13966,7 +13979,13 @@ const app = {
             if (editUsername) {
                 let user = app.data.users.find(x => x.username === editUsername);
                 if (user) {
-                    if (un !== editUsername) return alert('Vì bảo mật, không đổi tên đăng nhập sau khi tạo. Hãy tạo tài khoản mới nếu cần.');
+                    const previousLogin = this.studentLogin(user);
+                    const login = un.toLowerCase();
+                    const rename = login !== previousLogin;
+                    if (rename && (login === 'admin' || !/^[a-z0-9._-]{3,32}$/.test(login)))
+                        return alert('Tên đăng nhập cần 3–32 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.');
+                    if (pw && pw.length < 8) return alert('Mật khẩu mới cần ít nhất 8 ký tự.');
+                    if (!window.supabase || !user.id) return alert('Không thể kết nối máy chủ để lưu hồ sơ.');
                     if (window.supabase && user.id) {
                         try {
                             await app.auth.manageStudentAccount({
@@ -13988,9 +14007,28 @@ const app = {
                     user.class_name = className || null;
                     user.gender = gender;
                     user.avatar_key = avatarKey;
-                    if (pw) {
+                    if (rename) {
                         try {
-                            await app.auth.manageStudentAccount({ action: 'reset_password', username: un, password: pw });
+                            const saved = await app.auth.manageStudentAccount({
+                                action:'update_login', student_id:user.id, username:editUsername,
+                                previous_login:previousLogin, login, ...(pw ? {password:pw} : {})
+                            });
+                            if (!saved?.ok || saved.login !== login) throw Error('login_update_failed');
+                            this.studentLogins ||= new Map();
+                            this.studentLogins.set(user.auth_user_id || user.id,login);
+                        } catch (error) {
+                            const reason = {
+                                auth_account_exists:'Tên đăng nhập đã được sử dụng.',
+                                student_not_linked:'Hồ sơ chưa liên kết. Hãy đặt lại mật khẩu với tên cũ trước.',
+                                login_changed:'Tên đăng nhập đã thay đổi. Hãy tải lại danh sách.',
+                                invalid_action:'Máy chủ chưa hỗ trợ đổi tên đăng nhập.'
+                            }[error.message];
+                            return alert('Đã lưu hồ sơ nhưng chưa xác nhận được thay đổi đăng nhập. '+(reason || 'Hãy tải lại và kiểm tra.'));
+                        }
+                    } else if (pw) {
+                        try {
+                            const saved = await app.auth.manageStudentAccount({ action: 'reset_password', username: editUsername, password: pw });
+                            if (!saved?.ok) throw Error('reset_failed');
                         } catch (error) {
                             const messages = {
                                 invalid_password: 'Mật khẩu mới phải có ít nhất 8 ký tự.',
@@ -14002,7 +14040,7 @@ const app = {
                             return alert(`Đã lưu thông tin, nhưng ${messages[error.message] || 'chưa đặt lại được mật khẩu. Vui lòng thử lại.'}`);
                         }
                     }
-                    alert('Đã cập nhật thông tin học sinh. Mật khẩu cũ không được hiển thị vì đã bảo mật.');
+                    alert('Đã lưu hồ sơ.' + (rename ? ' Đã đổi tên đăng nhập.' : '') + (pw ? ' Đã đặt lại mật khẩu.' : ''));
                 }
             } else {
                 if (app.data.users.find(x => x.username === un)) return alert('Tên đăng nhập đã tồn tại!');
@@ -14016,7 +14054,8 @@ const app = {
                         invalid_student_data: 'Hãy nhập đầy đủ họ tên, lớp và mật khẩu từ 8 ký tự.',
                         class_lookup_failed: 'Chưa tải được danh sách lớp. Vui lòng thử lại sau.',
                         auth_account_exists: 'Tên đăng nhập này đã được dùng cho một tài khoản đăng nhập khác.',
-                        profile_failed: 'Đã tạo tài khoản đăng nhập nhưng chưa lưu được hồ sơ học sinh. Vui lòng thử lại.',
+                        profile_failed: 'Không lưu được hồ sơ. Đã hủy tài khoản đăng nhập vừa tạo.',
+                        profile_cleanup_failed: 'Chưa xác nhận được trạng thái tài khoản. Không tạo lại trước khi kiểm tra Supabase.',
                     };
                     return alert(messages[error.message] || 'Không thể tạo tài khoản do lỗi máy chủ. Vui lòng thử lại.');
                 }

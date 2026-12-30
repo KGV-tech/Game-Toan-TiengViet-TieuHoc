@@ -97,7 +97,7 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+  IF current_setting('role', true) = 'service_role'
      OR (SELECT private.is_admin()) THEN
     RETURN NEW;
   END IF;
