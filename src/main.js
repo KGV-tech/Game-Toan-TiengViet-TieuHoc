@@ -2498,33 +2498,64 @@ const app = {
             if (!sourceEl) return;
             const srcRect = sourceEl.getBoundingClientRect();
             const playRect = playView.getBoundingClientRect();
-            const startX = (srcRect.left + srcRect.width * 0.65) - playRect.left;
-            const startY = (srcRect.top + srcRect.height * 0.5) - playRect.top;
-            const endX = (ringRect.left + ringRect.width * 0.5) - playRect.left;
-            const endY = (ringRect.top + ringRect.height * 0.5) - playRect.top;
+            if (!playRect.width || !playRect.height) return;
+            const startX = Math.round((srcRect.left + srcRect.width * 0.72) - playRect.left);
+            const startY = Math.round((srcRect.top + srcRect.height * 0.45) - playRect.top);
+            const endX = Math.round((ringRect.left + ringRect.width * 0.5) - playRect.left);
+            const endY = Math.round((ringRect.top + ringRect.height * 0.5) - playRect.top);
+            const ctrlX = Math.round(startX + (endX - startX) * 0.54);
+            const ctrlY = Math.round(Math.min(startY, endY) - Math.max(72, Math.abs(endX - startX) * 0.16));
+
             const layer = document.createElement('div');
             layer.className = 'gear-spark-layer';
             layer.setAttribute('aria-hidden', 'true');
-            const sparkCount = 14;
+
+            // Sweeping SVG Golden Comet Ribbon (matching Mockup 3)
+            const uid = `comet-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            const pathD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'gear-comet-svg');
+            svg.setAttribute('viewBox', `0 0 ${Math.round(playRect.width)} ${Math.round(playRect.height)}`);
+            svg.innerHTML = `
+                <defs>
+                    <linearGradient id="${uid}-grad" gradientUnits="userSpaceOnUse" x1="${startX}" y1="${startY}" x2="${endX}" y2="${endY}">
+                        <stop offset="0%" stop-color="#ffd854" stop-opacity="0.0" />
+                        <stop offset="24%" stop-color="#fbbf24" stop-opacity="0.45" />
+                        <stop offset="68%" stop-color="#ffe47a" stop-opacity="0.92" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+                    </linearGradient>
+                    <filter id="${uid}-glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="6" result="blur" />
+                    </filter>
+                </defs>
+                <path class="gear-comet-aura" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="26" fill="none" stroke-linecap="round" filter="url(#${uid}-glow)" />
+                <path class="gear-comet-ribbon" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="10" fill="none" stroke-linecap="round" />
+                <path class="gear-comet-core" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="3.5" fill="none" stroke-linecap="round" />
+            `;
+            layer.appendChild(svg);
+
+            const sparkCount = 24;
             for (let i = 0; i < sparkCount; i++) {
                 const spark = document.createElement('span');
-                spark.className = i % 3 === 0 ? 'gear-energy-spark gear-energy-spark--star' : 'gear-energy-spark';
-                const jitterX = (i % 4 - 1.5) * 12;
-                const jitterY = ((i * 7) % 5 - 2) * 8;
+                spark.className = i % 2 === 0 ? 'gear-energy-spark gear-energy-spark--star' : 'gear-energy-spark';
+                const jitterX = (i % 5 - 2) * 10;
+                const jitterY = ((i * 7) % 5 - 2) * 7;
                 const sx = startX + jitterX;
                 const sy = startY + jitterY;
-                const arcLift = -28 - (i % 4) * 14;
+                const midX = (0.25 * sx + 0.5 * ctrlX + 0.25 * endX) - sx + ((i % 3 - 1) * 8);
+                const midY = (0.25 * sy + 0.5 * ctrlY + 0.25 * endY) - sy + ((i % 4 - 1.5) * 8);
                 spark.style.left = `${Math.round(sx)}px`;
                 spark.style.top = `${Math.round(sy)}px`;
                 spark.style.setProperty('--spark-dx', `${Math.round(endX - sx)}px`);
                 spark.style.setProperty('--spark-dy', `${Math.round(endY - sy)}px`);
-                spark.style.setProperty('--spark-mid-x', `${Math.round((endX - sx) * 0.52)}px`);
-                spark.style.setProperty('--spark-mid-y', `${Math.round((endY - sy) * 0.48 + arcLift)}px`);
-                spark.style.animationDelay = `${i * 26}ms`;
+                spark.style.setProperty('--spark-mid-x', `${Math.round(midX)}px`);
+                spark.style.setProperty('--spark-mid-y', `${Math.round(midY)}px`);
+                spark.style.animationDelay = `${i * 22}ms`;
                 layer.appendChild(spark);
             }
             playView.appendChild(layer);
-            setTimeout(() => { if (layer.isConnected) layer.remove(); }, 1450);
+            setTimeout(() => { if (layer.isConnected) layer.remove(); }, 1550);
         },
         animateScorePoints(points) {
             const ring = document.getElementById('game-progress-ring');
@@ -5862,8 +5893,9 @@ const app = {
             const scoreCircle = scoreEl.closest('.score-circle') || scoreEl.parentElement;
             const formattedFinalScore = Number.isInteger(Number(finalScore))
                 ? String(finalScore)
-                : String(Number(Number(finalScore).toFixed(2)));
+                : String(Number(Number(finalScore).toFixed(2))).replace('.', ',');
             scoreEl.textContent = formattedFinalScore;
+            scoreCircle.dataset.compact = formattedFinalScore.length >= 4 ? 'true' : 'false';
             scoreCircle.dataset.tier = finalScore >= 8 ? 'gold' : finalScore >= 5 ? 'amber' : 'retry';
             const totalResultQuestions = Math.max(1, Number((this.state.questions || []).length) || 10);
             const resultGearPct = Math.max(0, Math.min(100, Math.round((Number(finalScore || 0) / totalResultQuestions) * 100)));
@@ -5883,18 +5915,19 @@ const app = {
             const unlockBadge = document.getElementById('result-unlock-badge');
             if (unlockBadge) {
                 const policy = app.learningPath?.getPracticePolicy?.(app.data.settings, this.state.subject) || { enabled: true, score: 8 };
+                const targetPassScore = Number.isFinite(Number(policy.score)) && Number(policy.score) > 0 ? Number(policy.score) : 8;
                 if (this.state.examName) {
                     unlockBadge.hidden = false;
                     unlockBadge.className = 'result-unlock-badge result-unlock-badge--exam';
                     unlockBadge.innerHTML = `<span aria-hidden="true">🏅</span><span>Hoàn thành đề: ${app.data.sanitizeHTML(this.state.examName)}</span>`;
-                } else if (!policy.enabled || finalScore >= policy.score) {
+                } else if (Number(finalScore) >= targetPassScore) {
                     unlockBadge.hidden = false;
                     unlockBadge.className = 'result-unlock-badge result-unlock-badge--unlocked';
-                    unlockBadge.innerHTML = `<span aria-hidden="true">🔓</span><span>Đã đủ điều kiện mở Bài tiếp theo!</span>`;
+                    unlockBadge.innerHTML = `<span aria-hidden="true">🔓</span><span>Đã mở khóa Bài tiếp theo!</span>`;
                 } else {
                     unlockBadge.hidden = false;
                     unlockBadge.className = 'result-unlock-badge result-unlock-badge--target';
-                    unlockBadge.innerHTML = `<span aria-hidden="true">🎯</span><span>Đạt ${policy.score}/10 điểm để mở Bài tiếp theo</span>`;
+                    unlockBadge.innerHTML = `<span aria-hidden="true">🔒</span><span>Cần đạt ${targetPassScore}/10 điểm để mở Bài tiếp theo</span>`;
                 }
             }
 
@@ -9036,8 +9069,13 @@ const app = {
         exitTeamCompetitionPresentation() {
             this.stopTeamCompetitionBoardTimer();
             const modal = document.getElementById('treasure-modal');
-            modal?.classList.remove('team-board-fullscreen');
-            modal?.classList.remove('team-board-fullscreen-mode');
+            if (modal) {
+                modal.classList.remove('team-board-fullscreen');
+                modal.classList.remove('team-board-fullscreen-mode');
+                if (['quests', 'competitions', 'personal-quests'].includes(this.currentTab)) {
+                    modal.dataset.managementWorkspace = 'quests';
+                }
+            }
             if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
         },
         renderTeamCompetitionBoard(box, id) {

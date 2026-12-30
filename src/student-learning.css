@@ -6551,50 +6551,99 @@ html[data-theme="light"] #game-play-view .game-progress-ring__content small {
     }
 }
 
+
 /* ==========================================================================
-   Aztec Golden-Gear & Teal-Jade Sanctuary Gameplay Suite (Proposals 1, 2, 3, 4
-   + Synchronized 3D Temple "Kiểm tra" / "Tiếp tục" Buttons)
+   Aztec Golden-Gear & Teal-Jade Sanctuary Gameplay Suite — Authentic 3D Sculpted Edition
+   (Matching Approved Concept Mockups 1, 2, 3, 4 + Synchronized 3D Temple Buttons)
    ========================================================================== */
 
-/* --- Proposal 1: Sanctuary Outer Frame, Left Mascot Chamber & Sun-Gear Rune Halo --- */
+/* --- Proposal 1: 3D Carved Aztec Stone Outer Frame, Corner Cyan Gems & Left Alcove Chamber --- */
 #game-play-view {
-    background: linear-gradient(135deg, rgba(2, 14, 28, 0.10), rgba(6, 28, 46, 0.12)) !important;
+    background: linear-gradient(135deg, rgba(2, 14, 28, 0.08), rgba(6, 28, 46, 0.10)) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view > .glass-container-xl {
-    border: 2.5px solid #e4b454 !important;
-    background: linear-gradient(140deg, rgba(6, 25, 44, 0.64), rgba(10, 40, 64, 0.60)) !important;
+    position: relative !important;
+    border: 3px solid #d4a149 !important;
+    border-radius: 18px !important;
+    background: linear-gradient(145deg, rgba(6, 26, 45, 0.80), rgba(9, 36, 58, 0.78)) !important;
     backdrop-filter: blur(4px) !important;
     box-shadow:
-        0 0 0 1.5px rgba(88, 233, 255, 0.38) inset,
-        0 0 32px rgba(56, 189, 248, 0.22),
-        0 20px 48px rgba(0, 0, 0, 0.54) !important;
+        inset 0 0 0 2px #58390e,
+        inset 0 0 0 3.5px rgba(247, 208, 122, 0.58),
+        0 0 0 3px #9e6f25,
+        0 0 0 5px #442b08,
+        0 22px 52px rgba(0, 0, 0, 0.65) !important;
 }
 
+#game-play-view .temple-shell-corners {
+    position: absolute !important;
+    inset: 2px !important;
+    pointer-events: none !important;
+    z-index: 30 !important;
+}
+
+html[data-theme="light"] #game-play-view .temple-shell-corners {
+    display: none !important;
+}
+
+#game-play-view .temple-corner {
+    position: absolute !important;
+    width: 28px !important;
+    height: 28px !important;
+    background: url('../public/ui/temple_corner_gem.webp') center / contain no-repeat !important;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55)) !important;
+}
+
+#game-play-view .temple-corner--tl { top: 0 !important; left: 0 !important; transform: translate(-8px, -8px) !important; }
+#game-play-view .temple-corner--tr { top: 0 !important; right: 0 !important; transform: translate(8px, -8px) !important; }
+#game-play-view .temple-corner--bl { bottom: 0 !important; left: 0 !important; transform: translate(-8px, -2px) !important; }
+#game-play-view .temple-corner--br { bottom: 0 !important; right: 0 !important; transform: translate(8px, -2px) !important; }
+
+/* Left Column: Illustrated 3D Aztec Stone Alcove with Cyan Rune Gear Portal & Stone Tile Floor */
 html:not([data-theme="light"]) #game-play-view .play-left {
     grid-template-rows: auto minmax(0, 1fr) !important;
-    border: 1.8px solid rgba(226, 178, 78, 0.72) !important;
-    background:
-        radial-gradient(circle at 50% 58%, rgba(45, 212, 234, 0.20), transparent 52%),
+    border: 3px solid #c99742 !important;
+    border-radius: 14px !important;
+    background-color: #08233a !important;
+    background-image:
+        url('../public/ui/play_left_chamber.webp'),
         linear-gradient(168deg, rgba(13, 56, 86, 0.96) 0%, rgba(8, 38, 63, 0.97) 56%, rgba(5, 23, 40, 0.99) 100%) !important;
+    background-size: 100% 100%, 100% 100% !important;
+    background-position: center bottom, center !important;
+    background-repeat: no-repeat !important;
     box-shadow:
-        inset 0 0 0 1px rgba(88, 233, 255, 0.22),
-        0 10px 26px rgba(0, 0, 0, 0.32) !important;
+        inset 0 0 0 1.5px rgba(255, 224, 140, 0.35),
+        inset 0 -18px 28px rgba(0, 0, 0, 0.32),
+        0 10px 26px rgba(0, 0, 0, 0.42) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #game-player-info {
+    border: 2.5px solid #d7a64e !important;
+    border-radius: 13px !important;
+    background: linear-gradient(160deg, rgba(9, 44, 72, 0.94), rgba(6, 28, 48, 0.96)) !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(88, 233, 255, 0.40),
+        0 3px 0 #5b3b0e,
+        0 8px 18px rgba(0, 0, 0, 0.48) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view .play-right {
-    border: 1.8px solid rgba(226, 178, 78, 0.68) !important;
+    border: 3px solid #c59340 !important;
+    border-radius: 14px !important;
     background:
-        radial-gradient(circle at 50% 22%, rgba(255, 206, 84, 0.14), transparent 42%),
-        linear-gradient(180deg, rgba(13, 54, 82, 0.96) 0%, rgba(8, 36, 58, 0.97) 52%, rgba(5, 22, 39, 0.99) 100%) !important;
+        radial-gradient(circle at 50% 22%, rgba(255, 206, 84, 0.16), transparent 44%),
+        linear-gradient(180deg, rgba(11, 48, 76, 0.96) 0%, rgba(7, 33, 54, 0.97) 52%, rgba(5, 21, 37, 0.99) 100%) !important;
     box-shadow:
-        inset 0 0 0 1px rgba(88, 233, 255, 0.20),
-        0 10px 26px rgba(0, 0, 0, 0.32) !important;
+        inset 0 0 0 1.5px rgba(255, 224, 140, 0.32),
+        0 10px 26px rgba(0, 0, 0, 0.38) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view .play-center {
-    border: 1.6px solid rgba(226, 178, 78, 0.52) !important;
-    background: linear-gradient(180deg, rgba(7, 30, 52, 0.78), rgba(5, 22, 39, 0.84)) !important;
+    border: 2.5px solid #bd8b39 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(180deg, rgba(7, 30, 52, 0.88), rgba(5, 22, 39, 0.92)) !important;
+    box-shadow: inset 0 0 0 1px rgba(88, 233, 255, 0.24) !important;
 }
 
 /* Collapse redundant bottom purple banner visually in normal practice while preserving DOM textContent & team-leader mode */
@@ -6610,22 +6659,21 @@ html:not([data-theme="light"]) #game-play-view .play-center {
     border: 0 !important;
 }
 
-/* Glowing Aztec Sun-Gear & Cyan Rune Halo behind tailless Mèo Máy */
-#game-play-view .cat-wrapper::before {
+/* Dark Mode uses the glowing cyan rune gear portal built into play_left_chamber.webp; Light Mode keeps subtle halo */
+html:not([data-theme="light"]) #game-play-view .cat-wrapper::before {
+    display: none !important;
+}
+
+html[data-theme="light"] #game-play-view .cat-wrapper::before {
     top: 56% !important;
-    width: min(88%, 224px) !important;
+    width: min(88%, 214px) !important;
     border: 0 !important;
     border-radius: 50% !important;
     background: url('../public/ui/cat_rune_halo.webp') center / contain no-repeat !important;
     box-shadow: none !important;
-    filter: drop-shadow(0 0 18px rgba(56, 224, 248, 0.36)) !important;
-    opacity: 0.92 !important;
-    animation: cat-rune-halo-rotate 48s linear infinite !important;
-}
-
-html[data-theme="light"] #game-play-view .cat-wrapper::before {
-    opacity: 0.86 !important;
+    opacity: 0.82 !important;
     filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.22)) !important;
+    animation: cat-rune-halo-rotate 48s linear infinite !important;
 }
 
 @keyframes cat-rune-halo-rotate {
@@ -6633,87 +6681,101 @@ html[data-theme="light"] #game-play-view .cat-wrapper::before {
     to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
+/* Stand tailless Mèo Máy squarely on the 3D temple stone tile floor */
 #game-play-view #play-cat-img {
-    transform: translateY(10px) !important;
-    filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.52)) !important;
+    transform: translateY(14px) !important;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.62)) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view .speech-bubble {
-    border: 1.8px solid rgba(246, 205, 104, 0.85) !important;
+    border: 2px solid #e8b858 !important;
     border-radius: 26px !important;
-    background: linear-gradient(145deg, #0f3b5f 0%, #09253f 100%) !important;
+    background: linear-gradient(145deg, #103e63 0%, #08243d 100%) !important;
     color: #fff6d1 !important;
     box-shadow:
-        inset 0 1px 0 rgba(255, 245, 196, 0.35),
-        0 8px 18px rgba(0, 0, 0, 0.38),
-        0 0 14px rgba(56, 212, 238, 0.24) !important;
+        inset 0 1px 0 rgba(255, 245, 196, 0.42),
+        0 8px 18px rgba(0, 0, 0, 0.46),
+        0 0 14px rgba(56, 212, 238, 0.28) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view .speech-bubble::after {
-    border-color: rgba(246, 205, 104, 0.85) transparent transparent transparent !important;
+    border-color: #e8b858 transparent transparent transparent !important;
 }
 
-/* --- Proposal 2: Sculpted Golden-Gear "Câu X/10" Badge & 10 Faceted 3D Energy Gems --- */
+/* --- Proposal 2: Authentic 3D Sculpted "Câu X/10" Plaque, 10 Hexagonal 3D Gems & Temple Prompt Banner --- */
 #game-play-view .question-progress {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 7px !important;
-    padding: 5px 14px 5px 10px !important;
-    border: 1.8px solid #eab955 !important;
-    border-radius: 999px !important;
-    background: linear-gradient(180deg, #123c61 0%, #082138 100%) !important;
-    color: #fff1b8 !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    min-width: 156px !important;
+    min-height: 40px !important;
+    padding: 6px 26px 6px 44px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: url('../public/ui/plaque_question_counter.webp') center / 100% 100% no-repeat !important;
+    color: #ffe27a !important;
+    font-size: clamp(0.92rem, 1.18vw, 1.08rem) !important;
     font-weight: 900 !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 245, 196, 0.38),
-        0 3px 0 #70450d,
-        0 5px 12px rgba(0, 0, 0, 0.32) !important;
+    letter-spacing: 0.02em !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.88) !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)) !important;
 }
 
 #game-play-view .question-progress::before {
-    content: "" !important;
-    flex: 0 0 18px !important;
-    width: 18px !important;
-    height: 18px !important;
-    background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)) !important;
+    display: none !important;
 }
 
 html[data-theme="light"] #game-play-view .question-progress {
-    background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%) !important;
-    border-color: #d97706 !important;
-    color: #78350f !important;
-    box-shadow: 0 2px 0 #d97706, 0 4px 10px rgba(217, 119, 6, 0.16) !important;
+    background: url('../public/ui/plaque_question_counter.webp') center / 100% 100% no-repeat !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #ffe88a !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+    filter: drop-shadow(0 3px 8px rgba(120, 53, 15, 0.28)) !important;
 }
 
+/* 3D Carved Aztec Stone Channel & 10 Faceted Hexagonal Gem Sprites */
 #game-play-view .game-question-progress {
     position: relative !important;
     display: grid !important;
     grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
     align-items: center !important;
     justify-items: center !important;
-    gap: 4px !important;
-    min-height: 22px !important;
-    margin: 0 0 8px !important;
+    gap: 2px !important;
+    min-height: 42px !important;
+    margin: 0 0 6px !important;
     padding: 3px 12px !important;
-    border: 1.5px solid rgba(219, 171, 76, 0.56) !important;
-    border-radius: 14px !important;
-    background: linear-gradient(180deg, rgba(6, 23, 40, 0.92), rgba(11, 37, 60, 0.88)) !important;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    border-top: 3px solid #d4a149 !important;
+    border-bottom: 3px solid #966820 !important;
+    border-left: 4px solid #c38f38 !important;
+    border-right: 4px solid #c38f38 !important;
+    border-radius: 11px !important;
+    background:
+        radial-gradient(circle at 50% 50%, rgba(56, 224, 248, 0.14), transparent 70%),
+        linear-gradient(180deg, #0b2a44 0%, #113a5c 50%, #071e32 100%) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 236, 172, 0.45),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+        0 4px 12px rgba(0, 0, 0, 0.36) !important;
 }
 
-/* Connecting glowing cyan-gold rune rail behind the 10 energy gems */
+/* Glowing Neon-Cyan Temple Conduit Rail linking the 10 Hexagonal Gems */
 #game-play-view .game-question-progress::before {
     content: "" !important;
     position: absolute !important;
-    left: 24px !important;
-    right: 24px !important;
+    left: 26px !important;
+    right: 26px !important;
     top: 50% !important;
-    height: 3px !important;
+    height: 6px !important;
     transform: translateY(-50%) !important;
+    border-top: 1px solid rgba(244, 200, 96, 0.65) !important;
+    border-bottom: 1px solid rgba(244, 200, 96, 0.65) !important;
     border-radius: 999px !important;
-    background: linear-gradient(90deg, rgba(59, 240, 168, 0.55), rgba(88, 233, 255, 0.48), rgba(44, 86, 116, 0.65)) !important;
-    box-shadow: 0 0 8px rgba(88, 233, 255, 0.35) !important;
+    background: linear-gradient(90deg, #34d399 0%, #38e8ff 48%, rgba(56, 232, 255, 0.45) 100%) !important;
+    box-shadow: 0 0 10px rgba(56, 232, 255, 0.72), 0 0 18px rgba(52, 211, 153, 0.35) !important;
     pointer-events: none !important;
     z-index: 0 !important;
 }
@@ -6721,64 +6783,118 @@ html[data-theme="light"] #game-play-view .question-progress {
 #game-play-view .game-question-progress > span {
     position: relative !important;
     z-index: 1 !important;
-    width: 16px !important;
-    height: 16px !important;
-    border-radius: 4px !important;
-    transform: rotate(45deg) !important;
-    border: 1.5px solid rgba(186, 152, 88, 0.65) !important;
-    background: radial-gradient(circle at 35% 30%, #244f72 0%, #0f2840 68%, #071625 100%) !important;
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.16), 0 2px 4px rgba(0, 0, 0, 0.42) !important;
-    transition: transform 220ms ease, background 220ms ease, box-shadow 220ms ease !important;
+    width: clamp(28px, 2.5vw, 35px) !important;
+    height: clamp(28px, 2.5vw, 35px) !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    background: url('../public/ui/gem_upcoming.webp') center / contain no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)) !important;
+    transition: transform 220ms ease, filter 220ms ease !important;
 }
 
 #game-play-view .game-question-progress > span.is-complete {
-    border-color: #a7f3d0 !important;
-    background: radial-gradient(circle at 32% 28%, #d1fae5 0%, #34d399 38%, #059669 76%, #064e3b 100%) !important;
-    box-shadow:
-        inset 0 1px 2px rgba(255, 255, 255, 0.72),
-        0 0 9px rgba(52, 211, 153, 0.75) !important;
+    width: clamp(30px, 2.6vw, 37px) !important;
+    height: clamp(30px, 2.6vw, 37px) !important;
+    background: url('../public/ui/gem_done.webp') center / contain no-repeat !important;
+    filter:
+        drop-shadow(0 0 7px rgba(52, 211, 153, 0.78))
+        drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55)) !important;
 }
 
 #game-play-view .game-question-progress > span.is-current {
-    width: 19px !important;
-    height: 19px !important;
-    border: 2px solid #fff7c2 !important;
-    background: radial-gradient(circle at 32% 28%, #fffbeb 0%, #ffd854 38%, #f59e0b 76%, #92400e 100%) !important;
-    box-shadow:
-        inset 0 1px 3px rgba(255, 255, 255, 0.88),
-        0 0 12px rgba(255, 214, 74, 0.96),
-        0 0 20px rgba(245, 158, 11, 0.55) !important;
-    animation: temple-energy-gem-pulse 1.7s ease-in-out infinite !important;
+    width: clamp(38px, 3.3vw, 46px) !important;
+    height: clamp(38px, 3.3vw, 46px) !important;
+    margin: -4px 0 !important;
+    border: 0 !important;
+    background: url('../public/ui/gem_current.webp') center / contain no-repeat !important;
+    box-shadow: none !important;
+    filter:
+        drop-shadow(0 0 11px rgba(255, 206, 68, 0.95))
+        drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)) !important;
+    animation: temple-energy-gem-pulse 1.8s ease-in-out infinite !important;
 }
 
 @keyframes temple-energy-gem-pulse {
-    0%, 100% { transform: rotate(45deg) scale(1); }
-    50% { transform: rotate(45deg) scale(1.13); }
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.09); }
 }
 
 html[data-theme="light"] #game-play-view .game-question-progress {
-    background: linear-gradient(180deg, #dff3fc, #c8e9f8) !important;
-    border-color: #7cc4e0 !important;
-    box-shadow: inset 0 1px 4px rgba(2, 100, 140, 0.12) !important;
+    background: linear-gradient(180deg, #dff3fc 0%, #c4e7f7 100%) !important;
+    border-color: #d99b38 !important;
+    box-shadow: inset 0 1px 3px rgba(2, 100, 140, 0.14) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-question-progress::before {
+    background: linear-gradient(90deg, #10b981 0%, #0ea5e9 55%, rgba(14, 165, 233, 0.35) 100%) !important;
+    box-shadow: 0 0 6px rgba(14, 165, 233, 0.38) !important;
 }
 
 html[data-theme="light"] #game-play-view .game-question-progress > span {
-    border-color: #7fb8d4 !important;
-    background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #bae6fd 72%, #93c5fd 100%) !important;
-    box-shadow: 0 1px 3px rgba(2, 100, 140, 0.15) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: url('../public/ui/gem_upcoming.webp') center / contain no-repeat !important;
 }
 
 html[data-theme="light"] #game-play-view .game-question-progress > span.is-complete {
-    border-color: #059669 !important;
-    background: radial-gradient(circle at 32% 28%, #d1fae5 0%, #10b981 55%, #047857 100%) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: url('../public/ui/gem_done.webp') center / contain no-repeat !important;
 }
 
 html[data-theme="light"] #game-play-view .game-question-progress > span.is-current {
-    border-color: #b45309 !important;
-    background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #fbbf24 52%, #d97706 100%) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: url('../public/ui/gem_current.webp') center / contain no-repeat !important;
 }
 
-/* --- Synchronized 3D Aztec Temple "KIỂM TRA" & "TIẾP TỤC" Buttons (#submit-ans-btn) --- */
+/* 3D Carved Aztec Stone & Neon-Cyan Vine Banner for Question Prompt (Mockup 2) */
+html:not([data-theme="light"]) #game-play-view #game-question-container:not(.question-box--comparison):not(.question-box--four-comparisons):not(:has(svg)):not(:has(table)):not(:has(img)) {
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 10px 48px !important;
+    min-height: 48px !important;
+    background-color: transparent !important;
+    background-image:
+        url('../public/ui/banner_shared_prompt.webp'),
+        linear-gradient(180deg, rgba(11, 44, 70, 0.92), rgba(7, 28, 46, 0.95)) !important;
+    background-size: 100% 100%, 0 0 !important;
+    background-repeat: no-repeat !important;
+    color: #ffe384 !important;
+    font-weight: 900 !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.88) !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.48)) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #game-question-container .question-shared-prompt {
+    color: #ffe384 !important;
+    font-weight: 900 !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.88) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #game-question-container:is(.question-box--comparison, .question-box--four-comparisons, :has(svg), :has(table), :has(img)) {
+    border: 2.5px solid #c99640 !important;
+    box-shadow:
+        inset 0 0 0 1.5px rgba(56, 232, 255, 0.32),
+        0 6px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Carved Golden-Stone Subquestion Rows matching Mockup 2 */
+html:not([data-theme="light"]) #game-play-view .multi-choice-subquestion {
+    border-width: 2px !important;
+    border-color: rgba(218, 169, 82, 0.72) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 238, 178, 0.22),
+        0 4px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* --- Synchronized 3D Carved Aztec Plaque "KIỂM TRA ➔" & "TIẾP TỤC ➔" Buttons (#submit-ans-btn) --- */
 #game-play-view #submit-ans-btn,
 html[data-theme="light"] #game-play-view #submit-ans-btn {
     position: relative !important;
@@ -6787,19 +6903,19 @@ html[data-theme="light"] #game-play-view #submit-ans-btn {
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 9px !important;
-    min-height: 52px !important;
-    border-radius: 16px !important;
-    padding: 10px 18px !important;
+    gap: 8px !important;
+    min-height: 54px !important;
+    border-radius: 14px !important;
+    padding: 10px 22px !important;
 }
 
 #game-play-view #submit-ans-btn::before {
     content: "" !important;
-    flex: 0 0 22px !important;
-    width: 22px !important;
-    height: 22px !important;
+    flex: 0 0 21px !important;
+    width: 21px !important;
+    height: 21px !important;
     background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)) !important;
     transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
@@ -6807,89 +6923,83 @@ html[data-theme="light"] #game-play-view #submit-ans-btn {
     transform: rotate(45deg) scale(1.08) !important;
 }
 
-/* State 1 (Dark Mode): KIỂM TRA — Royal Jade-Emerald & Carved Golden-Bronze 3D Temple Plaque */
+#game-play-view #submit-ans-btn #submit-ans-text,
+html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text {
+    white-space: nowrap !important;
+}
+
+/* State 1 (Dark Mode): KIỂM TRA — 3D Carved Golden-Bronze Frame with Royal Emerald-Jade Core */
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn,
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check {
-    border: 2.2px solid #f4c963 !important;
-    background:
-        radial-gradient(circle at 50% 12%, rgba(167, 255, 218, 0.34), transparent 58%),
-        linear-gradient(180deg, #16a374 0%, #0d7a57 54%, #07543d 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 248, 210, 0.55),
-        inset 0 -2px 0 rgba(4, 46, 34, 0.65),
-        0 5px 0 #74460b,
-        0 10px 22px rgba(0, 0, 0, 0.42) !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    background-image:
+        url('../public/ui/plaque_emerald_cta.webp'),
+        linear-gradient(180deg, #16a374 0%, #07543d 100%) !important;
+    background-size: 100% 100%, 0 0 !important;
+    background-repeat: no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.52)) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check #submit-ans-text {
-    color: #fff8dc !important;
-    text-shadow: 0 2px 3px rgba(3, 38, 27, 0.85) !important;
+    color: #fff9e2 !important;
+    text-shadow: 0 2px 3px rgba(2, 34, 24, 0.92) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn:not(:disabled):hover,
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check:not(:disabled):hover {
-    background:
-        radial-gradient(circle at 50% 12%, rgba(196, 255, 230, 0.44), transparent 60%),
-        linear-gradient(180deg, #1eb985 0%, #108c64 54%, #096348 100%) !important;
     transform: translateY(-2px) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 248, 210, 0.7),
-        0 7px 0 #74460b,
-        0 0 18px rgba(244, 201, 99, 0.38),
-        0 12px 26px rgba(0, 0, 0, 0.48) !important;
+    filter:
+        brightness(1.07)
+        drop-shadow(0 0 14px rgba(52, 211, 153, 0.45))
+        drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55)) !important;
 }
 
-/* State 2 (Dark Mode): TIẾP TỤC — Molten Sun-Gold & Amber Aztec 3D Temple Plaque */
+/* State 2 (Dark Mode): TIẾP TỤC — 3D Carved Golden-Bronze Frame with Molten Sun-Gold Core */
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next {
-    border: 2.2px solid #fff2a6 !important;
-    background:
-        radial-gradient(circle at 50% 12%, rgba(255, 253, 224, 0.58), transparent 56%),
-        linear-gradient(180deg, #ffd95a 0%, #f59e0b 54%, #c26106 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
-        inset 0 -2px 0 rgba(120, 53, 15, 0.55),
-        0 5px 0 #78350f,
-        0 0 18px rgba(251, 191, 36, 0.34),
-        0 10px 22px rgba(0, 0, 0, 0.44) !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    background-image:
+        url('../public/ui/plaque_gold_cta.webp'),
+        linear-gradient(180deg, #ffd95a 0%, #c26106 100%) !important;
+    background-size: 100% 100%, 0 0 !important;
+    background-repeat: no-repeat !important;
+    box-shadow: none !important;
+    filter:
+        drop-shadow(0 0 14px rgba(251, 191, 36, 0.38))
+        drop-shadow(0 6px 14px rgba(0, 0, 0, 0.52)) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next #submit-ans-text {
-    color: #1c1004 !important;
-    text-shadow: 0 1px 0 rgba(255, 245, 196, 0.65) !important;
+    color: #241302 !important;
+    text-shadow: 0 1px 0 rgba(255, 247, 205, 0.72) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next:not(:disabled):hover {
-    background:
-        radial-gradient(circle at 50% 12%, rgba(255, 255, 235, 0.68), transparent 58%),
-        linear-gradient(180deg, #ffe275 0%, #fbbf24 54%, #d97706 100%) !important;
     transform: translateY(-2px) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
-        0 7px 0 #78350f,
-        0 0 24px rgba(251, 191, 36, 0.52),
-        0 12px 26px rgba(0, 0, 0, 0.48) !important;
+    filter:
+        brightness(1.06)
+        drop-shadow(0 0 20px rgba(251, 191, 36, 0.58))
+        drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55)) !important;
 }
 
 html:not([data-theme="light"]) #game-play-view #submit-ans-btn:disabled {
-    opacity: 0.52 !important;
-    border-color: rgba(219, 178, 98, 0.55) !important;
-    box-shadow: 0 3px 0 #4f330d !important;
-    filter: saturate(0.55) !important;
+    opacity: 0.55 !important;
+    filter: saturate(0.55) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.38)) !important;
 }
 
 /* Light Mode synchronized 3D Temple KIỂM TRA & TIẾP TỤC */
 html[data-theme="light"] #game-play-view #submit-ans-btn {
-    border: 2px solid #b45309 !important;
-    background: linear-gradient(180deg, #ffd859 0%, #f59e0b 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
-        0 5px 0 #b45309,
-        0 8px 18px rgba(245, 158, 11, 0.30) !important;
-}
-
-#game-play-view #submit-ans-btn #submit-ans-text,
-html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text {
-    white-space: nowrap !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    background-image:
+        url('../public/ui/plaque_gold_cta.webp'),
+        linear-gradient(180deg, #ffd859 0%, #f59e0b 100%) !important;
+    background-size: 100% 100%, 0 0 !important;
+    background-repeat: no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 5px 12px rgba(180, 83, 9, 0.32)) !important;
 }
 
 html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text {
@@ -6904,24 +7014,22 @@ html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text::after
 }
 
 html[data-theme="light"] #game-play-view #submit-ans-btn:disabled {
-    opacity: 0.72 !important;
-    filter: saturate(0.78) !important;
+    opacity: 0.68 !important;
+    filter: saturate(0.75) drop-shadow(0 3px 8px rgba(180, 83, 9, 0.2)) !important;
 }
 
 html[data-theme="light"] #game-play-view #submit-ans-btn.is-next {
-    border: 2px solid #047857 !important;
-    background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
-        0 5px 0 #047857,
-        0 8px 18px rgba(5, 150, 105, 0.28) !important;
+    background-image:
+        url('../public/ui/plaque_emerald_cta.webp'),
+        linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+    background-size: 100% 100%, 0 0 !important;
 }
 
 html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-text {
     color: #ffffff !important;
 }
 
-/* --- Proposal 3: Arcing Golden Starlight Sparks & Sculpted "+X điểm" Crest --- */
+/* --- Proposal 3: Sweeping SVG Golden Comet Ribbon, Starlight Sparks & "+X điểm" Crest --- */
 #game-play-view .gear-spark-layer {
     position: absolute !important;
     inset: 0 !important;
@@ -6930,15 +7038,31 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     z-index: 999 !important;
 }
 
+#game-play-view .gear-comet-svg {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+    animation: golden-comet-sweep 1100ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards !important;
+}
+
+@keyframes golden-comet-sweep {
+    0% { opacity: 0; filter: brightness(1.15); }
+    14% { opacity: 1; }
+    62% { opacity: 0.95; }
+    100% { opacity: 0; }
+}
+
 #game-play-view .gear-energy-spark {
     position: absolute !important;
-    width: 16px !important;
-    height: 16px !important;
-    margin-left: -8px !important;
-    margin-top: -8px !important;
+    width: 15px !important;
+    height: 15px !important;
+    margin-left: -7.5px !important;
+    margin-top: -7.5px !important;
     border-radius: 50% !important;
-    background: radial-gradient(circle, #ffffff 0%, #fff099 38%, #fbbf24 74%, rgba(245, 158, 11, 0) 100%) !important;
-    box-shadow: 0 0 14px #ffe26a, 0 0 28px rgba(245, 158, 11, 0.95), -10px 4px 14px rgba(56, 224, 248, 0.55) !important;
+    background: radial-gradient(circle, #ffffff 0%, #fff099 40%, #fbbf24 76%, rgba(245, 158, 11, 0) 100%) !important;
+    box-shadow: 0 0 14px #ffe26a, 0 0 26px rgba(245, 158, 11, 0.95) !important;
     opacity: 0;
     animation: golden-spark-arc 1050ms cubic-bezier(0.22, 0.82, 0.36, 1) forwards !important;
 }
@@ -6979,22 +7103,22 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 
 #game-play-view .score-float-badge {
     position: absolute !important;
-    top: -10px !important;
+    top: -12px !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
     z-index: 25 !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 5px !important;
-    padding: 4px 13px !important;
-    border: 1.8px solid #fff3a8 !important;
+    gap: 6px !important;
+    padding: 5px 15px !important;
+    border: 2px solid #fff3a8 !important;
     border-radius: 999px !important;
-    background: linear-gradient(180deg, #ffd854 0%, #d97706 100%) !important;
+    background: linear-gradient(180deg, #ffe066 0%, #d97706 100%) !important;
     color: #231202 !important;
-    font-size: 0.86rem !important;
+    font-size: 0.9rem !important;
     font-weight: 900 !important;
     white-space: nowrap !important;
-    box-shadow: 0 3px 0 #78350f, 0 0 18px rgba(255, 214, 74, 0.85) !important;
+    box-shadow: 0 3px 0 #78350f, 0 0 22px rgba(255, 214, 74, 0.92) !important;
     pointer-events: none !important;
     animation: golden-badge-pop 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
@@ -7006,7 +7130,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     100% { opacity: 0; transform: translate(-50%, -20px) scale(0.92); }
 }
 
-/* --- Proposal 4: BẢNG CHIẾN TÍCH (#result-modal) Aztec Golden-Bronze Temple Victory Modal --- */
+/* --- Proposal 4: BẢNG CHIẾN TÍCH (#result-modal) Authentic 3D Carved Aztec Stone Temple Modal --- */
 #result-modal {
     background: rgba(2, 12, 24, 0.78) !important;
     backdrop-filter: blur(8px) !important;
@@ -7016,85 +7140,97 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     position: relative !important;
     isolation: isolate !important;
     display: grid !important;
-    grid-template-columns: minmax(300px, 0.88fr) minmax(0, 1.35fr) !important;
+    grid-template-columns: minmax(290px, 0.90fr) minmax(0, 1.32fr) !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
-    gap: 14px 18px !important;
-    width: min(96vw, 1180px) !important;
-    height: min(680px, calc(100dvh - 36px)) !important;
-    padding: 18px 22px 20px !important;
-    overflow: hidden !important;
-    border: 3.5px solid #d9a441 !important;
-    border-radius: 26px !important;
+    gap: 8px 16px !important;
+    width: min(92vw, 1100px) !important;
+    height: min(620px, calc(100dvh - 68px)) !important;
+    margin-top: 18px !important;
+    padding: 24px 66px 46px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 38px !important;
     background-color: #0b2640 !important;
     background-image:
-        radial-gradient(circle at 18% 20%, rgba(56, 212, 238, 0.16), transparent 38%),
-        radial-gradient(circle at 85% 15%, rgba(245, 180, 58, 0.12), transparent 36%),
+        radial-gradient(circle at 22% 30%, rgba(56, 212, 238, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(245, 180, 58, 0.14), transparent 38%),
         linear-gradient(155deg, #0b2a46 0%, #071d33 58%, #051425 100%) !important;
-    box-shadow:
-        inset 0 0 0 2px rgba(88, 233, 255, 0.45),
-        inset 0 0 28px rgba(34, 211, 238, 0.14),
-        0 0 0 3px #5c3a0d,
-        0 24px 60px rgba(0, 0, 0, 0.72) !important;
+    box-shadow: 0 28px 68px rgba(0, 0, 0, 0.78) !important;
+}
+
+/* 3D Carved Aztec Temple Outer Border Frame with Ruby/Emerald Crystals, Vines & Side Sun-Gear Medallions */
+#result-modal .result-layout::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: -34px -44px !important;
+    background: url('../public/ui/result_temple_frame.webp') center / 100% 100% no-repeat !important;
+    pointer-events: none !important;
+    z-index: 20 !important;
+    filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.68)) !important;
 }
 
 #result-modal .result-layout.result-layout--single-column {
     grid-template-columns: minmax(0, 1fr) !important;
-    max-width: 620px !important;
+    max-width: 650px !important;
 }
 
 #result-modal .result-layout.result-layout--single-column .result-right {
     display: none !important;
 }
 
+/* Rising Half-Sun 3D Aztec Header Crest ("BẢNG CHIẾN TÍCH") */
 #result-modal .result-temple-crest {
+    position: relative !important;
+    z-index: 25 !important;
     grid-column: 1 / -1 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    margin: 0 auto 2px !important;
-    padding: 7px 32px !important;
-    border: 2.2px solid #f4c860 !important;
-    border-radius: 16px !important;
-    background: linear-gradient(180deg, #16446b 0%, #09233c 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 245, 196, 0.45),
-        0 4px 0 #663d0b,
-        0 8px 18px rgba(0, 0, 0, 0.42) !important;
+    width: clamp(320px, 42vw, 468px) !important;
+    min-height: 92px !important;
+    margin: -54px auto 0 !important;
+    padding: 30px 44px 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: url('../public/ui/result_sun_crest.webp') center / 100% 100% no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65)) !important;
 }
 
 #result-modal #result-title {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 10px !important;
+    justify-content: center !important;
     margin: 0 !important;
     color: #ffe685 !important;
-    font-size: clamp(1.35rem, 2.2vw, 1.95rem) !important;
+    font-size: clamp(1.28rem, 2.05vw, 1.82rem) !important;
     font-weight: 900 !important;
     letter-spacing: 0.04em !important;
     text-transform: uppercase !important;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 16px rgba(255, 214, 74, 0.35) !important;
+    white-space: nowrap !important;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.88), 0 0 16px rgba(255, 214, 74, 0.35) !important;
 }
 
 #result-modal #result-title::before,
 #result-modal #result-title::after {
-    content: "" !important;
-    width: 24px !important;
-    height: 24px !important;
-    background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
+    display: none !important;
 }
 
 #result-modal .result-left {
+    position: relative !important;
+    z-index: 5 !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 10px !important;
-    padding: 14px 16px !important;
-    border: 1.6px solid rgba(98, 221, 236, 0.38) !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+    padding: 12px 14px !important;
+    border: 1.8px solid rgba(98, 221, 236, 0.38) !important;
     border-radius: 18px !important;
     background:
-        radial-gradient(circle at 50% 38%, rgba(56, 189, 248, 0.14), transparent 56%),
-        rgba(6, 23, 40, 0.66) !important;
+        radial-gradient(circle at 38% 36%, rgba(56, 189, 248, 0.18), transparent 56%),
+        rgba(6, 23, 40, 0.72) !important;
     overflow-y: auto !important;
 }
 
@@ -7102,9 +7238,9 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: clamp(12px, 1.8vw, 24px) !important;
+    gap: clamp(8px, 1.4vw, 18px) !important;
     width: 100% !important;
-    padding: 4px 0 !important;
+    padding: 2px 0 !important;
 }
 
 #result-modal .result-mascot-wrap {
@@ -7112,28 +7248,30 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    flex: 0 1 148px !important;
+    flex: 0 1 182px !important;
 }
 
+/* Heroic Tailless Mèo Máy standing on 3D Carved Stepped Stone Pedestal Plinth */
 #result-modal #result-cat-img {
     display: block !important;
-    width: clamp(108px, 11.5vw, 146px) !important;
-    max-height: 24vh !important;
+    width: clamp(134px, 13.5vw, 172px) !important;
+    max-height: 25vh !important;
     object-fit: contain !important;
-    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)) !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.62)) !important;
     position: relative !important;
     z-index: 2 !important;
 }
 
 #result-modal .result-mascot-plinth {
     display: block !important;
-    width: 84% !important;
-    height: 16px !important;
-    margin-top: -8px !important;
-    border-radius: 50% !important;
-    border: 1.5px solid rgba(234, 185, 85, 0.72) !important;
-    background: radial-gradient(ellipse at center, #78501c 0%, #3d260b 75%, #1f1204 100%) !important;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(88, 233, 255, 0.22) !important;
+    width: clamp(144px, 14.5vw, 186px) !important;
+    height: clamp(42px, 4.4vw, 54px) !important;
+    margin-top: -16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: url('../public/ui/stone_pedestal_plinth.webp') center / 100% 100% no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.62)) !important;
     z-index: 1 !important;
 }
 
@@ -7146,30 +7284,20 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
-    width: clamp(156px, 14vw, 188px) !important;
-    height: clamp(156px, 14vw, 188px) !important;
+    width: clamp(152px, 13.8vw, 184px) !important;
+    height: clamp(152px, 13.8vw, 184px) !important;
     aspect-ratio: 1 !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
     border-radius: 50% !important;
-    background:
-        radial-gradient(closest-side, transparent 0 60%, rgba(9, 32, 56, 0.96) 60.5% 74%, transparent 74.5% 100%),
-        conic-gradient(from -90deg, #ffe680 0%, #f59e0b calc(var(--result-gear-progress) * 0.75), #38e8ff var(--result-gear-progress), rgba(30, 72, 104, 0.35) var(--result-gear-progress) 100%) !important;
-    mask-image: radial-gradient(circle, #000 0 73%, transparent 74%);
-    -webkit-mask-image: radial-gradient(circle, #000 0 73%, transparent 74%);
-    box-shadow: none !important;
-}
-
-#result-modal .score-circle {
-    mask-image: none !important;
-    -webkit-mask-image: none !important;
     background: radial-gradient(
         circle,
         transparent 0 51%,
         rgba(14, 42, 68, 0.92) 51.5% 63%,
         transparent 63.5% 100%
     ) !important;
+    box-shadow: none !important;
 }
 
 #result-modal .score-circle::before {
@@ -7226,13 +7354,23 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     align-items: baseline !important;
     justify-content: center !important;
     line-height: 1 !important;
+    max-width: 52% !important;
 }
 
 #result-modal #result-score {
     color: #ffe680 !important;
-    font-size: clamp(1.85rem, 2.7vw, 2.45rem) !important;
+    font-size: clamp(1.75rem, 2.5vw, 2.32rem) !important;
     font-weight: 900 !important;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 14px rgba(255, 214, 74, 0.45) !important;
+}
+
+/* Compact font scale for decimal scores like 1,25/10 or 8,75/10 so they fit cleanly inside the Golden Gear */
+#result-modal .score-circle[data-compact="true"] #result-score {
+    font-size: clamp(1.22rem, 1.72vw, 1.56rem) !important;
+}
+
+#result-modal .score-circle[data-compact="true"] .max-score {
+    font-size: clamp(0.84rem, 1.15vw, 1.04rem) !important;
 }
 
 #result-modal .score-circle[data-tier="retry"] #result-score {
@@ -7241,7 +7379,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 
 #result-modal .max-score {
     color: #fff3c4 !important;
-    font-size: clamp(1.05rem, 1.5vw, 1.35rem) !important;
+    font-size: clamp(1rem, 1.42vw, 1.28rem) !important;
     font-weight: 800 !important;
     margin-left: 2px !important;
 }
@@ -7249,7 +7387,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 #result-modal .score-circle__unit {
     margin-top: 3px !important;
     color: #ffd97d !important;
-    font-size: 0.72rem !important;
+    font-size: 0.7rem !important;
     font-weight: 900 !important;
     letter-spacing: 0.08em !important;
 }
@@ -7258,25 +7396,27 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 7px !important;
     width: 100% !important;
 }
 
 #result-modal #bonus-candies-container {
     align-items: center !important;
     justify-content: center !important;
-    gap: 8px !important;
-    width: min(100%, 310px) !important;
+    gap: 7px !important;
+    width: min(100%, 296px) !important;
     max-height: none !important;
     margin: 0 auto !important;
-    padding: 8px 16px !important;
+    padding: 7px 15px !important;
     border: 2px solid #ffe685 !important;
     border-radius: 999px !important;
-    background: linear-gradient(180deg, #b4690e 0%, #6e3b06 100%) !important;
-    color: #fff8dc !important;
-    font-size: 0.9rem !important;
+    background: linear-gradient(180deg, #9a6412 0%, #5c3807 100%) !important;
+    color: #fff7d6 !important;
     font-weight: 900 !important;
-    box-shadow: inset 0 1px 0 rgba(255, 248, 210, 0.5), 0 0 16px rgba(251, 191, 36, 0.36) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 245, 196, 0.48),
+        0 3px 0 #3b2204,
+        0 0 16px rgba(255, 206, 78, 0.34) !important;
     cursor: pointer !important;
 }
 
@@ -7285,66 +7425,88 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     height: 24px !important;
 }
 
+#result-modal .result-star-pill__plus {
+    color: #ffe680 !important;
+    font-size: 1.05rem !important;
+    font-weight: 900 !important;
+}
+
+#result-modal .result-star-pill__text {
+    font-size: 0.82rem !important;
+    letter-spacing: 0.02em !important;
+}
+
 #result-modal .result-unlock-badge {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 8px !important;
-    width: min(100%, 310px) !important;
-    padding: 8px 14px !important;
-    border-radius: 14px !important;
-    font-size: 0.85rem !important;
+    gap: 7px !important;
+    width: min(100%, 296px) !important;
+    padding: 6px 14px !important;
+    border-radius: 12px !important;
+    font-size: 0.83rem !important;
     font-weight: 800 !important;
-    line-height: 1.25 !important;
     text-align: center !important;
 }
 
-#result-modal .result-unlock-badge[hidden] {
-    display: none !important;
-}
-
-#result-modal .result-unlock-badge--unlocked,
-#result-modal .result-unlock-badge--exam {
-    border: 1.8px solid #5eead4 !important;
-    background: linear-gradient(135deg, rgba(13, 110, 96, 0.72), rgba(7, 68, 72, 0.85)) !important;
-    color: #ccfbf1 !important;
-    box-shadow: 0 0 16px rgba(45, 212, 191, 0.24) !important;
+#result-modal .result-unlock-badge--unlocked {
+    border: 1.8px solid #34d399 !important;
+    background: linear-gradient(180deg, rgba(16, 114, 92, 0.82), rgba(7, 68, 56, 0.9)) !important;
+    color: #d1fae5 !important;
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.28) !important;
 }
 
 #result-modal .result-unlock-badge--target {
-    border: 1.8px solid rgba(251, 191, 36, 0.7) !important;
-    background: linear-gradient(135deg, rgba(113, 63, 18, 0.65), rgba(69, 36, 10, 0.82)) !important;
-    color: #fef08a !important;
+    border: 1.6px solid rgba(251, 191, 36, 0.62) !important;
+    background: linear-gradient(180deg, rgba(84, 52, 14, 0.72), rgba(46, 27, 7, 0.84)) !important;
+    color: #fde68a !important;
+}
+
+#result-modal .result-unlock-badge--exam {
+    border: 1.8px solid #60a5fa !important;
+    background: rgba(15, 52, 96, 0.82) !important;
+    color: #dbeafe !important;
 }
 
 #result-modal #result-msg {
     margin: 2px auto !important;
-    color: #d9f2ff !important;
-    font-size: clamp(0.82rem, 1.05vw, 0.94rem) !important;
-    line-height: 1.38 !important;
+    max-width: 330px !important;
+    color: #d7eef8 !important;
+    font-size: 0.82rem !important;
+    line-height: 1.4 !important;
     text-align: center !important;
 }
 
-/* Chunky Golden-Amber 3D Temple Return Button ("Quay về Luyện tập ➔") */
+/* 3D Carved Aztec Golden Action Plaque ("Quay về Luyện tập ➔") */
 #result-modal .result-return-btn {
+    position: relative !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: min(100%, 272px) !important;
-    min-height: 46px !important;
+    width: min(100%, 284px) !important;
+    min-height: 52px !important;
     margin: 2px auto 0 !important;
-    padding: 10px 20px !important;
-    border: 2.2px solid #fff099 !important;
-    border-radius: 16px !important;
-    background:
-        radial-gradient(circle at 50% 14%, rgba(255, 253, 224, 0.58), transparent 58%),
-        linear-gradient(180deg, #ffd859 0%, #f59e0b 55%, #c26106 100%) !important;
-    box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
-        0 5px 0 #78350f,
-        0 10px 20px rgba(0, 0, 0, 0.44) !important;
+    padding: 10px 26px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background-color: transparent !important;
+    background-image:
+        url('../public/ui/plaque_gold_cta.webp'),
+        linear-gradient(180deg, #ffd754 0%, #d97706 100%) !important;
+    background-size: 100% 100%, 0 0 !important;
+    background-repeat: no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) !important;
     cursor: pointer !important;
-    transition: transform 140ms ease, filter 140ms ease !important;
+    transition: transform 180ms ease, filter 180ms ease !important;
+}
+
+#result-modal .result-return-btn:hover {
+    transform: translateY(-2px) !important;
+    filter:
+        brightness(1.06)
+        drop-shadow(0 0 16px rgba(251, 191, 36, 0.46))
+        drop-shadow(0 8px 18px rgba(0, 0, 0, 0.58)) !important;
 }
 
 #result-modal .result-return-btn img {
@@ -7354,52 +7516,57 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 #result-modal .result-return-btn__label {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 8px !important;
-    color: #1c1004 !important;
+    gap: 7px !important;
+    color: #241302 !important;
     font-size: 0.98rem !important;
     font-weight: 900 !important;
-    text-transform: none !important;
-    text-shadow: 0 1px 0 rgba(255, 245, 196, 0.65) !important;
+    text-shadow: 0 1px 0 rgba(255, 245, 196, 0.68) !important;
 }
 
 #result-modal .result-return-btn__label::after {
     content: "➔" !important;
-    font-weight: 900 !important;
+    font-size: 1.05em !important;
 }
 
-#result-modal .result-return-btn:hover {
-    filter: brightness(1.08) !important;
-    transform: translateY(-2px) !important;
-}
-
-/* Right Review Panel: Chi tiết bài làm */
 #result-modal .result-right {
+    position: relative !important;
+    z-index: 5 !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 10px !important;
-    padding: 14px 16px !important;
-    border: 1.6px solid rgba(98, 221, 236, 0.38) !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+    padding: 10px 14px 12px !important;
+    border: 1.8px solid rgba(98, 221, 236, 0.36) !important;
     border-radius: 18px !important;
-    background: rgba(6, 23, 40, 0.66) !important;
+    background: rgba(6, 23, 40, 0.72) !important;
     overflow: hidden !important;
 }
 
 #result-modal .result-right__header {
     display: flex !important;
+    align-items: center !important;
     justify-content: center !important;
     flex: 0 0 auto !important;
 }
 
+/* 3D Carved Aztec Hexagonal Section Header Plaque ("Chi tiết bài làm") */
 #result-modal .result-right h3 {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 244px !important;
+    min-height: 44px !important;
     margin: 0 !important;
-    padding: 5px 22px !important;
-    border: 1.8px solid #eab955 !important;
-    border-radius: 999px !important;
-    background: linear-gradient(180deg, #133c60 0%, #09223a 100%) !important;
+    padding: 8px 36px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: url('../public/ui/plaque_section_header.webp') center / 100% 100% no-repeat !important;
     color: #ffe896 !important;
-    font-size: clamp(0.98rem, 1.35vw, 1.18rem) !important;
+    font-size: clamp(0.96rem, 1.3vw, 1.14rem) !important;
     font-weight: 900 !important;
-    box-shadow: inset 0 1px 0 rgba(255, 245, 196, 0.38), 0 3px 8px rgba(0, 0, 0, 0.35) !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85) !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)) !important;
 }
 
 #result-modal #result-details {
@@ -7409,6 +7576,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     padding: 6px !important;
     border: 0 !important;
     background: transparent !important;
+    overflow-y: auto !important;
 }
 
 #result-modal #result-details > .result-detail-item {
@@ -7417,11 +7585,13 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     align-items: center !important;
     gap: 12px !important;
     padding: 10px 14px !important;
-    border: 1.5px solid rgba(98, 221, 236, 0.32) !important;
+    border: 1.6px solid rgba(218, 169, 82, 0.42) !important;
     border-left: 4px solid #34d399 !important;
     border-radius: 13px !important;
-    background: linear-gradient(145deg, rgba(16, 52, 80, 0.88), rgba(10, 33, 54, 0.92)) !important;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.24) !important;
+    background: linear-gradient(145deg, rgba(16, 52, 80, 0.90), rgba(10, 33, 54, 0.94)) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 240, 186, 0.14),
+        0 4px 10px rgba(0, 0, 0, 0.28) !important;
 }
 
 #result-modal #result-details > .result-detail-item.is-wrong {
@@ -7430,7 +7600,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 
 #result-modal .result-detail-item__question {
     color: #effaff !important;
-    font-size: 0.9rem !important;
+    font-size: 0.89rem !important;
     line-height: 1.35 !important;
     margin-bottom: 4px !important;
 }
@@ -7443,7 +7613,7 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 6px 14px !important;
-    font-size: 0.82rem !important;
+    font-size: 0.81rem !important;
     color: #c2e5f5 !important;
 }
 
@@ -7472,29 +7642,19 @@ html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-tex
 html[data-theme="light"] #result-modal .result-layout {
     background-color: #e0f2fe !important;
     background-image: linear-gradient(155deg, #f0f9ff 0%, #dbeafe 100%) !important;
-    border-color: #d97706 !important;
-    box-shadow: inset 0 0 0 2px #7dd3fc, 0 20px 50px rgba(2, 84, 132, 0.25) !important;
-}
-
-html[data-theme="light"] #result-modal .result-temple-crest {
-    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
-    border-color: #d97706 !important;
-    box-shadow: 0 3px 0 #b45309 !important;
-}
-
-html[data-theme="light"] #result-modal #result-title {
-    color: #78350f !important;
-    text-shadow: none !important;
 }
 
 html[data-theme="light"] #result-modal .result-left,
 html[data-theme="light"] #result-modal .result-right {
-    background: rgba(255, 255, 255, 0.78) !important;
+    background: rgba(255, 255, 255, 0.82) !important;
     border-color: #93c5fd !important;
 }
 
 html[data-theme="light"] #result-modal .score-circle::before {
-    background: #b5e1f2 !important;
+    background:
+        radial-gradient(circle at 50% 35%, #cbeefa 0%, #b5e1f2 100%) padding-box,
+        conic-gradient(from -90deg, #f59e0b 0%, #0284c7 var(--result-gear-progress), rgba(148, 163, 184, 0.35) var(--result-gear-progress) 100%) border-box !important;
+    background-color: #b5e1f2 !important;
 }
 
 html[data-theme="light"] #result-modal #result-score {
@@ -7506,12 +7666,6 @@ html[data-theme="light"] #result-modal .max-score,
 html[data-theme="light"] #result-modal .score-circle__unit,
 html[data-theme="light"] #result-modal #result-msg {
     color: #1e3a5f !important;
-}
-
-html[data-theme="light"] #result-modal .result-right h3 {
-    background: linear-gradient(180deg, #fef3c7, #fde68a) !important;
-    border-color: #d97706 !important;
-    color: #78350f !important;
 }
 
 html[data-theme="light"] #result-modal #result-details > .result-detail-item {
@@ -7528,37 +7682,54 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
     color: #b45309 !important;
 }
 
-/* Mobile Phone Landscape responsiveness for Proposals 1–4 */
+/* Mobile Phone Landscape responsiveness for Authentic 3D Assets */
 @media (max-height: 560px) {
-    #game-play-view .question-progress {
-        padding: 3px 10px 3px 7px !important;
-        gap: 5px !important;
+    #game-play-view .temple-corner {
+        width: 20px !important;
+        height: 20px !important;
     }
-    #game-play-view .question-progress::before {
-        flex: 0 0 14px !important;
-        width: 14px !important;
-        height: 14px !important;
+    #game-play-view .temple-corner--tl { top: 0 !important; left: 0 !important; transform: translate(-5px, -5px) !important; }
+    #game-play-view .temple-corner--tr { top: 0 !important; right: 0 !important; transform: translate(5px, -5px) !important; }
+    #game-play-view .temple-corner--bl { bottom: 0 !important; left: 0 !important; transform: translate(-5px, 5px) !important; }
+    #game-play-view .temple-corner--br { bottom: 0 !important; right: 0 !important; transform: translate(5px, 5px) !important; }
+
+    #game-play-view .question-progress {
+        min-width: 112px !important;
+        min-height: 26px !important;
+        padding: 3px 16px 3px 28px !important;
+        font-size: 0.76rem !important;
     }
     #game-play-view .game-question-progress {
-        min-height: 16px !important;
+        min-height: 24px !important;
         padding: 2px 8px !important;
-        margin: 0 0 5px !important;
+        margin: 0 0 4px !important;
+        border-width: 2px !important;
     }
-    #game-play-view .game-question-progress > span {
-        width: 11px !important;
-        height: 11px !important;
+    #game-play-view .game-question-progress::before {
+        height: 4px !important;
+        left: 16px !important;
+        right: 16px !important;
+    }
+    #game-play-view .game-question-progress > span,
+    #game-play-view .game-question-progress > span.is-complete {
+        width: 18px !important;
+        height: 18px !important;
     }
     #game-play-view .game-question-progress > span.is-current {
-        width: 13px !important;
-        height: 13px !important;
+        width: 23px !important;
+        height: 23px !important;
+        margin: -2px 0 !important;
+    }
+    html:not([data-theme="light"]) #game-play-view #game-question-container:has(.question-shared-prompt) {
+        min-height: 32px !important;
+        padding: 4px 24px !important;
     }
     #game-play-view #submit-ans-btn,
     html[data-theme="light"] #game-play-view #submit-ans-btn {
-        min-height: 36px !important;
-        max-height: 40px !important;
-        padding: 5px 10px !important;
+        min-height: 38px !important;
+        max-height: 42px !important;
+        padding: 5px 12px !important;
         gap: 6px !important;
-        border-radius: 12px !important;
     }
     #game-play-view #submit-ans-btn::before {
         flex: 0 0 15px !important;
@@ -7574,51 +7745,67 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
         padding: 3px 8px !important;
     }
     #result-modal {
-        padding: 6px !important;
+        padding: 8px !important;
     }
     #result-modal .result-layout {
-        height: calc(100dvh - 12px) !important;
-        padding: 8px 12px 10px !important;
-        gap: 6px 12px !important;
-        border-radius: 18px !important;
+        height: calc(100dvh - 22px) !important;
+        margin-top: 8px !important;
+        padding: 12px 30px 18px !important;
+        gap: 6px 10px !important;
+    }
+    #result-modal .result-layout::after {
+        inset: -6px -8px !important;
     }
     #result-modal .result-temple-crest {
-        padding: 3px 18px !important;
+        width: 250px !important;
+        min-height: 52px !important;
+        margin: -20px auto 0 !important;
+        padding: 16px 24px 6px !important;
     }
     #result-modal #result-title {
-        font-size: 1rem !important;
-    }
-    #result-modal #result-title::before,
-    #result-modal #result-title::after {
-        width: 16px !important;
-        height: 16px !important;
+        font-size: 0.96rem !important;
     }
     #result-modal .result-left,
     #result-modal .result-right {
         padding: 8px 10px !important;
-        gap: 6px !important;
+        gap: 5px !important;
     }
     #result-modal #result-cat-img {
-        width: 72px !important;
-        max-height: 86px !important;
+        width: 78px !important;
+        max-height: 88px !important;
+    }
+    #result-modal .result-mascot-plinth {
+        width: 92px !important;
+        height: 28px !important;
+        margin-top: -10px !important;
     }
     #result-modal .score-circle {
-        width: 96px !important;
+        width: 98px !important;
+        height: 98px !important;
     }
     #result-modal #result-score {
-        font-size: 1.25rem !important;
+        font-size: 1.22rem !important;
+    }
+    #result-modal .score-circle[data-compact="true"] #result-score {
+        font-size: 0.92rem !important;
     }
     #result-modal .max-score {
-        font-size: 0.82rem !important;
+        font-size: 0.8rem !important;
     }
     #result-modal .score-circle__unit {
-        font-size: 0.54rem !important;
+        font-size: 0.52rem !important;
+    }
+    #result-modal .result-right h3 {
+        min-width: 170px !important;
+        min-height: 30px !important;
+        padding: 4px 20px !important;
+        font-size: 0.84rem !important;
     }
     #result-modal .result-return-btn {
-        min-height: 34px !important;
-        padding: 5px 14px !important;
+        min-height: 36px !important;
+        padding: 5px 16px !important;
     }
     #result-modal .result-return-btn__label {
-        font-size: 0.82rem !important;
+        font-size: 0.8rem !important;
     }
 }
