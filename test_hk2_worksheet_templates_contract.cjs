@@ -24,7 +24,7 @@ function gcd(a, b) {
     return x || 1;
 }
 
-// 1. Kiểm tra danh mục bài học Học kỳ 2 (Chủ đề 8 -> 13, Bài 38 -> 73: 6 chủ đề, 36 bài học, 80 cấu hình)
+// 1. Kiểm tra danh mục bài học Học kỳ 2 (Chủ đề 8 -> 13, Bài 38 -> 73: 6 chủ đề, 36 bài học, 98 cấu hình)
 globalThis.app = {};
 require('./src/modules/curriculum-scope.js');
 require('./src/modules/constants.js');
@@ -42,8 +42,8 @@ for (let lessonNum = 38; lessonNum <= 73; lessonNum += 1) {
 }
 
 const defaultHk2Templates = getDefaultHk2Templates();
-assert.equal(hk2Catalog.length, 80, 'Danh mục HK2 phải có đủ 80 cấu hình câu hỏi chuyên biệt.');
-assert.equal(defaultHk2Templates.length, 80, 'getDefaultHk2Templates() phải trả về đủ 80 cấu hình mặc định.');
+assert.equal(hk2Catalog.length, 98, 'Danh mục HK2 phải có đủ 98 cấu hình câu hỏi chuyên biệt.');
+assert.equal(defaultHk2Templates.length, 98, 'getDefaultHk2Templates() phải trả về đủ 98 cấu hình mặc định.');
 
 const coveredLessons = new Set(defaultHk2Templates.map(item => item.lesson));
 assert.equal(coveredLessons.size, 36, 'Bộ template HK2 phải phủ kín 100% cả 36/36 bài học (Bài 38 – Bài 73).');
@@ -63,7 +63,7 @@ defaultHk2Templates.forEach(template => {
     assert.equal(inferred, template.lesson, `templateLessonRules.hk2 phải suy luận đúng bài học cho ${template.generator_key}.`);
 });
 
-// 2. Kiểm tra toán học, cấu trúc 4/2/1 ý và độ đa dạng biến thể của cả 80 generator HK2
+// 2. Kiểm tra toán học, cấu trúc 4/2/1 ý và độ đa dạng biến thể của cả 98 generator HK2
 const fractionAnswerTemplates = new Set([
     'g4-m-fraction-simplify',
     'g4-m-fraction-common-denominator-fill',
@@ -134,6 +134,24 @@ for (const entry of hk2Catalog) {
             q.comparisonRows.forEach(row => assert.ok(['<', '>', '='].includes(row.answer)));
         }
 
+        if (['g4-m-b39-bridge','g4-m-b39-capacity'].includes(key)) {
+            for (const sub of q.subquestions) {
+                const limit = Number(sub.prompt.match(/(\d+) (?:tấn|lít)/)[1])*1000;
+                const valid = sub.options.filter(opt=>{
+                    const [a,b]=opt.replace(/\s/g,'').split(':').map(Number);
+                    assert.equal(a%b,0);
+                    return a/b<=limit;
+                });
+                assert.deepEqual(valid,[sub.answer]);
+            }
+        }
+        if (key==='g4-m-b39-packing' || key==='g4-m-b39-correct') {
+            for (const sub of q.subquestions) {
+                const numbers = s=>s.replace(/(\d)\s(?=\d)/g,'$1').match(/\d+/g).map(Number);
+                const [a,b]=numbers(sub.prompt);
+                assert.deepEqual(numbers(sub.answer),[Math.floor(a/b),a%b]);
+            }
+        }
         variants.add(JSON.stringify([q.q, q.ans, q.subquestions, q.statements, q.comparisonRows, q.practiceRows]));
     }
 
@@ -328,10 +346,10 @@ assert.equal(app.game.normalizeFillAnswer('17/24'), '17/24');
 assert.equal(app.game.normalizeFillAnswer('24 580'), '24580');
 assert.equal(app.game.normalizeFillAnswer('24\u00a0580'), '24580');
 
-// 4b. getEffectiveQuestionTemplates() và kiểm định toàn bộ 80 template qua app.data.generateTemplateQuestion + AuthoringPlan.flatten
+// 4b. getEffectiveQuestionTemplates() và kiểm định toàn bộ 98 template qua app.data.generateTemplateQuestion + AuthoringPlan.flatten
 app.data.questionTemplates = [];
 const effective = app.data.getEffectiveQuestionTemplates();
-assert.equal(effective.length, 80, 'Khi Supabase chưa seed HK2, getEffectiveQuestionTemplates() phải cấp đủ 80 template mặc định.');
+assert.equal(effective.length, 98, 'Khi Supabase chưa seed HK2, getEffectiveQuestionTemplates() phải cấp đủ 98 template mặc định.');
 
 effective.forEach(template => {
     const generated = app.data.generateTemplateQuestion(template);
@@ -371,7 +389,7 @@ context.__checkedTopics = ['8. Phép nhân và phép chia'];
 const pair = ['g4-math-hk2-b38','g4-math-hk2-b39'];
 for (const lesson of pair) {
     const templates = hk2Catalog.filter(t => t.lesson === lesson);
-    assert.equal(new Set(templates.map(t => t.generator_key)).size, 15);
+    assert.equal(new Set(templates.map(t => t.generator_key)).size, lesson === pair[0] ? 23 : 25);
     app.admin.getExamLessonSelectionState = () => ({unrestricted:false, selectedLessons:[lesson]});
     for (let run=0;run<10;run++) {
         app.admin.autoGenerateExam(true);
@@ -436,4 +454,4 @@ for (const entry of hk2Catalog) {
     assert.ok(sql.includes(`'${entry.lesson}'`), `Migration SQL thiếu bài học ${entry.lesson}.`);
 }
 
-console.log('HK2 Grade 4 Math worksheet templates (80 generators, Bài 38–73, Composer, AuthoringPlan & A4 Print) verified.');
+console.log('HK2 Grade 4 Math worksheet templates (98 generators, Bài 38–73, Composer, AuthoringPlan & A4 Print) verified.');
