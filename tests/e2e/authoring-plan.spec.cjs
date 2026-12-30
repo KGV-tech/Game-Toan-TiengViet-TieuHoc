@@ -12,6 +12,22 @@ async function open(page,isW=true){
  await page.locator(`#add-${isW?'w':'e'}-plan-custom`).check();
  await expect(page.locator(`#add-${isW?'w':'e'}-plan-count`)).toBeVisible();
 }
+for(const id of ['w','e']) test('Chủ đề 8: bài 48 lấy đủ mười bài nguồn '+id,async({page})=>{
+ await open(page,id==='w');
+ await page.locator('#add-'+id+'-plan-custom').uncheck();
+ const result=await page.evaluate(async id=>{
+   await window.gameTemplatesReady;
+   const admin=app.admin;
+   const input=document.querySelector('#add-'+id+'-topics input');
+   document.querySelectorAll('#add-'+id+'-topics input').forEach(el=>el.checked=false);
+   input.value='8. Phép nhân và phép chia';
+   input.checked=true;
+   admin.getExamLessonSelectionState=()=>({unrestricted:false,selectedLessons:['g4-math-hk2-b48']});
+   admin.autoGenerateExam(id==='w');
+   return admin[id==='w'?'worksheetComposerDraft':'examComposerDraft'].questions.map(q=>q.lesson).sort();
+ },id);
+ expect(result).toEqual(Array.from({length:10},(_,i)=>'g4-math-hk2-b'+(38+i)));
+});
 async function change(page,selector,value){await page.locator(selector).fill(String(value));}
 async function create(page,id){
  await change(page,`#add-${id}-plan-count`,3);

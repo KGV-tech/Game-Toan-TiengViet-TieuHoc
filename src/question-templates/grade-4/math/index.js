@@ -59,6 +59,7 @@ const SUPPORTED_PART_COUNTS = [1, 2, 4];
 const STRUCTURED_PART_KEYS = ['subquestions', 'practiceRows', 'comparisonRows', 'statements', 'angleItems', 'angleCountRows', 'sequenceRounds'];
 
 const HK2_TEMPLATE_CATALOG = Object.freeze([
+    ...Object.values(generators).map(fn=>fn.catalogEntry).filter(Boolean),
     { generator_key:'g4-m-b38-verify', lesson:'g4-math-hk2-b38', topic:'8. Phép nhân và phép chia', question_type:'Đúng/Sai', name:'Bài 38 · Đúng hay sai về tích', guide:'Đúng hay sai về tích (4 ý).' },
     { generator_key:'g4-m-b38-batch', lesson:'g4-math-hk2-b38', topic:'8. Phép nhân và phép chia', question_type:'Điền khuyết', name:'Bài 38 · Tính tổng khối lượng các kiện hàng', guide:'Tính tổng khối lượng các kiện hàng (4 ý).' },
     { generator_key:'g4-m-b38-times', lesson:'g4-math-hk2-b38', topic:'8. Phép nhân và phép chia', question_type:'Điền khuyết', name:'Bài 38 · Tìm đại lượng gấp nhiều lần đại lượng đã biết', guide:'Tìm đại lượng gấp nhiều lần đại lượng đã biết (4 ý).' },
@@ -70,7 +71,6 @@ const HK2_TEMPLATE_CATALOG = Object.freeze([
     { generator_key:'g4-m-b39-verify', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Đúng/Sai', name:'Bài 39 · Kiểm tra thương và số dư', guide:'Kiểm tra thương và số dư (4 ý).' },
     { generator_key:'g4-m-b39-correct', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Trắc nghiệm', name:'Bài 39 · Sửa kết quả phép chia sai', guide:'Sửa kết quả phép chia sai (4 ý).' },
     { generator_key:'g4-m-b39-unit', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Điền khuyết', name:'Bài 39 · Tìm đơn giá từ số tiền đã đưa và tiền thừa', guide:'Tìm đơn giá từ số tiền đã đưa và tiền thừa (4 ý).' },
-    { generator_key:'g4-m-b39-cycle', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Trắc nghiệm', name:'Bài 39 · Xác định màu theo quy luật lặp', guide:'Xác định màu theo quy luật lặp (4 ý).' },
     { generator_key:'g4-m-b39-pair', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Trắc nghiệm', name:'Bài 39 · Tìm hai số từ tổng và hiệu', guide:'Tìm hai số từ tổng và hiệu (4 ý).' },
     { generator_key:'g4-m-b39-packing', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Trắc nghiệm', name:'Bài 39 · Tìm số bao đầy và lượng còn dư', guide:'Tìm số bao đầy và lượng còn dư (4 ý).' },
     { generator_key:'g4-m-b39-parts', lesson:'g4-math-hk2-b39', topic:'8. Phép nhân và phép chia', question_type:'Điền khuyết', name:'Bài 39 · Tìm giá trị một phần bằng nhau', guide:'Tìm giá trị một phần bằng nhau (4 ý).' },
@@ -379,6 +379,7 @@ function generateQuestion(templateId, config = {}, random = Math.random) {
 return {
     generateQuestion,
     templateIds: Object.keys(generators),
+    review48Lessons: Object.freeze(Array.from({length:10},(_,i)=>'g4-math-hk2-b'+(38+i))),
     hk2Catalog: HK2_TEMPLATE_CATALOG,
     getDefaultHk2Templates
 };

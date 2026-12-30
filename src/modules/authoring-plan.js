@@ -116,12 +116,22 @@
     if(!topics.length)return app.admin.showExamComposerError('Chọn ít nhất một Chủ đề để tạo tự động.');
     const selection=app.admin.getExamLessonSelectionState();
     if(!selection.unrestricted&&!selection.selectedLessons.length)return app.admin.showExamComposerError('Chọn ít nhất một Bài học hoặc áp dụng toàn bộ Bài học.');
-    const eligible=item=>item&&item.classlevel===classlevel&&item.subject===subject&&topics.includes(item.topic)&&(!selection.selectedLessons.length||selection.selectedLessons.includes(item.generator_key?app.admin.getTemplateLesson(item):item.lesson));
+    const sources = new Set(selection.selectedLessons);
+    if (sources.has('g4-math-hk2-b48')) {
+      for (const lesson of root.Grade4MathTemplates?.review48Lessons || []) sources.add(lesson);
+    }
+    const eligible=item=>item&&item.classlevel===classlevel&&item.subject===subject&&topics.includes(item.topic)&&(!sources.size||sources.has(item.generator_key?app.admin.getTemplateLesson(item):item.lesson));
     const pool=[],seen=new Set(),required=plan.rows.reduce((s,r)=>s+r.parts,0);
     const add=q=>flatten(q).forEach(p=>{const key=app.data.getQuestionContentKey(p);if(!seen.has(key)){seen.add(key);pool.push(p);}});
     (app.data.libraryQuestions||[]).filter(eligible).forEach(add);
     const templatePool=app.data.practiceTemplates?app.data.practiceTemplates():(app.data.getEffectiveQuestionTemplates?app.data.getEffectiveQuestionTemplates():(app.data.questionTemplates||[]));
     const templates=templatePool.filter(t=>eligible(t)&&t.is_active!==false);
+    if (sources.has('g4-math-hk2-b48')) {
+      for (let i=templates.length-1;i>0;i--) {
+        const j=Math.floor(Math.random()*(i+1));
+        [templates[i],templates[j]]=[templates[j],templates[i]];
+      }
+    }
     for(let n=0;pool.length<required&&templates.length&&n<Math.max(200,required*30);n++)add(app.data.generateTemplateQuestion(templates[n%templates.length]));
     try{
       const queues=topics.map(topic=>pool.filter(q=>q.topic===topic));
