@@ -37,15 +37,20 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   await expect(sheets.first().locator('img')).toHaveCSS('position','absolute');
   await expect(sheets.first().locator('img')).toHaveCSS('object-position','0% 0%');
   await expect(sheets.last().locator('img')).toHaveCSS('position','static');
-  await p.locator('#borderless').check();
+  await expect(p.locator('#borderless')).toHaveCount(0);
+  await p.getByText('Lề giấy (mm)',{exact:true}).click();
+  for(const side of ['top','bottom','left','right']){
+    await p.locator('#'+side).fill('0');
+    await expect(sheets.first()).toHaveCSS('padding-'+side,'0px');
+  }
   await expect(p.locator('#send')).toBeEnabled();
   await expect(sheets.first()).toHaveCSS('padding','0px');
-  await expect(p.locator('#left')).toBeDisabled();
   const pdf=await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('sample.pdf')});
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
   await p.locator('#save').click();
   await expect(p.locator('#saved')).toContainText('Đã lưu');
-  await p.locator('#borderless').uncheck();
+  await p.locator('#left').fill('4');
+  await expect(sheets.first()).toHaveCSS('padding-right','0px');
   await expect(p.locator('#left')).toBeEnabled();
   await expect(sheets.first()).not.toHaveCSS('padding','0px');
   await p.locator('#gap').fill('30');

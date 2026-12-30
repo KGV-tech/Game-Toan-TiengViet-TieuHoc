@@ -17,7 +17,7 @@ window.openWorksheetA4 = function (exam, markup) {
             lines:['Dòng kẻ thêm mỗi câu',0,10,0], rule:['Cách dòng kẻ (mm)',5,12,8]
         },
         'Lề giấy (mm)': {
-            top:['Trên',8,30,10], bottom:['Dưới',8,30,10], left:['Trái',8,30,12], right:['Phải',8,30,12]
+            top:['Trên',0,30,10], bottom:['Dưới',0,30,10], left:['Trái',0,30,12], right:['Phải',0,30,12]
         }
     };
     const alignment = (id,label) => `<label>${label}<select id="${id}">
@@ -36,8 +36,6 @@ window.openWorksheetA4 = function (exam, markup) {
         <form><label>Phương án<select id="mode"><option value="balance">Cân đối tự động</option><option value="compact">Tiết kiệm giấy</option><option value="write">Thêm chỗ làm bài</option></select></label>
         ${field(['limit',['Tối đa câu/trang · 0 = tự động',0,100,0]])}
         <label><input type="checkbox" id="spread" checked> Giãn đều khoảng trống</label>
-        <label><input type="checkbox" id="borderless" aria-describedby="edgeHint"> In tràn lề (0 mm)</label>
-        <small id="edgeHint" hidden>Chọn lề “Không” khi in. Máy in cần hỗ trợ in tràn lề A4 để không cắt mép.</small>
         <details open><summary>Ảnh tiêu đề</summary><div id="gallery">
         <button type="button" data-art="none">Không ảnh</button>
         ${headers.map(h=>`<button type="button" data-art="${h.id}" title="${h.label}"><img src="" alt="${h.label}"></button>`).join('')}</div>
@@ -72,7 +70,7 @@ window.openWorksheetA4 = function (exam, markup) {
         if (saved) {
             if (saved.art==='none'||headers.some(h=>h.id===saved.art)) art=saved.art;
             for (const el of fields) {
-                const v=saved[el.id];
+                const v=saved.borderless===true && Object.hasOwn(groups['Lề giấy (mm)'],el.id) ? '0' : saved[el.id];
                 if (el.type==='checkbox') el.checked=v===true;
                 else if (typeof v==='string') {
                     const old=el.value;
@@ -103,9 +101,6 @@ window.openWorksheetA4 = function (exam, markup) {
         const version = ++revision;
         const status = $('status');
         $('send').disabled = true;
-        const borderless = $('borderless').checked;
-        $('edgeHint').hidden = !borderless;
-        for (const id of Object.keys(groups['Lề giấy (mm)'])) $(id).disabled = borderless;
         if (!form.checkValidity()) {
             status.textContent = 'Kiểm tra giá trị ngoài giới hạn.';
             return;
@@ -115,7 +110,7 @@ window.openWorksheetA4 = function (exam, markup) {
         paper.style.zoom = 1;
         for (const input of form.querySelectorAll('input[type=number]')) {
             const unit = ['font','heading','title'].includes(input.id)?'pt':input.id==='line'?'':'mm';
-            paper.style.setProperty('--'+input.id,input.disabled ? '0mm' : input.value+unit);
+            paper.style.setProperty('--'+input.id,input.value+unit);
         }
         paper.style.filter = $('mono').checked?'grayscale(1)':'';
         for (const b of form.querySelectorAll('[data-art]')) b.setAttribute('aria-pressed',b.dataset.art===art);
