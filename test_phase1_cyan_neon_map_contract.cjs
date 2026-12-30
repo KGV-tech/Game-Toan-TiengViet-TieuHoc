@@ -144,3 +144,8 @@ assert.match(main, /practice_sign_achievements\.webp/);
 assert.match(main, /practice_sign_route\.webp/);
 
 assert.match(main, /\$\{expanded \? '' : '<button type="button" class="student-learning-back-map"/);
+
+// 10. iPad Safari full-bleed zero-clipping & Mobile Phone Landscape scrollable 4-part gameplay contracts
+assert.match(studentLearningCss, /#game-config-view:has\(\.student-learning-shell--mockup\[data-view="daily"\]\) > \.station-shell\s*\{[\s\S]*?width:\s*100vw\s*!important;[\s\S]*?height:\s*100dvh\s*!important;[\s\S]*?isolation:\s*auto\s*!important;/);
+assert.match(studentLearningCss, /@media \(max-height: 560px\)[\s\S]*?#game-play-view \.play-center[\s\S]*?overflow-y:\s*auto\s*!important;/);
+assert.match(studentLearningCss, /@media \(max-height: 560px\)[\s\S]*?#game-play-view \.multi-choice-subquestion[\s\S]*?min-height:\s*max-content\s*!important;[\s\S]*?overflow:\s*visible\s*!important;/);
