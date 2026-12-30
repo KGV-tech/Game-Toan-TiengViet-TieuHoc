@@ -154,3 +154,12 @@ assert.match(studentLearningCss, /@media \(max-height: 560px\)[\s\S]*?#game-play
 assert.ok(fs.existsSync('public/ui/golden_score_gear.webp'), 'Missing 3D Golden Score Gear asset');
 assert.match(studentLearningCss, /golden_score_gear\.webp/);
 assert.match(main, /--gear-angle/);
+
+// 12. Full Gameplay Sanctuary Suite (Proposals 1-4 + Synchronized 3D Temple Kiểm tra / Tiếp tục)
+assert.ok(fs.existsSync('public/pyramid_bg.webp'), 'Missing temple sanctuary gameplay background');
+assert.ok(fs.existsSync('public/ui/cat_rune_halo.webp'), 'Missing Aztec rune halo behind Mèo Máy');
+assert.match(studentLearningCss, /cat_rune_halo\.webp/);
+assert.match(main, /launchGoldenGearSparks/);
+assert.match(main, /: 'Kết quả'\) : 'Tiếp tục'/);
+assert.match(html, /id="result-title"[^>]*>Bảng Chiến Tích<\/h2>/);
+assert.match(html, /id="result-cat-img"/);
