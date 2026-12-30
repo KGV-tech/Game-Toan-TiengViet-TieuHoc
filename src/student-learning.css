@@ -6403,3 +6403,150 @@ html[data-theme="light"] #game-play-view .angle-count-title { color: #026084; }
         padding: 8px 10px !important;
     }
 }
+
+/* ==========================================================================
+   3D Golden Aztec Clockwork Gear Score Meter (#game-progress-ring)
+   - Outer sculpted 12-tooth 3D golden gear (::after) rotates 30deg per step
+   - Middle molten-gold & emerald/cyan progress arc (--ring-progress)
+   - Inner score dial (::before) preserves Dark & Light (#b5e1f2 / #0f172a) contrast
+   ========================================================================== */
+#game-play-view .game-progress-ring {
+    --ring-progress: 0%;
+    --gear-angle: 0deg;
+    position: relative !important;
+    display: grid !important;
+    place-items: center !important;
+    width: clamp(148px, 11.4vw, 174px) !important;
+    aspect-ratio: 1 !important;
+    box-sizing: border-box !important;
+    padding: 19% !important;
+    border-radius: 50% !important;
+    background: conic-gradient(
+        from -90deg,
+        #ffd859 0 calc(var(--ring-progress, 0%) * 0.82),
+        #38f2d2 calc(var(--ring-progress, 0%) * 0.82) var(--ring-progress, 0%),
+        rgba(15, 48, 74, 0.90) var(--ring-progress, 0%) 100%
+    ) !important;
+    background-clip: content-box !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+#game-play-view .game-progress-ring::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 27% !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 50% 30%, #143d63 0%, #092038 66%, #051322 100%) !important;
+    box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 1.5px rgba(255, 214, 102, 0.36) !important;
+    z-index: 1 !important;
+}
+
+#game-play-view .game-progress-ring::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: url('../public/ui/golden_score_gear.webp') center / contain no-repeat !important;
+    transform: rotate(var(--gear-angle, 0deg)) !important;
+    transition: transform 540ms cubic-bezier(0.22, 1.28, 0.36, 1), filter 280ms ease !important;
+    filter:
+        drop-shadow(0 8px 16px rgba(0, 0, 0, 0.50))
+        drop-shadow(0 0 14px rgba(255, 200, 72, 0.28)) !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+}
+
+#game-play-view .game-progress-ring.is-gear-energized::after {
+    animation: golden-gear-score-pulse 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes golden-gear-score-pulse {
+    0% {
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(255, 200, 72, 0.3));
+    }
+    45% {
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(255, 224, 102, 0.92)) brightness(1.14);
+    }
+    100% {
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(255, 200, 72, 0.28));
+    }
+}
+
+#game-play-view .game-progress-ring__content {
+    position: relative !important;
+    z-index: 3 !important;
+    display: grid !important;
+    justify-items: center !important;
+    line-height: 1 !important;
+}
+
+#game-play-view .game-progress-ring__content strong {
+    color: #fff4c2 !important;
+    font-size: clamp(1.38rem, 2.05vw, 1.88rem) !important;
+    font-weight: 900 !important;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), 0 0 12px rgba(255, 210, 86, 0.34) !important;
+}
+
+#game-play-view .game-progress-ring__content small {
+    margin-top: 3px !important;
+    color: #ffd97d !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+}
+
+/* Light Mode: preserve #b5e1f2 core & #0f172a score contrast inside the 3D Golden Gear */
+html[data-theme="light"] #game-play-view .game-progress-ring {
+    background: conic-gradient(
+        from -90deg,
+        #f59e0b 0 calc(var(--ring-progress, 0%) * 0.82),
+        #0284c7 calc(var(--ring-progress, 0%) * 0.82) var(--ring-progress, 0%),
+        #99d2e7 var(--ring-progress, 0%) 100%
+    ) !important;
+    background-clip: content-box !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring::before {
+    inset: 27% !important;
+    background: #b5e1f2 !important;
+    box-shadow:
+        inset 0 2px 6px rgba(2, 96, 132, 0.16),
+        inset 0 0 0 1.5px rgba(217, 119, 6, 0.32) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring::after {
+    filter:
+        drop-shadow(0 6px 14px rgba(2, 84, 132, 0.28))
+        drop-shadow(0 0 10px rgba(245, 158, 11, 0.26)) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring__content strong {
+    color: #0f172a !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring__content small {
+    color: #1e4e68 !important;
+}
+
+/* Mobile Phone Landscape scaling for 3D Golden Gear */
+@media (max-height: 560px) {
+    #game-play-view .game-progress-ring {
+        width: clamp(78px, 24.5dvh, 106px) !important;
+        padding: 19% !important;
+    }
+    #game-play-view .game-progress-ring::before,
+    html[data-theme="light"] #game-play-view .game-progress-ring::before {
+        inset: 27% !important;
+    }
+    #game-play-view .game-progress-ring__content strong {
+        font-size: clamp(0.95rem, 3.6dvh, 1.24rem) !important;
+    }
+    #game-play-view .game-progress-ring__content small {
+        margin-top: 1px !important;
+        font-size: 0.54rem !important;
+    }
+}

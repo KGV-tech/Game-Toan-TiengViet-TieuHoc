@@ -4409,7 +4409,15 @@ const app = {
             const score = Number(this.state.score) || 0;
             const scoreText = Number.isInteger(score) ? String(score) : String(Number(score.toFixed(2)));
 
+            const gearAngle = Math.round((this.state.currentIdx || 0) * 90 + completed * 30 + score * 60);
             ring.style.setProperty('--ring-progress', `${percentage}%`);
+            ring.style.setProperty('--gear-angle', `${gearAngle}deg`);
+            if (this._lastRenderedGearScore !== undefined && score > this._lastRenderedGearScore) {
+                ring.classList.remove('is-gear-energized');
+                void ring.offsetWidth;
+                ring.classList.add('is-gear-energized');
+            }
+            this._lastRenderedGearScore = score;
             ring.setAttribute('aria-label', `${scoreText} điểm, hoàn thành ${completed} trên ${total} ý`);
             const value = document.getElementById('game-progress-value');
             const completedValue = document.getElementById('game-progress-completed');
