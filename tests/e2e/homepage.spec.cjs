@@ -13,6 +13,23 @@ async function captureUiReview(page, testInfo, fileName) {
   await testInfo.attach(fileName, { path: filePath, contentType: 'image/png' });
 }
 
+test('Bật tắt mắt mật khẩu đăng nhập', async ({page}) => {
+  await openOfflineHomepage(page);
+  const input = page.locator('#password');
+  const eye = page.locator('#toggle-password');
+  await input.fill('demo-123');
+  await expect(input).toHaveAttribute('type', 'password');
+  await expect(eye.locator('svg')).toBeVisible();
+  await expect(eye.locator('.eye-slash')).toBeHidden();
+  await eye.click();
+  await expect(input).toHaveAttribute('type', 'text');
+  await expect(eye.locator('.eye-slash')).toBeVisible();
+  await eye.click();
+  await expect(input).toHaveAttribute('type', 'password');
+  await expect(eye.locator('.eye-slash')).toBeHidden();
+  await expect(input).toHaveValue('demo-123');
+});
+
 async function openOfflineHomepage(page) {
   const consoleErrors = [];
   const supabaseRequests = [];
