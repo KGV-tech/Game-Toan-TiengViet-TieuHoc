@@ -13,7 +13,24 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   await p.waitForLoadState();
   const sheets=p.locator('.sheet');
   await expect(p.locator('#send')).toBeEnabled({timeout:3000});
+  await expect(p.locator('#artAlign')).toHaveValue('right');
+  await expect(p.locator('#behind')).toBeChecked();
+  for(const id of ['titleAlign','metaAlign']) await expect(p.locator('#'+id)).toHaveValue('left');
+  await expect(p.locator('.sheet footer')).toHaveCount(0);
+  await expect(p.locator('#banner')).toHaveValue('24');
+  const sub=p.locator('.exam-print__subquestion').first();
+  await expect(sub).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(sub).toHaveCSS('border-top-width','0px');
+  const margins=await p.locator('.exam-print__question > .exam-print__parts').evaluateAll(
+    els=>els.map(el=>parseFloat(getComputedStyle(el).marginLeft)));
+  expect(margins).toHaveLength(10);
+  for(const px of margins) expect(px).toBeCloseTo(96/2.54,2);
   await expect(p.locator('#status')).toHaveText('2 trang · 5 + 5 câu');
+  const choices=p.locator('.exam-print__subquestion-options');
+  await expect(choices).toHaveCount(12);
+  for(const px of await choices.evaluateAll(rows=>rows.map(row=>parseFloat(getComputedStyle(row).marginLeft))))
+    expect(px).toBeCloseTo(5*96/25.4,2);
+  await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('defaults.pdf')});
   await p.locator('#limit').fill('5');
   await expect(sheets).toHaveCount(2);
   for(const sheet of await sheets.all()) await expect(sheet.locator('.exam-print__question')).toHaveCount(5);

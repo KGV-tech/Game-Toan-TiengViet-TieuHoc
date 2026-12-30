@@ -39,6 +39,10 @@ form p {line-height:1.5}
 .sheet .exam-print__question-number {align-items:center;justify-content:center;width:1.5em;min-width:1.5em;height:1.5em}
 .sheet :is(.exam-print__parts,.exam-print__subquestion-options,.exam-print__generic-options) {gap:var(--part) var(--gutter)}
 .sheet :is(.exam-print__blank,.exam-print__answer-line) {width:var(--blank);min-width:0;max-width:100%}
+.sheet .exam-print__question > :is(.exam-print__parts,.exam-print-part) {margin-left:10mm}
+.sheet .exam-print-part .exam-print__parts {margin-left:0}
+.sheet :is(.exam-print__subquestion-options,.exam-print__generic-options) {margin-left:5mm}
+.sheet .exam-print__subquestion {background:none;border:0;border-radius:0;padding:0}
 .sheet hr {height:var(--rule);margin:0;border:0;border-bottom:1px dotted #647781}
 @media screen and (max-width:740px) {
  #workspace {grid-template-columns:100%;grid-template-rows:46% 54%}

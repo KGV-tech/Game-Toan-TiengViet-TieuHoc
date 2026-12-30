@@ -20,9 +20,10 @@ window.openWorksheetA4 = function (exam, markup) {
             top:['Trên',0,30,10], bottom:['Dưới',0,30,10], left:['Trái',0,30,12], right:['Phải',0,30,12]
         }
     };
-    const alignment = (id,label) => `<label>${label}<select id="${id}">
-        <option value="left">Trái</option><option value="center" selected>Giữa</option>
-        <option value="right">Phải</option></select></label>`;
+    const alignment = (id,label,initial='left') => `<label>${label}<select id="${id}">
+        ${Object.entries({left:'Trái',center:'Giữa',right:'Phải'}).map(([value,text])=>
+            `<option value="${value}" ${initial===value?'selected':''}>${text}</option>`).join('')}
+        </select></label>`;
     const field = ([id,[label,min,max,value,step=1]]) =>
         `<label>${label}<input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
     const styles = Array.from(document.styleSheets).find(s=>s.href?.includes('/src/style.css'));
@@ -40,8 +41,8 @@ window.openWorksheetA4 = function (exam, markup) {
         <button type="button" data-art="none">Không ảnh</button>
         ${headers.map(h=>`<button type="button" data-art="${h.id}" title="${h.label}"><img src="" alt="${h.label}"></button>`).join('')}</div>
         ${field(['banner',['Cao tối đa (mm)',10,55,24]])}
-        ${alignment('artAlign','Căn ảnh tiêu đề')}
-        <label><input type="checkbox" id="behind"> Ảnh sau chữ (giữ nguyên màu)</label>
+        ${alignment('artAlign','Căn ảnh tiêu đề','right')}
+        <label><input type="checkbox" id="behind" checked> Ảnh sau chữ (giữ nguyên màu)</label>
         ${alignment('titleAlign','Căn tên phiếu')}
         ${alignment('metaAlign','Căn môn và lớp')}
         <label><input type="checkbox" id="repeat"> Lặp ảnh trên mỗi trang</label></details>
@@ -51,7 +52,7 @@ window.openWorksheetA4 = function (exam, markup) {
         <label>Cột lựa chọn<select id="opts"><option value="">Tự động</option><option>1</option><option>2</option><option>4</option></select></label>
         <label><input id="student" type="checkbox" checked> Họ tên và ngày làm bài</label>
         <label><input id="meta" type="checkbox" checked> Môn và lớp</label>
-        <label><input id="numbers" type="checkbox" checked> Đánh số trang</label>
+        <label><input id="numbers" type="checkbox"> Đánh số trang</label>
         <label><input id="mono" type="checkbox"> In thang xám</label></details>
         <button type="button" id="save">Lưu trên máy</button>
         <button type="reset">Khôi phục mặc định</button>
@@ -71,7 +72,7 @@ window.openWorksheetA4 = function (exam, markup) {
             if (saved.art==='none'||headers.some(h=>h.id===saved.art)) art=saved.art;
             for (const el of fields) {
                 const v=saved.borderless===true && Object.hasOwn(groups['Lề giấy (mm)'],el.id) ? '0' : saved[el.id];
-                if (el.type==='checkbox') el.checked=v===true;
+                if (el.type==='checkbox') el.checked=typeof v==='boolean'?v:el.defaultChecked;
                 else if (typeof v==='string') {
                     const old=el.value;
                     el.value=v;
