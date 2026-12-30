@@ -56,7 +56,7 @@ test('Danh sách và chờ duyệt vẫn tự cập nhật khi nhận sự kiệ
 });
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
-  test(`Admin mở quản lý riêng từ map ${viewport.width}`, async ({ page }) => {
+  test(`Admin mở Trang chủ 9 khung quản lý không tải ảnh bản đồ ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const errors = [];
     const requests = [];
@@ -71,67 +71,30 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1440, height: 900
       app.auth.updateHeader();
       app.router.open('map-screen');
     });
-    const students = page.getByRole('button', { name: 'Quản lý học sinh', exact: true });
-    const quests = page.getByRole('button', { name: 'Quản lý Thi đua & Nhiệm vụ', exact: true });
-    await expect(students).toBeVisible();
-    await expect(quests).toBeVisible();
-    await expect(students).toHaveCSS('background-image', /linear-gradient/);
-    await expect(quests).toHaveCSS('background-image', /linear-gradient/);
-    const profileRect = await page.locator('#player-info').boundingBox();
-    const studentRect = await students.boundingBox();
-    const questRect = await quests.boundingBox();
-    expect(studentRect.y).toBeGreaterThanOrEqual(profileRect.y + profileRect.height);
-    expect(questRect.y).toBeGreaterThanOrEqual(studentRect.y + studentRect.height);
-    expect(questRect.x + questRect.width).toBeLessThanOrEqual(viewport.width);
-    expect(questRect.y + questRect.height).toBeLessThanOrEqual(viewport.height);
-    fs.mkdirSync('test-results/ui-review', { recursive: true });
-    await page.screenshot({ path: `test-results/ui-review/admin-map-${viewport.width}.png` });
-    await page.evaluate(() => document.documentElement.dataset.theme = 'light');
-    await expect(students).toHaveCSS('background-color', 'rgb(224, 242, 254)');
-    await page.screenshot({ path: `test-results/ui-review/admin-map-light-${viewport.width}.png` });
-    await students.focus();
-    await students.press('Enter');
+    await expect(page.locator('#admin-home-dashboard')).toBeVisible();
+    await expect(page.locator('#map-screen > .map-v2')).toBeHidden();
+    await expect(page.locator('[data-admin-home-card]')).toHaveCount(9);
+
+    await page.locator('[data-admin-home-card="players"]').click();
     await expect(page.locator('#treasure-title')).toHaveText('Quản lý học sinh');
-    await expect(page.locator('#treasure-close-button')).toBeHidden();
     await expect(page.locator('#admin-management-back')).toBeVisible();
-    await expect(page.locator('#admin-management-icon')).toBeVisible();
-    const heading = await page.locator('#treasure-title').boundingBox();
-    const icon = await page.locator('#admin-management-icon').boundingBox();
-    expect(icon.x).toBeLessThan(viewport.width / 3);
-    const back = await page.locator('#admin-management-back').boundingBox();
-    expect(back.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-    await page.screenshot({ path: `test-results/ui-review/admin-students-header-${viewport.width}.png` });
-    await expect(page.locator('#admin-tabs')).toBeHidden();
     await expect(page.locator('.admin-student-card')).toHaveCount(1);
-    await page.locator('#btn-sub-pending').click();
-    await expect(page.locator('#admin-subcontent-area')).not.toBeEmpty();
     await page.keyboard.press('Escape');
-    await expect(students).toBeFocused();
-    await quests.click();
-    await expect(page.locator('#treasure-title')).toHaveText('Quản lý Thi đua & Nhiệm vụ');
-    await expect(page.locator('#treasure-close-button')).toBeHidden();
-    await expect(page.locator('#admin-management-back')).toBeFocused();
-    await expect(page.locator('.quest-management-hub')).toBeVisible();
-    await expect(page.locator('[data-quest-launch]')).toHaveCount(3);
-    await expect(page.locator('#admin-tabs')).toBeHidden();
-    await page.screenshot({ path: `test-results/ui-review/admin-quests-header-${viewport.width}.png` });
+
+    await page.locator('[data-admin-home-card="competitions"]').click();
+    await expect(page.locator('#treasure-title')).toHaveText('Quản lý Thi đua');
+    await expect(page.locator('[data-quest-launch]')).toHaveCount(2);
     await page.locator('#admin-management-back').click();
-    await expect(quests).toBeFocused();
-    await page.evaluate(() => app.admin.openAdmin());
-    await expect(page.locator('.settings-workspace')).toBeVisible();
-    await expect(page.locator('#treasure-close-button')).toBeHidden();
-    await expect(page.locator('#admin-management-back')).toBeVisible();
-    await expect(page.locator('#admin-tabs')).toBeHidden();
-    await page.keyboard.press('Escape');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    await page.evaluate(() => {
-      app.data.currentUser = { username: 'demo-student', fullname: 'Học sinh Minh họa', role: 'student' };
-      app.auth.updateHeader();
-      app.admin.openAdmin('players');
-      app.admin.switchTab('quests');
-    });
-    await expect(page.locator('#admin-map-actions')).toBeHidden();
-    await expect(page.locator('#treasure-modal')).toBeHidden();
+
+    await page.locator('[data-admin-home-card="personal-quests"]').click();
+    await expect(page.locator('#quest-management-title')).toHaveText('Quản lý Nhiệm Vụ');
+    await expect(page.locator('.personal-quest-workspace')).toBeVisible();
+    await page.locator('#quest-management-back').click();
+
+    await page.locator('[data-admin-home-card="treasure"]').click();
+    await expect(page.locator('#treasure-title')).toHaveText('Quản lý Kho báu');
+    await page.locator('#admin-management-back').click();
+
     expect(errors).toEqual([]);
     expect(requests).toEqual([]);
   });

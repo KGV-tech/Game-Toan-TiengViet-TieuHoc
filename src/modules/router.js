@@ -14,6 +14,9 @@
         const container = document.getElementById(routeId);
         const selectors = routeAssetSelectors[routeId];
         if (!container || !selectors) return { container, images: [] };
+        if (routeId === 'map-screen' && app.data?.currentUser?.role?.toLowerCase() === 'admin') {
+            return { container, images: [] };
+        }
         const images = [...new Set(selectors.flatMap(selector => [...container.querySelectorAll(selector)]))];
         return { container, images };
     }
