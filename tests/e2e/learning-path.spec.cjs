@@ -41,30 +41,19 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   const titleLogo = page.locator('.student-learning-hud__brand-image');
   await expect(titleLogo).toHaveAttribute('src', './public/student-learning-title-math.png');
   await expect(titleLogo).toHaveAttribute('alt', 'Vui học Toán');
-  await expect(page.locator('.student-learning-hud__brand-mark')).toHaveCount(0);
-  const titleAlignment = await titleLogo.evaluate(title => {
-    const box = title.getBoundingClientRect();
-    return Math.round((box.left + box.right) / 2 - window.innerWidth / 2);
-  });
-  expect(Math.abs(titleAlignment)).toBe(0);
-  const profileAlignment = await page.locator('.student-learning-hud__profile').evaluate(profile => {
+  await expect(page.locator('.student-learning-hud__brand')).toBeHidden();
+  const profileGapRight = await page.locator('.student-learning-hud__profile').evaluate(profile => {
     const box = profile.getBoundingClientRect();
     return Math.round(window.innerWidth - box.right);
   });
-  expect(profileAlignment).toBeLessThanOrEqual(64);
+  expect(profileGapRight).toBeLessThanOrEqual(64);
   await expect(page.locator('.student-learning-hud__brand small')).toHaveCount(0);
   await expect(page.locator('.student-learning-hud').getByRole('button', { name: 'Về bản đồ' })).toBeVisible();
   const mapButtonPosition = await page.locator('[data-learning-back-map]').evaluate(button => {
     const box = button.getBoundingClientRect();
-    const header = document.querySelector('.student-learning-hud').getBoundingClientRect();
-    return {
-      left: Math.round(box.left),
-      top: Math.round(box.top),
-      verticalOffset: Math.round((box.top + box.bottom) / 2 - (header.top + header.bottom) / 2)
-    };
+    return { left: Math.round(box.left), top: Math.round(box.top) };
   });
   expect(mapButtonPosition.left).toBeLessThanOrEqual(48);
-  expect(Math.abs(mapButtonPosition.verticalOffset)).toBeLessThanOrEqual(8);
   await expect(page.locator('#game-config-view > .utility-close-button')).toHaveCount(0);
   await expect(page.locator('.student-learning-hud__profile')).toContainText('Học sinh Minh họa');
   await expect(page.locator('.student-learning-hud__profile')).toContainText('Học sinh · Cấp lớp 4');
@@ -89,7 +78,11 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(page.locator('.student-learning-lesson-sign')).toBeHidden();
   await expect(page.locator('.student-learning-continue')).toHaveAttribute('aria-label', 'Vào luyện tập nào!');
   await expect(page.locator('.student-learning-continue__art')).toHaveAttribute('src', './public/student-learning-practice-button.png');
+  await expect(page.locator('[data-achievements-modal]')).toBeHidden();
+  await page.getByRole('button', { name: 'Thành tích hôm nay' }).click();
+  await expect(page.locator('[data-achievements-modal]')).toBeVisible();
   const achievements = page.locator('.student-learning-achievements');
+  await expect(achievements).toBeVisible();
   await expect(achievements).toContainText('THÀNH TÍCH HÔM NAY');
   await expect(achievements.locator('li').nth(0)).toContainText('Hoàn thành bài làm');
   await expect(achievements.locator('li').nth(0).locator('strong')).toHaveText('0');
@@ -97,56 +90,52 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(achievements.locator('li').nth(1).locator('strong')).toHaveText('0');
   await expect(achievements.locator('li').nth(2)).toContainText('Thời gian Luyện tập');
   await expect(achievements.locator('li').nth(2).locator('strong')).toHaveText('0 phút');
-  await expect(achievements).toHaveCSS('position', 'fixed');
-  const rightRail = await page.evaluate(() => {
+  await page.getByRole('button', { name: 'Đóng Thành tích hôm nay' }).click();
+  await expect(page.locator('[data-achievements-modal]')).toBeHidden();
+
+  const sandLayout = await page.evaluate(() => {
     const bounds = selector => {
       const box = document.querySelector(selector).getBoundingClientRect();
-      const style = getComputedStyle(document.querySelector(selector));
       return {
-        left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom),
-        borderRadius: style.borderRadius, backgroundImage: style.backgroundImage, fontSize: parseFloat(style.fontSize), boxShadow: style.boxShadow
+        left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom)
       };
     };
     return {
+      vw: window.innerWidth,
       profile: bounds('.student-learning-hud__profile'),
-      route: bounds('.student-learning-path-toggle--right-rail'),
-      achievements: bounds('.student-learning-achievements')
+      robot: bounds('.student-learning-practice-robot'),
+      cta: bounds('.student-learning-continue'),
+      signLeft: bounds('[data-achievements-toggle]'),
+      route: bounds('.student-learning-path-toggle--right-rail')
     };
   });
-  expect(rightRail.profile.left).toBe(rightRail.route.left);
-  expect(rightRail.profile.left).toBe(rightRail.achievements.left);
-  expect(rightRail.profile.right).toBe(rightRail.route.right);
-  expect(rightRail.profile.right).toBe(rightRail.achievements.right);
-  expect(rightRail.achievements.top).toBeGreaterThan(rightRail.profile.bottom);
-  expect(rightRail.route.top).toBeGreaterThan(rightRail.achievements.bottom);
-  expect(rightRail.route.borderRadius).toBe(rightRail.profile.borderRadius);
-  expect(rightRail.achievements.borderRadius).toBe(rightRail.profile.borderRadius);
-  expect(rightRail.route.backgroundImage).toContain('linear-gradient');
-  expect(rightRail.achievements.backgroundImage).toContain('linear-gradient');
-  expect(rightRail.route.bottom - rightRail.route.top).toBeGreaterThanOrEqual(100);
-  expect(rightRail.route.fontSize).toBeGreaterThanOrEqual(24);
-  expect(rightRail.route.boxShadow).toContain('rgba(89, 242, 255, 0.92)');
-  expect(rightRail.profile.top).toBeGreaterThanOrEqual(0);
-  expect(rightRail.route.bottom).toBeLessThanOrEqual(900);
-  await expect(page.locator('.student-learning-path-toggle__icon')).toBeVisible();
-  await expect(page.locator('.student-learning-path-toggle__icon img')).toHaveAttribute('src', './public/student-learning-route-icon.svg');
+  expect(sandLayout.signLeft.right).toBeLessThan(sandLayout.cta.left);
+  expect(sandLayout.cta.right).toBeLessThan(sandLayout.route.left);
+  expect(Math.abs((sandLayout.cta.left + sandLayout.cta.right) / 2 - sandLayout.vw / 2)).toBeLessThanOrEqual(4);
+  expect(Math.abs((sandLayout.robot.left + sandLayout.robot.right) / 2 - sandLayout.vw / 2)).toBeLessThanOrEqual(4);
+  expect(sandLayout.robot.bottom).toBeLessThan(sandLayout.cta.top);
+  expect(sandLayout.profile.top).toBeGreaterThanOrEqual(0);
+  expect(sandLayout.route.bottom).toBeLessThanOrEqual(900);
+  await expect(page.locator('[data-achievements-toggle] img')).toHaveAttribute('src', './public/practice_sign_achievements.webp');
+  await expect(page.locator('[data-learning-path-toggle] img')).toHaveAttribute('src', './public/practice_sign_route.webp');
   await expect(page.locator('.student-learning-continue__art')).toHaveCSS('filter', /22px/);
   await expect(page.locator('.topic-mode-toggle')).toBeHidden();
   await expect(page.locator('#game-start-btn')).toBeHidden();
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  const laptopRailFits = await page.evaluate(() => {
+  const laptopSandFits = await page.evaluate(() => {
     const bounds = selector => document.querySelector(selector).getBoundingClientRect();
     const profile = bounds('.student-learning-hud__profile');
-    const achievements = bounds('.student-learning-achievements');
+    const signLeft = bounds('[data-achievements-toggle]');
+    const cta = bounds('.student-learning-continue');
     const route = bounds('.student-learning-path-toggle--right-rail');
     return {
-      inViewport: profile.top >= 0 && route.bottom <= window.innerHeight,
-      ordered: achievements.top > profile.bottom && route.top > achievements.bottom,
+      inViewport: profile.top >= 0 && signLeft.bottom <= window.innerHeight && route.bottom <= window.innerHeight,
+      ordered: signLeft.right < cta.left && cta.right < route.left,
       noVerticalScroll: document.documentElement.scrollHeight <= document.documentElement.clientHeight
     };
   });
-  expect(laptopRailFits).toEqual({ inViewport: true, ordered: true, noVerticalScroll: true });
+  expect(laptopSandFits).toEqual({ inViewport: true, ordered: true, noVerticalScroll: true });
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator('#game-config-view')).toBeVisible();
@@ -189,6 +178,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
 
   await page.getByRole('button', { name: 'Xem lộ trình đầy đủ' }).click();
   await expect(page.locator('.student-learning-screen--route')).toBeVisible();
+  await expect(page.locator('[data-learning-back-map]')).toHaveCount(0);
   await expect(page.locator('.student-learning-screen--daily')).toHaveCount(0);
   await expect(page.locator('.student-learning-path--full')).toBeVisible();
   await expect(page.locator('.student-learning-route-intro')).toHaveCount(0);

@@ -2007,19 +2007,16 @@ const app = {
                 app.daily.onMapEnter();
                 return;
             }
-            const reducedMotion = typeof window !== 'undefined'
-                && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
             const loginScreen = document.getElementById('login-screen');
             const overlay = document.getElementById('login-portal-cutscene');
             const video = document.getElementById('login-portal-video');
-            const skipBtn = document.getElementById('login-portal-skip');
 
-            if (!reducedMotion && loginScreen && loginScreen.classList.contains('active') && overlay && video) {
+            if (loginScreen && loginScreen.classList.contains('active') && overlay && video) {
                 loginScreen.classList.add('is-portal-unlocking');
                 await new Promise(resolve => window.setTimeout(resolve, 200));
             }
 
-            if (overlay && video && !reducedMotion) {
+            if (overlay && video) {
                 overlay.classList.remove('is-entering-map');
                 overlay.hidden = false;
                 overlay.setAttribute('aria-hidden', 'false');
@@ -2029,7 +2026,7 @@ const app = {
             app.daily.onMapEnter();
             if (loginScreen) loginScreen.classList.remove('is-portal-unlocking');
 
-            if (reducedMotion || !overlay || !video) {
+            if (!overlay || !video) {
                 return;
             }
 
@@ -2043,8 +2040,6 @@ const app = {
                 video.removeEventListener('ended', onEnded);
                 video.removeEventListener('error', onError);
                 video.removeEventListener('timeupdate', onTimeUpdate);
-                window.removeEventListener('keydown', onKeyDown);
-                if (skipBtn) skipBtn.onclick = null;
                 if (immediate) {
                     try { video.pause(); } catch {}
                     overlay.classList.remove('is-entering-map');
@@ -2065,23 +2060,15 @@ const app = {
             const onEnded = () => cleanup(false);
             const onError = () => cleanup(true);
             const onTimeUpdate = () => {
-                if (Number.isFinite(video.duration) && video.duration > 1 && video.currentTime >= video.duration - 0.45) {
-                    cleanup(false);
-                }
-            };
-            const onKeyDown = (event) => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
+                if (Number.isFinite(video.duration) && video.duration > 1 && video.currentTime >= video.duration - 0.35) {
                     cleanup(false);
                 }
             };
 
-            if (skipBtn) skipBtn.onclick = () => cleanup(false);
-            window.addEventListener('keydown', onKeyDown);
             video.addEventListener('ended', onEnded);
             video.addEventListener('error', onError);
             video.addEventListener('timeupdate', onTimeUpdate);
-            hardTimeout = window.setTimeout(() => cleanup(false), 12500);
+            hardTimeout = window.setTimeout(() => cleanup(false), 15000);
 
             try {
                 if (video.preload === 'none') {
@@ -3390,7 +3377,7 @@ const app = {
                             <strong aria-hidden="true">⚑</strong>
                             <span>${esc(plan.release ? `Giáo viên đã mở đến: ${plan.release.label}` : 'Giáo viên chưa đặt mốc · Tạm mở Bài 1')}</span>
                           </div>
-                          <button type="button" class="student-learning-path-toggle" data-learning-path-toggle aria-expanded="true">Quay lại Luyện tập</button>
+                          <button type="button" class="student-learning-path-toggle student-learning-route-close" data-learning-path-toggle aria-expanded="true"><span aria-hidden="true">✕</span><span>Quay lại Luyện tập</span></button>
                         </div>
                       </header>
                       <div class="student-learning-route-board__groups">
@@ -3441,22 +3428,38 @@ const app = {
                       <span class="student-learning-hud__profile-stars player-info-card__stats"><i aria-hidden="true">⭐</i> <b>${esc(studentStars)}</b> Sao</span>
                     </span>
                   </div>
-                  <button type="button" class="student-learning-back-map" data-learning-back-map aria-label="Về bản đồ"><span aria-hidden="true">←</span> Về bản đồ</button>
+                  ${expanded ? '' : '<button type="button" class="student-learning-back-map" data-learning-back-map aria-label="Về bản đồ"><span aria-hidden="true">←</span> Về bản đồ</button>'}
                 </header>`;
+            const achievementsOpen = !expanded && container.dataset.achievementsOpen === 'true';
             const dailyScreenMarkup = `
                 <section class="student-learning-screen student-learning-screen--daily" aria-labelledby="student-learning-title">
                   <h2 id="student-learning-title" class="student-learning-screen__title">Hôm nay mình học gì?</h2>
-                  <aside class="student-learning-achievements" aria-label="Thành tích hôm nay">
-                    <h3><span aria-hidden="true">📋</span> THÀNH TÍCH HÔM NAY</h3>
-                    <ul>
-                      <li><span class="student-learning-achievements__icon" aria-hidden="true">✅</span><span>Hoàn thành bài làm</span><strong data-practice-completed>${dailySummary.completed}</strong></li>
-                      <li><span class="student-learning-achievements__icon" aria-hidden="true">⭐</span><span>Đạt sao</span><strong>${dailySummary.stars}</strong></li>
-                      <li><span class="student-learning-achievements__icon" aria-hidden="true">⏱️</span><span>Thời gian Luyện tập</span><strong data-practice-duration>${dailySummary.minutes} phút${dailySummary.seconds % 60 ? ` ${dailySummary.seconds % 60} giây` : ''}</strong></li>
-                      <li><span class="student-learning-achievements__icon" aria-hidden="true">↗</span><span>Đủ điều kiện làm bài kế tiếp</span><strong data-practice-eligible>${dailySummary.eligible ? 'Đạt' : 'Chưa đạt'}</strong></li>
-                    </ul>
-                    <p class="student-learning-teacher-mark">⚑ Giáo viên đã mở đến: ${esc(plan.release?.label || 'Bài 1')}</p>
-                    <small>${policy.enabled ? `Mỗi lượt cần đạt ${policy.score}/10 để mở bài kế tiếp.` : 'Có thể chọn mọi bài trong mốc giáo viên đã mở.'}</small>
-                  </aside>
+
+                  <div class="student-learning-sand-signs" role="group" aria-label="Bảng thông tin luyện tập">
+                    <button type="button" class="student-learning-sand-sign student-learning-sand-sign--achievements" data-achievements-toggle aria-haspopup="dialog" aria-expanded="${achievementsOpen ? 'true' : 'false'}" aria-controls="student-learning-achievements-modal" aria-label="Thành tích hôm nay">
+                      <img class="student-learning-sand-sign__art" src="./public/practice_sign_achievements.webp" alt="">
+                    </button>
+                    <button type="button" class="student-learning-sand-sign student-learning-sand-sign--route student-learning-path-toggle student-learning-path-toggle--right-rail" data-learning-path-toggle aria-expanded="false" aria-label="Xem lộ trình đầy đủ">
+                      <img class="student-learning-sand-sign__art" src="./public/practice_sign_route.webp" alt="">
+                    </button>
+                  </div>
+
+                  <div id="student-learning-achievements-modal" class="student-learning-modal-backdrop${achievementsOpen ? ' is-open' : ''}" data-achievements-modal ${achievementsOpen ? '' : 'hidden'}>
+                    <aside class="student-learning-achievements" role="dialog" aria-modal="true" aria-labelledby="student-learning-achievements-heading">
+                      <div class="student-learning-achievements__header">
+                        <h3 id="student-learning-achievements-heading"><span aria-hidden="true">📋</span> THÀNH TÍCH HÔM NAY</h3>
+                        <button type="button" class="student-learning-modal-close" data-achievements-close aria-label="Đóng Thành tích hôm nay"><span aria-hidden="true">✕</span><span>Đóng</span></button>
+                      </div>
+                      <ul>
+                        <li><span class="student-learning-achievements__icon" aria-hidden="true">✅</span><span>Hoàn thành bài làm</span><strong data-practice-completed>${dailySummary.completed}</strong></li>
+                        <li><span class="student-learning-achievements__icon" aria-hidden="true">⭐</span><span>Đạt sao</span><strong>${dailySummary.stars}</strong></li>
+                        <li><span class="student-learning-achievements__icon" aria-hidden="true">⏱️</span><span>Thời gian Luyện tập</span><strong data-practice-duration>${dailySummary.minutes} phút${dailySummary.seconds % 60 ? ` ${dailySummary.seconds % 60} giây` : ''}</strong></li>
+                        <li><span class="student-learning-achievements__icon" aria-hidden="true">↗</span><span>Đủ điều kiện làm bài kế tiếp</span><strong data-practice-eligible>${dailySummary.eligible ? 'Đạt' : 'Chưa đạt'}</strong></li>
+                      </ul>
+                      <p class="student-learning-teacher-mark">⚑ Giáo viên đã mở đến: ${esc(plan.release?.label || 'Bài 1')}</p>
+                      <small>${policy.enabled ? `Mỗi lượt cần đạt ${policy.score}/10 để mở bài kế tiếp.` : 'Có thể chọn mọi bài trong mốc giáo viên đã mở.'}</small>
+                    </aside>
+                  </div>
 
                   ${recommended ? `<section class="student-learning-mission" data-learning-focus="${recommended.state === 'completed' ? 'review' : 'next'}" aria-labelledby="student-learning-mission-title">
                     <h3 id="student-learning-mission-title">${esc(missionTitle)}</h3>
@@ -3467,7 +3470,6 @@ const app = {
 
                   ${isFallbackTopicPlan ? `<aside class="student-learning-notice" role="note"><span aria-hidden="true">ℹ</span><p>Môn này chưa có danh mục Bài học chính thức trong hệ thống. Bạn vẫn được luyện theo Chủ đề hiện tại; khi giáo viên cập nhật danh mục, lộ trình sẽ tự hiển thị theo từng Bài.</p></aside>` : (!plan.release ? `<aside class="student-learning-notice student-learning-notice--guardrail" role="note"><span aria-hidden="true">🛡</span><p>Giáo viên chưa đặt mốc tiến độ. Hệ thống tạm mở Bài 1 để bạn không làm trước nội dung chưa học.</p></aside>` : '')}
                   <section class="student-learning-path student-learning-path--compact" aria-label="Các bước học gần đây"><div class="student-learning-path__list">${compactPathMarkup}</div></section>
-                  <button type="button" class="student-learning-path-toggle student-learning-path-toggle--right-rail" data-learning-path-toggle aria-expanded="false"><span class="student-learning-path-toggle__icon" aria-hidden="true"><img src="./public/student-learning-route-icon.svg" alt=""></span><span>Xem lộ trình đầy đủ</span></button>
                 </section>`;
             const routeScreenMarkup = `
                 <section class="student-learning-screen student-learning-screen--route" aria-label="Lộ trình học tập">
@@ -3504,7 +3506,45 @@ const app = {
                     });
                 });
             });
+            const achievementsModal = container.querySelector('[data-achievements-modal]');
+            const achievementsToggle = container.querySelector('[data-achievements-toggle]');
+            const achievementsClose = container.querySelector('[data-achievements-close]');
+            const setAchievementsModalOpen = open => {
+                container.dataset.achievementsOpen = String(Boolean(open));
+                if (!achievementsModal) return;
+                achievementsModal.hidden = !open;
+                achievementsModal.classList.toggle('is-open', Boolean(open));
+                achievementsToggle?.setAttribute('aria-expanded', String(Boolean(open)));
+                if (open) {
+                    achievementsClose?.focus();
+                } else {
+                    achievementsToggle?.focus();
+                }
+            };
+            achievementsToggle?.addEventListener('click', () => setAchievementsModalOpen(true));
+            achievementsClose?.addEventListener('click', () => setAchievementsModalOpen(false));
+            achievementsModal?.addEventListener('click', event => {
+                if (event.target === achievementsModal) setAchievementsModalOpen(false);
+            });
+            if (this._learningHomeEscHandler) {
+                document.removeEventListener('keydown', this._learningHomeEscHandler);
+            }
+            this._learningHomeEscHandler = event => {
+                if (event.key !== 'Escape') return;
+                const cfgView = document.getElementById('game-config-view');
+                if (!cfgView || cfgView.hidden || getComputedStyle(cfgView).display === 'none') return;
+                if (container.dataset.achievementsOpen === 'true') {
+                    event.preventDefault();
+                    setAchievementsModalOpen(false);
+                } else if (container.dataset.expanded === 'true') {
+                    event.preventDefault();
+                    container.dataset.expanded = 'false';
+                    this.renderStudentLearningHome(classlevel);
+                }
+            };
+            document.addEventListener('keydown', this._learningHomeEscHandler);
             container.querySelector('[data-learning-path-toggle]')?.addEventListener('click', event => {
+                container.dataset.achievementsOpen = 'false';
                 container.dataset.expanded = String(event.currentTarget.getAttribute('aria-expanded') !== 'true');
                 this.renderStudentLearningHome(classlevel);
             });

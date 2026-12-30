@@ -82,7 +82,7 @@ console.log('Phase 1 Deep-Cyan Neon-Model Map & Hotfix v8 layout/pedestal/auth c
 // 7. Post-login full-screen 16:9 gear-portal video transition into World Map
 assert.match(html, /id="login-portal-cutscene"[^>]*hidden/);
 assert.match(html, /id="login-portal-video"[^>]*src="\.\/public\/login_portal_open\.mp4"[^>]*preload="none"/);
-assert.match(html, /id="login-portal-skip"/);
+assert.doesNotMatch(html, /id="login-portal-skip"/);
 assert.match(phase1Css, /#login-screen\.is-portal-unlocking \.login-artwork-anchor/);
 assert.match(phase1Css, /\.login-portal-cutscene\.is-entering-map/);
 assert.match(main, /async openMapWithPortalCutscene\(\)/);
@@ -123,3 +123,24 @@ assert.doesNotMatch(weeklyPointsJs, /index % 6/);
 assert.doesNotMatch(weeklyWorkspaceJs, /index % 6/);
 assert.match(weeklyPointsJs, /this\.classroomCardToneAttrs\(index\)/);
 assert.match(questMgmtJs, /classroomUniquePalettes:\s*\[/);
+
+// 9. Unified 3D Aztec Login Frame + Practice Sand Signboards, Mèo Máy Between 2 Stairs & Top-Right Profile Contracts
+const studentLearningCss = fs.readFileSync('src/student-learning.css', 'utf8');
+for (const p of [
+  'public/login_frame.webp',
+  'public/student-practice-space.png',
+  'public/practice_sign_achievements.webp',
+  'public/practice_sign_route.webp',
+]) {
+  assert.ok(fs.existsSync(p), `Missing 3D UI asset: ${p}`);
+}
+assert.match(phase1Css, /#login-screen \.login-panel-frame\s*\{[\s\S]*?transform:\s*none\s*!important;[\s\S]*?opacity:\s*1\s*!important;/);
+assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-hud__profile\s*\{[\s\S]*?right:\s*clamp\(20px,\s*2\.6vw,\s*44px\)\s*!important;[\s\S]*?left:\s*auto\s*!important;/);
+assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-practice-robot\s*\{[\s\S]*?left:\s*50%\s*!important;[\s\S]*?bottom:\s*27\.6%\s*!important;[\s\S]*?width:\s*clamp\(156px,\s*13\.8vw,\s*204px\)\s*!important;/);
+assert.match(main, /data-achievements-toggle/);
+assert.match(main, /id="student-learning-achievements-modal"/);
+assert.match(main, /data-achievements-close/);
+assert.match(main, /practice_sign_achievements\.webp/);
+assert.match(main, /practice_sign_route\.webp/);
+
+assert.match(main, /\$\{expanded \? '' : '<button type="button" class="student-learning-back-map"/);
