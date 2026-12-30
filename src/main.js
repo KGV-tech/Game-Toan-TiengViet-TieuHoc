@@ -45,8 +45,8 @@ const SUPABASE_LIST_PROJECTIONS = Object.freeze({
     game_users: 'id,username,fullname,role,approved,classlevel,class_name,gender,history,totalscore,stars,energy,energy_date,daily_gift_date,daily_gift_streak,total_stars_earned,last_practice_date,practice_streak,lucky_spin_date,lucky_spin_count,avatar_key,auth_user_id',
     // Keep this list aligned with the legacy production table. Structured
     // template fields are stored in question_templates and generated in the
-    // browser; game_questions only has the original flat question columns.
-    game_questions: 'id,classlevel,subject,semester,topic,type,q,options,ans,explanation,imageurl,created_at',
+    // browser; game_questions keeps structured fields together.
+    game_questions: 'id,classlevel,subject,semester,topic,type,q,options,ans,explanation,imageurl,created_at,question_structure',
     question_templates: 'id,name,classlevel,subject,semester,topic,lesson,question_type,generator_key,prompt_template,config,is_active,created_at,updated_at',
     game_exams: 'id,name,classlevel,subject,period,questions',
     game_worksheets: 'id,name,classlevel,subject,period,questions',
@@ -287,8 +287,15 @@ const app = {
         },
         normalizeSupabaseRow(table, row) {
             if (table !== 'game_questions' || !row || typeof row !== 'object') return row;
-            if (!Object.prototype.hasOwnProperty.call(row, 'imageurl')) return row;
-            return { ...row, imageUrl: row.imageurl };
+            const { question_structure, ...flat } = row;
+            const image = row.imageurl ?? row.imageUrl;
+            return { ...question_structure, ...flat, imageUrl: image };
+        },
+        toServerQuestion(input) {
+            const { id, classlevel, subject, semester, topic, type, q, options, ans, explanation,
+                imageUrl, imageurl, created_at, question_structure, ...structure } = input;
+            return { ...(id ? {id} : {}), classlevel, subject, semester, topic, type, q, options, ans,
+                explanation, imageurl: imageUrl ?? imageurl ?? null, question_structure: structure };
         },
         applySupabaseScopeQuery(query, filters = []) {
             let scoped = query;
@@ -1177,11 +1184,11 @@ const app = {
                         if (payload.new && app.scope && !app.scope.isRecordActive(payload.new)) return;
                         console.log('Realtime DB Change received (Questions)!', payload);
                         if (payload.eventType === 'INSERT') {
-                            if (!this.libraryQuestions.find(q => q.id === payload.new.id)) this.libraryQuestions.push(payload.new);
+                            if (!this.libraryQuestions.find(q => q.id === payload.new.id)) this.libraryQuestions.push(this.normalizeSupabaseRow('game_questions',payload.new));
                             this.hydrateQuestionLessons(this.libraryQuestions);
                         } else if (payload.eventType === 'UPDATE') {
                             const idx = this.libraryQuestions.findIndex(q => q.id === payload.new.id);
-                            if (idx > -1) this.libraryQuestions[idx] = payload.new;
+                            if (idx > -1) this.libraryQuestions[idx] = this.normalizeSupabaseRow('game_questions',payload.new);
                             this.hydrateQuestionLessons(this.libraryQuestions);
                         } else if (payload.eventType === 'DELETE') {
                             this.libraryQuestions = this.libraryQuestions.filter(q => q.id !== payload.old.id);
@@ -1521,7 +1528,7 @@ const app = {
             const cache = () => app.safeStorage.setItem('game_libraryQuestions', JSON.stringify(this.libraryQuestions));
             cache();
             if (!window.supabase) return null;
-            const toServerQuestion = ({ lesson, ...question }) => question;
+            const toServerQuestion = question => this.toServerQuestion(question);
             try {
                 const existing = this.libraryQuestions.filter(q => q.id);
                 for (let i = 0; i < existing.length; i += 500) {
@@ -1535,7 +1542,7 @@ const app = {
                 const pending = this.libraryQuestions.filter(q => !q.id);
                 for (let i = 0; i < pending.length; i += 500) {
                     const original = pending.slice(i, i + 500);
-                    const batch = original.map(({ id, lesson, ...question }) => question);
+                    const batch = original.map(toServerQuestion);
                     const { data, error } = await supabaseClient.from('game_questions').insert(batch).select('id');
                     if (error) return error;
                     if (!Array.isArray(data) || data.length !== original.length || data.some(row => !row.id)) {
