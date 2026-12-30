@@ -879,20 +879,34 @@
     <!-- Modal Kết Quả Chung -->
     <div id="result-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-msg" aria-hidden="true">
       <div class="modal-content glass-container-xl result-layout">
+        <div class="result-temple-crest">
+          <h2 id="result-title" class="title-glow">Bảng Chiến Tích</h2>
+        </div>
         <div class="result-left">
-          <h2 id="result-title" class="title-glow">Kết Quả</h2>
-          <div class="score-circle">
-            <span id="result-score">0</span><span class="max-score">/10</span>
+          <div class="result-hero-stage">
+            <div class="result-mascot-wrap" aria-hidden="true">
+              <img id="result-cat-img" src="./public/robot_cat_happy.webp" alt="" loading="lazy" decoding="async">
+              <span class="result-mascot-plinth"></span>
+            </div>
+            <div class="score-circle">
+              <div class="score-circle__numbers">
+                <span id="result-score">0</span><span class="max-score">/10</span>
+              </div>
+              <small class="score-circle__unit">ĐIỂM</small>
+            </div>
+          </div>
+          <div class="result-badges">
+            <button id="bonus-candies-container" type="button" class="bonus-reward-button" aria-label="Nhận sao thưởng" style="display:none;" onclick="app.game.claimBonus()"></button>
+            <div id="result-unlock-badge" class="result-unlock-badge" hidden></div>
           </div>
           <p id="result-msg" class="msg-text"></p>
-          <button id="bonus-candies-container" type="button" class="bonus-reward-button" aria-label="Nhận sao thưởng" style="display:none; margin: 15px auto; flex-wrap: wrap;" onclick="app.game.claimBonus()"></button>
-          <br>
-          <button type="button" class="btn-exit-gray asset-button asset-button--exit" onclick="app.game.closeResult()" aria-label="Thoát">
+          <button type="button" class="btn-exit-gray asset-button asset-button--exit result-return-btn" onclick="app.game.closeResult()" aria-label="Quay về Luyện tập">
             <img src="./public/ui/buttons/group1/exit.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <span class="result-return-btn__label">Quay về Luyện tập</span>
           </button>
         </div>
         <div class="result-right">
-          <h3>Chi tiết bài làm</h3>
+          <div class="result-right__header"><h3>Chi tiết bài làm</h3></div>
           <div id="result-details" class="details-box scroll-box"></div>
         </div>
       </div>

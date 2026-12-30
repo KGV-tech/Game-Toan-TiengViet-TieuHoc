@@ -149,3 +149,17 @@ assert.match(main, /\$\{expanded \? '' : '<button type="button" class="student-l
 assert.match(studentLearningCss, /#game-config-view:has\(\.student-learning-shell--mockup\[data-view="daily"\]\) > \.station-shell\s*\{[\s\S]*?width:\s*100vw\s*!important;[\s\S]*?height:\s*100dvh\s*!important;[\s\S]*?isolation:\s*auto\s*!important;/);
 assert.match(studentLearningCss, /@media \(max-height: 560px\)[\s\S]*?#game-play-view \.play-center[\s\S]*?overflow-y:\s*auto\s*!important;/);
 assert.match(studentLearningCss, /@media \(max-height: 560px\)[\s\S]*?#game-play-view \.multi-choice-subquestion[\s\S]*?min-height:\s*max-content\s*!important;[\s\S]*?overflow:\s*visible\s*!important;/);
+
+// 11. 3D Golden Aztec Clockwork Gear Score Meter (#game-progress-ring)
+assert.ok(fs.existsSync('public/ui/golden_score_gear.webp'), 'Missing 3D Golden Score Gear asset');
+assert.match(studentLearningCss, /golden_score_gear\.webp/);
+assert.match(main, /--gear-angle/);
+
+// 12. Full Gameplay Sanctuary Suite (Proposals 1-4 + Synchronized 3D Temple Kiểm tra / Tiếp tục)
+assert.ok(fs.existsSync('public/pyramid_bg.webp'), 'Missing temple sanctuary gameplay background');
+assert.ok(fs.existsSync('public/ui/cat_rune_halo.webp'), 'Missing Aztec rune halo behind Mèo Máy');
+assert.match(studentLearningCss, /cat_rune_halo\.webp/);
+assert.match(main, /launchGoldenGearSparks/);
+assert.match(main, /: 'Kết quả'\) : 'Tiếp tục'/);
+assert.match(html, /id="result-title"[^>]*>Bảng Chiến Tích<\/h2>/);
+assert.match(html, /id="result-cat-img"/);

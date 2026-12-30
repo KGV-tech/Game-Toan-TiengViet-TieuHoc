@@ -2486,12 +2486,53 @@ const app = {
             if (cleanExp === cleanAns) return false;
             return true;
         },
+        launchGoldenGearSparks(ring) {
+            const playView = document.getElementById('game-play-view');
+            if (!playView || !ring) return;
+            if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+            const ringRect = ring.getBoundingClientRect();
+            if (!ringRect.width || !ringRect.height) return;
+            const sourceEl = playView.querySelector(
+                '.multi-choice-subquestion__option.selected.correct, .ans-btn.correct, .option-btn.correct, .magic-input.correct, .fill-input.correct, .answer-state-correct, .tf-statement__choices button.selected.correct-fill, .selection-tile--correct, .complete-table__correct'
+            ) || document.getElementById('game-options-container') || document.getElementById('game-question-container');
+            if (!sourceEl) return;
+            const srcRect = sourceEl.getBoundingClientRect();
+            const playRect = playView.getBoundingClientRect();
+            const startX = (srcRect.left + srcRect.width * 0.65) - playRect.left;
+            const startY = (srcRect.top + srcRect.height * 0.5) - playRect.top;
+            const endX = (ringRect.left + ringRect.width * 0.5) - playRect.left;
+            const endY = (ringRect.top + ringRect.height * 0.5) - playRect.top;
+            const layer = document.createElement('div');
+            layer.className = 'gear-spark-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            const sparkCount = 14;
+            for (let i = 0; i < sparkCount; i++) {
+                const spark = document.createElement('span');
+                spark.className = i % 3 === 0 ? 'gear-energy-spark gear-energy-spark--star' : 'gear-energy-spark';
+                const jitterX = (i % 4 - 1.5) * 12;
+                const jitterY = ((i * 7) % 5 - 2) * 8;
+                const sx = startX + jitterX;
+                const sy = startY + jitterY;
+                const arcLift = -28 - (i % 4) * 14;
+                spark.style.left = `${Math.round(sx)}px`;
+                spark.style.top = `${Math.round(sy)}px`;
+                spark.style.setProperty('--spark-dx', `${Math.round(endX - sx)}px`);
+                spark.style.setProperty('--spark-dy', `${Math.round(endY - sy)}px`);
+                spark.style.setProperty('--spark-mid-x', `${Math.round((endX - sx) * 0.52)}px`);
+                spark.style.setProperty('--spark-mid-y', `${Math.round((endY - sy) * 0.48 + arcLift)}px`);
+                spark.style.animationDelay = `${i * 26}ms`;
+                layer.appendChild(spark);
+            }
+            playView.appendChild(layer);
+            setTimeout(() => { if (layer.isConnected) layer.remove(); }, 1450);
+        },
         animateScorePoints(points) {
             const ring = document.getElementById('game-progress-ring');
             if (ring) {
-                ring.classList.remove('ring-pulse');
+                ring.classList.remove('ring-pulse', 'is-gear-energized');
                 void ring.offsetWidth;
-                ring.classList.add('ring-pulse');
+                ring.classList.add('ring-pulse', 'is-gear-energized');
+                this.launchGoldenGearSparks(ring);
             }
             const valueEl = document.getElementById('game-progress-value');
             if (valueEl) {
@@ -2501,13 +2542,14 @@ const app = {
             }
             const panel = document.getElementById('game-progress-panel');
             if (!panel) return;
+            panel.querySelectorAll('.score-float-badge').forEach(el => el.remove());
             const badge = document.createElement('div');
             badge.className = 'score-float-badge';
-            const formatted = points % 1 === 0 ? points : points.toFixed(2).replace('.', ',');
-            badge.textContent = `+${formatted} điểm`;
+            const formatted = points % 1 === 0 ? points : Number(points.toFixed(2)).toString().replace('.', ',');
+            badge.innerHTML = `<span aria-hidden="true">✦</span> +${formatted} điểm`;
             badge.setAttribute('aria-hidden', 'true');
             panel.appendChild(badge);
-            setTimeout(() => { if (badge.isConnected) badge.remove(); }, 1400);
+            setTimeout(() => { if (badge.isConnected) badge.remove(); }, 1650);
         },
         questionsPerRound: 10,
         templateGeneratorsByTopic: {
@@ -4409,7 +4451,15 @@ const app = {
             const score = Number(this.state.score) || 0;
             const scoreText = Number.isInteger(score) ? String(score) : String(Number(score.toFixed(2)));
 
+            const gearAngle = Math.round((this.state.currentIdx || 0) * 90 + completed * 30 + score * 60);
             ring.style.setProperty('--ring-progress', `${percentage}%`);
+            ring.style.setProperty('--gear-angle', `${gearAngle}deg`);
+            if (this._lastRenderedGearScore !== undefined && score > this._lastRenderedGearScore) {
+                ring.classList.remove('is-gear-energized');
+                void ring.offsetWidth;
+                ring.classList.add('is-gear-energized');
+            }
+            this._lastRenderedGearScore = score;
             ring.setAttribute('aria-label', `${scoreText} điểm, hoàn thành ${completed} trên ${total} ý`);
             const value = document.getElementById('game-progress-value');
             const completedValue = document.getElementById('game-progress-completed');
@@ -5620,9 +5670,16 @@ const app = {
                 }
                 const happyImage = basePet === 'robot_cat' ? 'robot_cat_happy.webp' : `${basePet}_happy.png`;
                 if (!this.state.teamCompetition) document.getElementById('play-cat-img').src = `./public/${happyImage}`;
-                bubble.innerHTML = `<span class="cat-bubble-text cat-bubble-text--correct">Hoan hô!<br>Bạn giỏi quá!</span>`;
+                const cheers = [
+                    'Tuyệt vời!<br>Chuẩn rồi!',
+                    'Hoan hô!<br>Khớp bánh răng rồi!',
+                    'Xuất sắc!<br>Bạn giỏi quá!',
+                    'Đỉnh quá!<br>Tiếp tục phát huy nhé!'
+                ];
+                const cheerLine = cheers[(this.state.currentIdx || 0) % cheers.length];
+                bubble.innerHTML = `<span class="cat-bubble-text cat-bubble-text--correct">${cheerLine}</span>`;
             } else {
-                app.playSound('wrong');
+                app.playSound(scoreResult.points > 0 ? 'correct' : 'wrong');
 
                 const user = app.data.currentUser;
                 let basePet = 'robot_cat';
@@ -5631,9 +5688,20 @@ const app = {
                     basePet = equipped.split('.')[0];
                     if (basePet === 'cat_normal' || basePet === 'robot_cat_normal_transparent' || basePet === 'robot_cat_normal') basePet = 'robot_cat';
                 }
-                const sadImage = basePet === 'robot_cat' ? 'robot_cat_sad.webp' : `${basePet}_sad.png`;
-                if (!this.state.teamCompetition) document.getElementById('play-cat-img').src = `./public/${sadImage}`;
-                bubble.innerHTML = `<span class="cat-bubble-text cat-bubble-text--encourage">Cố lên nhé!<br>Xem lại bài nào!</span>`;
+                if (scoreResult.points > 0) {
+                    const happyImage = basePet === 'robot_cat' ? 'robot_cat_happy.webp' : `${basePet}_happy.png`;
+                    if (!this.state.teamCompetition) document.getElementById('play-cat-img').src = `./public/${happyImage}`;
+                    const formattedPts = scoreResult.points % 1 === 0 ? scoreResult.points : Number(scoreResult.points.toFixed(2)).toString().replace('.', ',');
+                    bubble.innerHTML = `<span class="cat-bubble-text cat-bubble-text--correct">Khá lắm!<br>Ghi thêm +${formattedPts} điểm!</span>`;
+                } else {
+                    const sadImage = basePet === 'robot_cat' ? 'robot_cat_sad.webp' : `${basePet}_sad.png`;
+                    if (!this.state.teamCompetition) document.getElementById('play-cat-img').src = `./public/${sadImage}`;
+                    const encourages = [
+                        'Cố lên nhé!<br>Xem lời giải nào!',
+                        'Không sao đâu!<br>Thử sức câu sau nhé!'
+                    ];
+                    bubble.innerHTML = `<span class="cat-bubble-text cat-bubble-text--encourage">${encourages[(this.state.currentIdx || 0) % encourages.length]}</span>`;
+                }
             }
 
             let explanation = String(q.explanation || q.hint || '').trim()
@@ -5671,7 +5739,7 @@ const app = {
 
             document.getElementById('game-score').textContent = this.state.score;
             this.updateProgressPanel();
-            if (scoreResult.points > 0) {
+            if (scoreResult.points > 0 && !isCorrect) {
                 this.animateScorePoints(scoreResult.points);
             }
 
@@ -5679,7 +5747,7 @@ const app = {
 
             const isLast = this.state.currentIdx === this.state.questions.length - 1;
             const isAdmin = app.data.currentUser && app.data.currentUser.role?.toLowerCase() === 'admin';
-            const nextActionLabel = isLast ? (isAdmin ? 'Kết thúc' : 'Kết quả') : 'Tiếp theo';
+            const nextActionLabel = isLast ? (isAdmin ? 'Kết thúc' : 'Kết quả') : 'Tiếp tục';
             btnCheck.classList.remove('is-check');
             btnCheck.classList.add('is-next');
             document.getElementById('submit-ans-text').textContent = nextActionLabel;
@@ -5791,36 +5859,59 @@ const app = {
             }
 
             const scoreEl = document.getElementById('result-score');
-            const scoreCircle = scoreEl.parentElement;
-            scoreEl.innerHTML = finalScore;
-            
-            // Apply colors and glowing based on score
-            if (finalScore < 5) {
-                scoreCircle.style.color = '#ef4444'; // Red
-                scoreCircle.style.textShadow = '0 0 20px rgba(239, 68, 68, 0.6)';
-            } else if (finalScore < 8) {
-                scoreCircle.style.color = '#eab308'; // Yellow
-                scoreCircle.style.textShadow = '0 0 20px rgba(234, 179, 8, 0.6)';
-            } else if (finalScore < 10) {
-                scoreCircle.style.color = '#3b82f6'; // Blue
-                scoreCircle.style.textShadow = '0 0 20px rgba(59, 130, 246, 0.6)';
-            } else {
-                scoreCircle.style.color = '#22c55e'; // Green
-                scoreCircle.style.textShadow = '0 0 20px rgba(34, 197, 94, 0.6)';
-                scoreEl.innerHTML = finalScore + '<span style="color:#fde047; font-size:3rem; text-shadow:0 0 20px #fde047; position:absolute; top:-20px; right:-30px;">⭐</span>';
+            const scoreCircle = scoreEl.closest('.score-circle') || scoreEl.parentElement;
+            const formattedFinalScore = Number.isInteger(Number(finalScore))
+                ? String(finalScore)
+                : String(Number(Number(finalScore).toFixed(2)));
+            scoreEl.textContent = formattedFinalScore;
+            scoreCircle.dataset.tier = finalScore >= 8 ? 'gold' : finalScore >= 5 ? 'amber' : 'retry';
+            const totalResultQuestions = Math.max(1, Number((this.state.questions || []).length) || 10);
+            const resultGearPct = Math.max(0, Math.min(100, Math.round((Number(finalScore || 0) / totalResultQuestions) * 100)));
+            scoreCircle.style.setProperty('--result-gear-progress', `${resultGearPct}%`);
+            scoreCircle.style.removeProperty('color');
+            scoreCircle.style.removeProperty('text-shadow');
+
+            const resultCatImg = document.getElementById('result-cat-img');
+            if (resultCatImg) {
+                resultCatImg.src = finalScore >= 8
+                    ? './public/robot_cat_happy.webp'
+                    : finalScore >= 5
+                        ? './public/robot_cat_normal.webp'
+                        : './public/robot_cat_sad.webp';
+            }
+
+            const unlockBadge = document.getElementById('result-unlock-badge');
+            if (unlockBadge) {
+                const policy = app.learningPath?.getPracticePolicy?.(app.data.settings, this.state.subject) || { enabled: true, score: 8 };
+                if (this.state.examName) {
+                    unlockBadge.hidden = false;
+                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--exam';
+                    unlockBadge.innerHTML = `<span aria-hidden="true">🏅</span><span>Hoàn thành đề: ${app.data.sanitizeHTML(this.state.examName)}</span>`;
+                } else if (!policy.enabled || finalScore >= policy.score) {
+                    unlockBadge.hidden = false;
+                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--unlocked';
+                    unlockBadge.innerHTML = `<span aria-hidden="true">🔓</span><span>Đã đủ điều kiện mở Bài tiếp theo!</span>`;
+                } else {
+                    unlockBadge.hidden = false;
+                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--target';
+                    unlockBadge.innerHTML = `<span aria-hidden="true">🎯</span><span>Đạt ${policy.score}/10 điểm để mở Bài tiếp theo</span>`;
+                }
+            }
+
+            const returnLabelEl = document.querySelector('#result-modal .result-return-btn__label');
+            if (returnLabelEl) {
+                returnLabelEl.textContent = this.state.examName ? 'Quay về Giải đề' : 'Quay về Luyện tập';
             }
 
             document.getElementById('result-msg').textContent = msg;
 
             const chestContainer = document.getElementById('bonus-candies-container');
             if (starsEarned > 0) {
-                chestContainer.style.display = 'flex';
+                chestContainer.style.display = 'inline-flex';
                 chestContainer.disabled = false;
                 chestContainer.setAttribute('aria-hidden', 'false');
                 chestContainer.setAttribute('aria-label', `Nhận ${starsEarned} sao thưởng`);
-                chestContainer.style.justifyContent = 'center';
-                chestContainer.style.gap = '10px';
-                chestContainer.innerHTML = Array(starsEarned).fill('<img src="./public/star-gold-3d.svg" style="width:60px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5)); transition: transform 0.2s;" onmouseover="this.style.transform=\\\'scale(1.1)\\\'" onmouseout="this.style.transform=\\\'scale(1)\\\'">').join('');
+                chestContainer.innerHTML = `<span class="result-star-pill__plus">+${starsEarned}</span><img src="./public/star-gold-3d.svg" alt="" aria-hidden="true"><span class="result-star-pill__text">Sao thưởng · Chạm để nhận!</span>`;
                 chestContainer.onclick = () => this.claimBonus();
             } else {
                 chestContainer.style.display = 'none';
@@ -5844,16 +5935,21 @@ const app = {
                                 const corPairs = d.correct ? d.correct.split(', ') : [];
                                 ansHtml = selPairs.map(sp => {
                                     const isPairCorrect = corPairs.includes(sp);
-                                    return `<span style="color:${isPairCorrect ? '#4ade80' : '#f87171'}">${isPairCorrect ? '✅' : '❌'} ${app.data.sanitizeHTML(sp)}</span>`;
-                                }).join('<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
+                                    return `<span style="color:${isPairCorrect ? '#4ade80' : '#f87171'}">${isPairCorrect ? '✓' : '✕'} ${app.data.sanitizeHTML(sp)}</span>`;
+                                }).join('<br>');
                             } else {
-                                ansHtml = `<span style="color:${d.isCorrect ? '#4ade80' : '#f87171'}">${d.isCorrect ? '✅' : '❌'} ${app.data.sanitizeHTML(d.selected || 'Bỏ trống')}</span>`;
+                                ansHtml = `<span style="color:${d.isCorrect ? '#4ade80' : '#f87171'}">${app.data.sanitizeHTML(d.selected || 'Bỏ trống')}</span>`;
                             }
                             return `
-                    <div style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                      <b>${i + 1}.</b> ${this.formatHistoryQuestion(d)} <br>
-                      Bạn chọn: ${ansHtml} <br>
-                      ${!d.isCorrect ? `<span style="color:#4ade80">Đáp án: ${app.data.sanitizeHTML(d.correct)}</span>` : ''}
+                    <div class="result-detail-item ${d.isCorrect ? 'is-correct' : 'is-wrong'}">
+                      <div class="result-detail-item__body">
+                        <div class="result-detail-item__question"><strong class="result-detail-item__num">Câu ${i + 1}:</strong> ${this.formatHistoryQuestion(d)}</div>
+                        <div class="result-detail-item__meta">
+                          <span class="result-detail-item__chosen">Bạn chọn: ${ansHtml}</span>
+                          ${!d.isCorrect ? `<span class="result-detail-item__answer" style="color:#4ade80">Đáp án đúng: ${app.data.sanitizeHTML(d.correct)}</span>` : ''}
+                        </div>
+                      </div>
+                      <span class="result-detail-item__badge ${d.isCorrect ? 'is-correct' : 'is-wrong'}" aria-hidden="true">${d.isCorrect ? '✓' : '✕'}</span>
                     </div>
                   `;
                         }).join('');

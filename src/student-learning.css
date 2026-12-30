@@ -6403,3 +6403,1222 @@ html[data-theme="light"] #game-play-view .angle-count-title { color: #026084; }
         padding: 8px 10px !important;
     }
 }
+
+/* ==========================================================================
+   3D Golden Aztec Clockwork Gear Score Meter (#game-progress-ring)
+   - Outer sculpted 12-tooth 3D golden gear (::after) rotates 30deg per step
+   - Middle molten-gold & emerald/cyan progress arc (--ring-progress)
+   - Inner score dial (::before) preserves Dark & Light (#b5e1f2 / #0f172a) contrast
+   ========================================================================== */
+#game-play-view .game-progress-ring {
+    --ring-progress: 0%;
+    --gear-angle: 0deg;
+    position: relative !important;
+    display: grid !important;
+    place-items: center !important;
+    width: clamp(148px, 11.4vw, 174px) !important;
+    aspect-ratio: 1 !important;
+    box-sizing: border-box !important;
+    padding: 19% !important;
+    border-radius: 50% !important;
+    background: conic-gradient(
+        from -90deg,
+        #ffd859 0 calc(var(--ring-progress, 0%) * 0.82),
+        #38f2d2 calc(var(--ring-progress, 0%) * 0.82) var(--ring-progress, 0%),
+        rgba(15, 48, 74, 0.90) var(--ring-progress, 0%) 100%
+    ) !important;
+    background-clip: content-box !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+#game-play-view .game-progress-ring::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 27% !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 50% 30%, #143d63 0%, #092038 66%, #051322 100%) !important;
+    box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 1.5px rgba(255, 214, 102, 0.36) !important;
+    z-index: 1 !important;
+}
+
+#game-play-view .game-progress-ring::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: url('../public/ui/golden_score_gear.webp') center / contain no-repeat !important;
+    transform: rotate(var(--gear-angle, 0deg)) !important;
+    transition: transform 540ms cubic-bezier(0.22, 1.28, 0.36, 1), filter 280ms ease !important;
+    filter:
+        drop-shadow(0 8px 16px rgba(0, 0, 0, 0.50))
+        drop-shadow(0 0 14px rgba(255, 200, 72, 0.28)) !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+}
+
+#game-play-view .game-progress-ring.is-gear-energized::after {
+    animation: golden-gear-score-pulse 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes golden-gear-score-pulse {
+    0% {
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(255, 200, 72, 0.3));
+    }
+    45% {
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(255, 224, 102, 0.92)) brightness(1.14);
+    }
+    100% {
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(255, 200, 72, 0.28));
+    }
+}
+
+#game-play-view .game-progress-ring__content {
+    position: relative !important;
+    z-index: 3 !important;
+    display: grid !important;
+    justify-items: center !important;
+    line-height: 1 !important;
+}
+
+#game-play-view .game-progress-ring__content strong {
+    color: #fff4c2 !important;
+    font-size: clamp(1.38rem, 2.05vw, 1.88rem) !important;
+    font-weight: 900 !important;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), 0 0 12px rgba(255, 210, 86, 0.34) !important;
+}
+
+#game-play-view .game-progress-ring__content small {
+    margin-top: 3px !important;
+    color: #ffd97d !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+}
+
+/* Light Mode: preserve #b5e1f2 core & #0f172a score contrast inside the 3D Golden Gear */
+html[data-theme="light"] #game-play-view .game-progress-ring {
+    background: conic-gradient(
+        from -90deg,
+        #f59e0b 0 calc(var(--ring-progress, 0%) * 0.82),
+        #0284c7 calc(var(--ring-progress, 0%) * 0.82) var(--ring-progress, 0%),
+        #99d2e7 var(--ring-progress, 0%) 100%
+    ) !important;
+    background-clip: content-box !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring::before {
+    inset: 27% !important;
+    background: #b5e1f2 !important;
+    box-shadow:
+        inset 0 2px 6px rgba(2, 96, 132, 0.16),
+        inset 0 0 0 1.5px rgba(217, 119, 6, 0.32) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring::after {
+    filter:
+        drop-shadow(0 6px 14px rgba(2, 84, 132, 0.28))
+        drop-shadow(0 0 10px rgba(245, 158, 11, 0.26)) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring__content strong {
+    color: #0f172a !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-progress-ring__content small {
+    color: #1e4e68 !important;
+}
+
+/* Mobile Phone Landscape scaling for 3D Golden Gear */
+@media (max-height: 560px) {
+    #game-play-view .game-progress-ring {
+        width: clamp(78px, 24.5dvh, 106px) !important;
+        padding: 19% !important;
+    }
+    #game-play-view .game-progress-ring::before,
+    html[data-theme="light"] #game-play-view .game-progress-ring::before {
+        inset: 27% !important;
+    }
+    #game-play-view .game-progress-ring__content strong {
+        font-size: clamp(0.95rem, 3.6dvh, 1.24rem) !important;
+    }
+    #game-play-view .game-progress-ring__content small {
+        margin-top: 1px !important;
+        font-size: 0.54rem !important;
+    }
+}
+
+/* ==========================================================================
+   Aztec Golden-Gear & Teal-Jade Sanctuary Gameplay Suite (Proposals 1, 2, 3, 4
+   + Synchronized 3D Temple "Kiểm tra" / "Tiếp tục" Buttons)
+   ========================================================================== */
+
+/* --- Proposal 1: Sanctuary Outer Frame, Left Mascot Chamber & Sun-Gear Rune Halo --- */
+#game-play-view {
+    background: linear-gradient(135deg, rgba(2, 14, 28, 0.10), rgba(6, 28, 46, 0.12)) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view > .glass-container-xl {
+    border: 2.5px solid #e4b454 !important;
+    background: linear-gradient(140deg, rgba(6, 25, 44, 0.64), rgba(10, 40, 64, 0.60)) !important;
+    backdrop-filter: blur(4px) !important;
+    box-shadow:
+        0 0 0 1.5px rgba(88, 233, 255, 0.38) inset,
+        0 0 32px rgba(56, 189, 248, 0.22),
+        0 20px 48px rgba(0, 0, 0, 0.54) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view .play-left {
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    border: 1.8px solid rgba(226, 178, 78, 0.72) !important;
+    background:
+        radial-gradient(circle at 50% 58%, rgba(45, 212, 234, 0.20), transparent 52%),
+        linear-gradient(168deg, rgba(13, 56, 86, 0.96) 0%, rgba(8, 38, 63, 0.97) 56%, rgba(5, 23, 40, 0.99) 100%) !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(88, 233, 255, 0.22),
+        0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view .play-right {
+    border: 1.8px solid rgba(226, 178, 78, 0.68) !important;
+    background:
+        radial-gradient(circle at 50% 22%, rgba(255, 206, 84, 0.14), transparent 42%),
+        linear-gradient(180deg, rgba(13, 54, 82, 0.96) 0%, rgba(8, 36, 58, 0.97) 52%, rgba(5, 22, 39, 0.99) 100%) !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(88, 233, 255, 0.20),
+        0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view .play-center {
+    border: 1.6px solid rgba(226, 178, 78, 0.52) !important;
+    background: linear-gradient(180deg, rgba(7, 30, 52, 0.78), rgba(5, 22, 39, 0.84)) !important;
+}
+
+/* Collapse redundant bottom purple banner visually in normal practice while preserving DOM textContent & team-leader mode */
+#game-play-view:not(.team-competition-leader-mode) .game-practice-status {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Glowing Aztec Sun-Gear & Cyan Rune Halo behind tailless Mèo Máy */
+#game-play-view .cat-wrapper::before {
+    top: 56% !important;
+    width: min(88%, 224px) !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: url('../public/ui/cat_rune_halo.webp') center / contain no-repeat !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 0 18px rgba(56, 224, 248, 0.36)) !important;
+    opacity: 0.92 !important;
+    animation: cat-rune-halo-rotate 48s linear infinite !important;
+}
+
+html[data-theme="light"] #game-play-view .cat-wrapper::before {
+    opacity: 0.86 !important;
+    filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.22)) !important;
+}
+
+@keyframes cat-rune-halo-rotate {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+#game-play-view #play-cat-img {
+    transform: translateY(10px) !important;
+    filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.52)) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view .speech-bubble {
+    border: 1.8px solid rgba(246, 205, 104, 0.85) !important;
+    border-radius: 26px !important;
+    background: linear-gradient(145deg, #0f3b5f 0%, #09253f 100%) !important;
+    color: #fff6d1 !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 245, 196, 0.35),
+        0 8px 18px rgba(0, 0, 0, 0.38),
+        0 0 14px rgba(56, 212, 238, 0.24) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view .speech-bubble::after {
+    border-color: rgba(246, 205, 104, 0.85) transparent transparent transparent !important;
+}
+
+/* --- Proposal 2: Sculpted Golden-Gear "Câu X/10" Badge & 10 Faceted 3D Energy Gems --- */
+#game-play-view .question-progress {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 5px 14px 5px 10px !important;
+    border: 1.8px solid #eab955 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #123c61 0%, #082138 100%) !important;
+    color: #fff1b8 !important;
+    font-weight: 900 !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 245, 196, 0.38),
+        0 3px 0 #70450d,
+        0 5px 12px rgba(0, 0, 0, 0.32) !important;
+}
+
+#game-play-view .question-progress::before {
+    content: "" !important;
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)) !important;
+}
+
+html[data-theme="light"] #game-play-view .question-progress {
+    background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%) !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+    box-shadow: 0 2px 0 #d97706, 0 4px 10px rgba(217, 119, 6, 0.16) !important;
+}
+
+#game-play-view .game-question-progress {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    justify-items: center !important;
+    gap: 4px !important;
+    min-height: 22px !important;
+    margin: 0 0 8px !important;
+    padding: 3px 12px !important;
+    border: 1.5px solid rgba(219, 171, 76, 0.56) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(180deg, rgba(6, 23, 40, 0.92), rgba(11, 37, 60, 0.88)) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Connecting glowing cyan-gold rune rail behind the 10 energy gems */
+#game-play-view .game-question-progress::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 24px !important;
+    right: 24px !important;
+    top: 50% !important;
+    height: 3px !important;
+    transform: translateY(-50%) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(90deg, rgba(59, 240, 168, 0.55), rgba(88, 233, 255, 0.48), rgba(44, 86, 116, 0.65)) !important;
+    box-shadow: 0 0 8px rgba(88, 233, 255, 0.35) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+}
+
+#game-play-view .game-question-progress > span {
+    position: relative !important;
+    z-index: 1 !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 4px !important;
+    transform: rotate(45deg) !important;
+    border: 1.5px solid rgba(186, 152, 88, 0.65) !important;
+    background: radial-gradient(circle at 35% 30%, #244f72 0%, #0f2840 68%, #071625 100%) !important;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.16), 0 2px 4px rgba(0, 0, 0, 0.42) !important;
+    transition: transform 220ms ease, background 220ms ease, box-shadow 220ms ease !important;
+}
+
+#game-play-view .game-question-progress > span.is-complete {
+    border-color: #a7f3d0 !important;
+    background: radial-gradient(circle at 32% 28%, #d1fae5 0%, #34d399 38%, #059669 76%, #064e3b 100%) !important;
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.72),
+        0 0 9px rgba(52, 211, 153, 0.75) !important;
+}
+
+#game-play-view .game-question-progress > span.is-current {
+    width: 19px !important;
+    height: 19px !important;
+    border: 2px solid #fff7c2 !important;
+    background: radial-gradient(circle at 32% 28%, #fffbeb 0%, #ffd854 38%, #f59e0b 76%, #92400e 100%) !important;
+    box-shadow:
+        inset 0 1px 3px rgba(255, 255, 255, 0.88),
+        0 0 12px rgba(255, 214, 74, 0.96),
+        0 0 20px rgba(245, 158, 11, 0.55) !important;
+    animation: temple-energy-gem-pulse 1.7s ease-in-out infinite !important;
+}
+
+@keyframes temple-energy-gem-pulse {
+    0%, 100% { transform: rotate(45deg) scale(1); }
+    50% { transform: rotate(45deg) scale(1.13); }
+}
+
+html[data-theme="light"] #game-play-view .game-question-progress {
+    background: linear-gradient(180deg, #dff3fc, #c8e9f8) !important;
+    border-color: #7cc4e0 !important;
+    box-shadow: inset 0 1px 4px rgba(2, 100, 140, 0.12) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-question-progress > span {
+    border-color: #7fb8d4 !important;
+    background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #bae6fd 72%, #93c5fd 100%) !important;
+    box-shadow: 0 1px 3px rgba(2, 100, 140, 0.15) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-question-progress > span.is-complete {
+    border-color: #059669 !important;
+    background: radial-gradient(circle at 32% 28%, #d1fae5 0%, #10b981 55%, #047857 100%) !important;
+}
+
+html[data-theme="light"] #game-play-view .game-question-progress > span.is-current {
+    border-color: #b45309 !important;
+    background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #fbbf24 52%, #d97706 100%) !important;
+}
+
+/* --- Synchronized 3D Aztec Temple "KIỂM TRA" & "TIẾP TỤC" Buttons (#submit-ans-btn) --- */
+#game-play-view #submit-ans-btn,
+html[data-theme="light"] #game-play-view #submit-ans-btn {
+    position: relative !important;
+    isolation: isolate !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 9px !important;
+    min-height: 52px !important;
+    border-radius: 16px !important;
+    padding: 10px 18px !important;
+}
+
+#game-play-view #submit-ans-btn::before {
+    content: "" !important;
+    flex: 0 0 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) !important;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#game-play-view #submit-ans-btn:not(:disabled):hover::before {
+    transform: rotate(45deg) scale(1.08) !important;
+}
+
+/* State 1 (Dark Mode): KIỂM TRA — Royal Jade-Emerald & Carved Golden-Bronze 3D Temple Plaque */
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn,
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check {
+    border: 2.2px solid #f4c963 !important;
+    background:
+        radial-gradient(circle at 50% 12%, rgba(167, 255, 218, 0.34), transparent 58%),
+        linear-gradient(180deg, #16a374 0%, #0d7a57 54%, #07543d 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 248, 210, 0.55),
+        inset 0 -2px 0 rgba(4, 46, 34, 0.65),
+        0 5px 0 #74460b,
+        0 10px 22px rgba(0, 0, 0, 0.42) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check #submit-ans-text {
+    color: #fff8dc !important;
+    text-shadow: 0 2px 3px rgba(3, 38, 27, 0.85) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn:not(:disabled):hover,
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check:not(:disabled):hover {
+    background:
+        radial-gradient(circle at 50% 12%, rgba(196, 255, 230, 0.44), transparent 60%),
+        linear-gradient(180deg, #1eb985 0%, #108c64 54%, #096348 100%) !important;
+    transform: translateY(-2px) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 248, 210, 0.7),
+        0 7px 0 #74460b,
+        0 0 18px rgba(244, 201, 99, 0.38),
+        0 12px 26px rgba(0, 0, 0, 0.48) !important;
+}
+
+/* State 2 (Dark Mode): TIẾP TỤC — Molten Sun-Gold & Amber Aztec 3D Temple Plaque */
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next {
+    border: 2.2px solid #fff2a6 !important;
+    background:
+        radial-gradient(circle at 50% 12%, rgba(255, 253, 224, 0.58), transparent 56%),
+        linear-gradient(180deg, #ffd95a 0%, #f59e0b 54%, #c26106 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -2px 0 rgba(120, 53, 15, 0.55),
+        0 5px 0 #78350f,
+        0 0 18px rgba(251, 191, 36, 0.34),
+        0 10px 22px rgba(0, 0, 0, 0.44) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next #submit-ans-text {
+    color: #1c1004 !important;
+    text-shadow: 0 1px 0 rgba(255, 245, 196, 0.65) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next:not(:disabled):hover {
+    background:
+        radial-gradient(circle at 50% 12%, rgba(255, 255, 235, 0.68), transparent 58%),
+        linear-gradient(180deg, #ffe275 0%, #fbbf24 54%, #d97706 100%) !important;
+    transform: translateY(-2px) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+        0 7px 0 #78350f,
+        0 0 24px rgba(251, 191, 36, 0.52),
+        0 12px 26px rgba(0, 0, 0, 0.48) !important;
+}
+
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn:disabled {
+    opacity: 0.52 !important;
+    border-color: rgba(219, 178, 98, 0.55) !important;
+    box-shadow: 0 3px 0 #4f330d !important;
+    filter: saturate(0.55) !important;
+}
+
+/* Light Mode synchronized 3D Temple KIỂM TRA & TIẾP TỤC */
+html[data-theme="light"] #game-play-view #submit-ans-btn {
+    border: 2px solid #b45309 !important;
+    background: linear-gradient(180deg, #ffd859 0%, #f59e0b 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+        0 5px 0 #b45309,
+        0 8px 18px rgba(245, 158, 11, 0.30) !important;
+}
+
+#game-play-view #submit-ans-btn #submit-ans-text,
+html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text {
+    white-space: nowrap !important;
+}
+
+html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text {
+    color: #3b1d02 !important;
+    font-weight: 900 !important;
+}
+
+html[data-theme="light"] #game-play-view #submit-ans-btn #submit-ans-text::after {
+    content: "➔";
+    margin-left: 6px;
+    font-size: 0.95em;
+}
+
+html[data-theme="light"] #game-play-view #submit-ans-btn:disabled {
+    opacity: 0.72 !important;
+    filter: saturate(0.78) !important;
+}
+
+html[data-theme="light"] #game-play-view #submit-ans-btn.is-next {
+    border: 2px solid #047857 !important;
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+        0 5px 0 #047857,
+        0 8px 18px rgba(5, 150, 105, 0.28) !important;
+}
+
+html[data-theme="light"] #game-play-view #submit-ans-btn.is-next #submit-ans-text {
+    color: #ffffff !important;
+}
+
+/* --- Proposal 3: Arcing Golden Starlight Sparks & Sculpted "+X điểm" Crest --- */
+#game-play-view .gear-spark-layer {
+    position: absolute !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    z-index: 999 !important;
+}
+
+#game-play-view .gear-energy-spark {
+    position: absolute !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin-left: -8px !important;
+    margin-top: -8px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle, #ffffff 0%, #fff099 38%, #fbbf24 74%, rgba(245, 158, 11, 0) 100%) !important;
+    box-shadow: 0 0 14px #ffe26a, 0 0 28px rgba(245, 158, 11, 0.95), -10px 4px 14px rgba(56, 224, 248, 0.55) !important;
+    opacity: 0;
+    animation: golden-spark-arc 1050ms cubic-bezier(0.22, 0.82, 0.36, 1) forwards !important;
+}
+
+#game-play-view .gear-energy-spark--star {
+    width: 24px !important;
+    height: 24px !important;
+    margin-left: -12px !important;
+    margin-top: -12px !important;
+    border-radius: 3px !important;
+    background: radial-gradient(circle, #ffffff 0%, #fff5b8 48%, #f59e0b 100%) !important;
+    filter: drop-shadow(0 0 8px #ffe26a) drop-shadow(0 0 16px rgba(245, 158, 11, 0.9)) !important;
+    clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%) !important;
+}
+
+@keyframes golden-spark-arc {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg);
+    }
+    16% {
+        opacity: 1;
+        transform: translate3d(calc(var(--spark-mid-x) * 0.36), calc(var(--spark-mid-y) * 0.36), 0) scale(1.2) rotate(55deg);
+    }
+    55% {
+        opacity: 1;
+        transform: translate3d(var(--spark-mid-x), var(--spark-mid-y), 0) scale(1.05) rotate(140deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(var(--spark-dx), var(--spark-dy), 0) scale(0.35) rotate(240deg);
+    }
+}
+
+#game-play-view .game-progress-panel {
+    position: relative !important;
+}
+
+#game-play-view .score-float-badge {
+    position: absolute !important;
+    top: -10px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 25 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 4px 13px !important;
+    border: 1.8px solid #fff3a8 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #ffd854 0%, #d97706 100%) !important;
+    color: #231202 !important;
+    font-size: 0.86rem !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 3px 0 #78350f, 0 0 18px rgba(255, 214, 74, 0.85) !important;
+    pointer-events: none !important;
+    animation: golden-badge-pop 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+@keyframes golden-badge-pop {
+    0% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
+    20% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+    72% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -20px) scale(0.92); }
+}
+
+/* --- Proposal 4: BẢNG CHIẾN TÍCH (#result-modal) Aztec Golden-Bronze Temple Victory Modal --- */
+#result-modal {
+    background: rgba(2, 12, 24, 0.78) !important;
+    backdrop-filter: blur(8px) !important;
+}
+
+#result-modal .result-layout {
+    position: relative !important;
+    isolation: isolate !important;
+    display: grid !important;
+    grid-template-columns: minmax(300px, 0.88fr) minmax(0, 1.35fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: 14px 18px !important;
+    width: min(96vw, 1180px) !important;
+    height: min(680px, calc(100dvh - 36px)) !important;
+    padding: 18px 22px 20px !important;
+    overflow: hidden !important;
+    border: 3.5px solid #d9a441 !important;
+    border-radius: 26px !important;
+    background-color: #0b2640 !important;
+    background-image:
+        radial-gradient(circle at 18% 20%, rgba(56, 212, 238, 0.16), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(245, 180, 58, 0.12), transparent 36%),
+        linear-gradient(155deg, #0b2a46 0%, #071d33 58%, #051425 100%) !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(88, 233, 255, 0.45),
+        inset 0 0 28px rgba(34, 211, 238, 0.14),
+        0 0 0 3px #5c3a0d,
+        0 24px 60px rgba(0, 0, 0, 0.72) !important;
+}
+
+#result-modal .result-layout.result-layout--single-column {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-width: 620px !important;
+}
+
+#result-modal .result-layout.result-layout--single-column .result-right {
+    display: none !important;
+}
+
+#result-modal .result-temple-crest {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto 2px !important;
+    padding: 7px 32px !important;
+    border: 2.2px solid #f4c860 !important;
+    border-radius: 16px !important;
+    background: linear-gradient(180deg, #16446b 0%, #09233c 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 245, 196, 0.45),
+        0 4px 0 #663d0b,
+        0 8px 18px rgba(0, 0, 0, 0.42) !important;
+}
+
+#result-modal #result-title {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    color: #ffe685 !important;
+    font-size: clamp(1.35rem, 2.2vw, 1.95rem) !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 16px rgba(255, 214, 74, 0.35) !important;
+}
+
+#result-modal #result-title::before,
+#result-modal #result-title::after {
+    content: "" !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: url('../public/gear_mini_accent.png') center / contain no-repeat !important;
+}
+
+#result-modal .result-left {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 14px 16px !important;
+    border: 1.6px solid rgba(98, 221, 236, 0.38) !important;
+    border-radius: 18px !important;
+    background:
+        radial-gradient(circle at 50% 38%, rgba(56, 189, 248, 0.14), transparent 56%),
+        rgba(6, 23, 40, 0.66) !important;
+    overflow-y: auto !important;
+}
+
+#result-modal .result-hero-stage {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(12px, 1.8vw, 24px) !important;
+    width: 100% !important;
+    padding: 4px 0 !important;
+}
+
+#result-modal .result-mascot-wrap {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    flex: 0 1 148px !important;
+}
+
+#result-modal #result-cat-img {
+    display: block !important;
+    width: clamp(108px, 11.5vw, 146px) !important;
+    max-height: 24vh !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)) !important;
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+#result-modal .result-mascot-plinth {
+    display: block !important;
+    width: 84% !important;
+    height: 16px !important;
+    margin-top: -8px !important;
+    border-radius: 50% !important;
+    border: 1.5px solid rgba(234, 185, 85, 0.72) !important;
+    background: radial-gradient(ellipse at center, #78501c 0%, #3d260b 75%, #1f1204 100%) !important;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(88, 233, 255, 0.22) !important;
+    z-index: 1 !important;
+}
+
+/* 3D Golden Score Gear Medallion inside Bảng Chiến Tích */
+#result-modal .score-circle {
+    --result-gear-progress: 90%;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    width: clamp(156px, 14vw, 188px) !important;
+    height: clamp(156px, 14vw, 188px) !important;
+    aspect-ratio: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background:
+        radial-gradient(closest-side, transparent 0 60%, rgba(9, 32, 56, 0.96) 60.5% 74%, transparent 74.5% 100%),
+        conic-gradient(from -90deg, #ffe680 0%, #f59e0b calc(var(--result-gear-progress) * 0.75), #38e8ff var(--result-gear-progress), rgba(30, 72, 104, 0.35) var(--result-gear-progress) 100%) !important;
+    mask-image: radial-gradient(circle, #000 0 73%, transparent 74%);
+    -webkit-mask-image: radial-gradient(circle, #000 0 73%, transparent 74%);
+    box-shadow: none !important;
+}
+
+#result-modal .score-circle {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    background: radial-gradient(
+        circle,
+        transparent 0 51%,
+        rgba(14, 42, 68, 0.92) 51.5% 63%,
+        transparent 63.5% 100%
+    ) !important;
+}
+
+#result-modal .score-circle::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 21% !important;
+    right: 21% !important;
+    bottom: 21% !important;
+    left: 21% !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 5px !important;
+    border-radius: 50% !important;
+    background:
+        radial-gradient(circle at 50% 32%, #154068 0%, #092038 68%, #051322 100%) padding-box,
+        conic-gradient(from -90deg, #ffe680 0%, #f59e0b calc(var(--result-gear-progress) * 0.8), #38e8ff var(--result-gear-progress), rgba(35, 82, 118, 0.38) var(--result-gear-progress) 100%) border-box !important;
+    border: 5px solid transparent !important;
+    box-shadow:
+        inset 0 2px 10px rgba(0, 0, 0, 0.72),
+        0 0 14px rgba(255, 206, 78, 0.32) !important;
+    transform: none !important;
+    z-index: 1 !important;
+}
+
+#result-modal .score-circle::after {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: url('../public/ui/golden_score_gear.webp') center / contain no-repeat !important;
+    filter:
+        drop-shadow(0 10px 18px rgba(0, 0, 0, 0.58))
+        drop-shadow(0 0 18px rgba(255, 206, 78, 0.42)) !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+}
+
+#result-modal .score-circle__numbers,
+#result-modal .score-circle__unit {
+    position: relative !important;
+    z-index: 3 !important;
+}
+
+#result-modal .score-circle__numbers {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+}
+
+#result-modal #result-score {
+    color: #ffe680 !important;
+    font-size: clamp(1.85rem, 2.7vw, 2.45rem) !important;
+    font-weight: 900 !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 0 0 14px rgba(255, 214, 74, 0.45) !important;
+}
+
+#result-modal .score-circle[data-tier="retry"] #result-score {
+    color: #fda4af !important;
+}
+
+#result-modal .max-score {
+    color: #fff3c4 !important;
+    font-size: clamp(1.05rem, 1.5vw, 1.35rem) !important;
+    font-weight: 800 !important;
+    margin-left: 2px !important;
+}
+
+#result-modal .score-circle__unit {
+    margin-top: 3px !important;
+    color: #ffd97d !important;
+    font-size: 0.72rem !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.08em !important;
+}
+
+#result-modal .result-badges {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+#result-modal #bonus-candies-container {
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: min(100%, 310px) !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 8px 16px !important;
+    border: 2px solid #ffe685 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #b4690e 0%, #6e3b06 100%) !important;
+    color: #fff8dc !important;
+    font-size: 0.9rem !important;
+    font-weight: 900 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 210, 0.5), 0 0 16px rgba(251, 191, 36, 0.36) !important;
+    cursor: pointer !important;
+}
+
+#result-modal #bonus-candies-container img {
+    width: 24px !important;
+    height: 24px !important;
+}
+
+#result-modal .result-unlock-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: min(100%, 310px) !important;
+    padding: 8px 14px !important;
+    border-radius: 14px !important;
+    font-size: 0.85rem !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+}
+
+#result-modal .result-unlock-badge[hidden] {
+    display: none !important;
+}
+
+#result-modal .result-unlock-badge--unlocked,
+#result-modal .result-unlock-badge--exam {
+    border: 1.8px solid #5eead4 !important;
+    background: linear-gradient(135deg, rgba(13, 110, 96, 0.72), rgba(7, 68, 72, 0.85)) !important;
+    color: #ccfbf1 !important;
+    box-shadow: 0 0 16px rgba(45, 212, 191, 0.24) !important;
+}
+
+#result-modal .result-unlock-badge--target {
+    border: 1.8px solid rgba(251, 191, 36, 0.7) !important;
+    background: linear-gradient(135deg, rgba(113, 63, 18, 0.65), rgba(69, 36, 10, 0.82)) !important;
+    color: #fef08a !important;
+}
+
+#result-modal #result-msg {
+    margin: 2px auto !important;
+    color: #d9f2ff !important;
+    font-size: clamp(0.82rem, 1.05vw, 0.94rem) !important;
+    line-height: 1.38 !important;
+    text-align: center !important;
+}
+
+/* Chunky Golden-Amber 3D Temple Return Button ("Quay về Luyện tập ➔") */
+#result-modal .result-return-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: min(100%, 272px) !important;
+    min-height: 46px !important;
+    margin: 2px auto 0 !important;
+    padding: 10px 20px !important;
+    border: 2.2px solid #fff099 !important;
+    border-radius: 16px !important;
+    background:
+        radial-gradient(circle at 50% 14%, rgba(255, 253, 224, 0.58), transparent 58%),
+        linear-gradient(180deg, #ffd859 0%, #f59e0b 55%, #c26106 100%) !important;
+    box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
+        0 5px 0 #78350f,
+        0 10px 20px rgba(0, 0, 0, 0.44) !important;
+    cursor: pointer !important;
+    transition: transform 140ms ease, filter 140ms ease !important;
+}
+
+#result-modal .result-return-btn img {
+    display: none !important;
+}
+
+#result-modal .result-return-btn__label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    color: #1c1004 !important;
+    font-size: 0.98rem !important;
+    font-weight: 900 !important;
+    text-transform: none !important;
+    text-shadow: 0 1px 0 rgba(255, 245, 196, 0.65) !important;
+}
+
+#result-modal .result-return-btn__label::after {
+    content: "➔" !important;
+    font-weight: 900 !important;
+}
+
+#result-modal .result-return-btn:hover {
+    filter: brightness(1.08) !important;
+    transform: translateY(-2px) !important;
+}
+
+/* Right Review Panel: Chi tiết bài làm */
+#result-modal .result-right {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 14px 16px !important;
+    border: 1.6px solid rgba(98, 221, 236, 0.38) !important;
+    border-radius: 18px !important;
+    background: rgba(6, 23, 40, 0.66) !important;
+    overflow: hidden !important;
+}
+
+#result-modal .result-right__header {
+    display: flex !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+}
+
+#result-modal .result-right h3 {
+    margin: 0 !important;
+    padding: 5px 22px !important;
+    border: 1.8px solid #eab955 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #133c60 0%, #09223a 100%) !important;
+    color: #ffe896 !important;
+    font-size: clamp(0.98rem, 1.35vw, 1.18rem) !important;
+    font-weight: 900 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 245, 196, 0.38), 0 3px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+#result-modal #result-details {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 6px !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+#result-modal #result-details > .result-detail-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 10px 14px !important;
+    border: 1.5px solid rgba(98, 221, 236, 0.32) !important;
+    border-left: 4px solid #34d399 !important;
+    border-radius: 13px !important;
+    background: linear-gradient(145deg, rgba(16, 52, 80, 0.88), rgba(10, 33, 54, 0.92)) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.24) !important;
+}
+
+#result-modal #result-details > .result-detail-item.is-wrong {
+    border-left-color: #fb7185 !important;
+}
+
+#result-modal .result-detail-item__question {
+    color: #effaff !important;
+    font-size: 0.9rem !important;
+    line-height: 1.35 !important;
+    margin-bottom: 4px !important;
+}
+
+#result-modal .result-detail-item__num {
+    color: #ffe27a !important;
+}
+
+#result-modal .result-detail-item__meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px 14px !important;
+    font-size: 0.82rem !important;
+    color: #c2e5f5 !important;
+}
+
+#result-modal .result-detail-item__badge {
+    display: grid !important;
+    place-items: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 50% !important;
+    font-size: 0.95rem !important;
+    font-weight: 900 !important;
+    color: #ffffff !important;
+}
+
+#result-modal .result-detail-item__badge.is-correct {
+    background: linear-gradient(180deg, #34d399, #059669) !important;
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.45) !important;
+}
+
+#result-modal .result-detail-item__badge.is-wrong {
+    background: linear-gradient(180deg, #fb7185, #e11d48) !important;
+    box-shadow: 0 0 10px rgba(251, 113, 133, 0.42) !important;
+}
+
+/* Light Mode harmony for Bảng Chiến Tích */
+html[data-theme="light"] #result-modal .result-layout {
+    background-color: #e0f2fe !important;
+    background-image: linear-gradient(155deg, #f0f9ff 0%, #dbeafe 100%) !important;
+    border-color: #d97706 !important;
+    box-shadow: inset 0 0 0 2px #7dd3fc, 0 20px 50px rgba(2, 84, 132, 0.25) !important;
+}
+
+html[data-theme="light"] #result-modal .result-temple-crest {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+    border-color: #d97706 !important;
+    box-shadow: 0 3px 0 #b45309 !important;
+}
+
+html[data-theme="light"] #result-modal #result-title {
+    color: #78350f !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="light"] #result-modal .result-left,
+html[data-theme="light"] #result-modal .result-right {
+    background: rgba(255, 255, 255, 0.78) !important;
+    border-color: #93c5fd !important;
+}
+
+html[data-theme="light"] #result-modal .score-circle::before {
+    background: #b5e1f2 !important;
+}
+
+html[data-theme="light"] #result-modal #result-score {
+    color: #0f172a !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="light"] #result-modal .max-score,
+html[data-theme="light"] #result-modal .score-circle__unit,
+html[data-theme="light"] #result-modal #result-msg {
+    color: #1e3a5f !important;
+}
+
+html[data-theme="light"] #result-modal .result-right h3 {
+    background: linear-gradient(180deg, #fef3c7, #fde68a) !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+}
+
+html[data-theme="light"] #result-modal #result-details > .result-detail-item {
+    background: #ffffff !important;
+    border-color: #bae6fd !important;
+}
+
+html[data-theme="light"] #result-modal .result-detail-item__question,
+html[data-theme="light"] #result-modal .result-detail-item__meta {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] #result-modal .result-detail-item__num {
+    color: #b45309 !important;
+}
+
+/* Mobile Phone Landscape responsiveness for Proposals 1–4 */
+@media (max-height: 560px) {
+    #game-play-view .question-progress {
+        padding: 3px 10px 3px 7px !important;
+        gap: 5px !important;
+    }
+    #game-play-view .question-progress::before {
+        flex: 0 0 14px !important;
+        width: 14px !important;
+        height: 14px !important;
+    }
+    #game-play-view .game-question-progress {
+        min-height: 16px !important;
+        padding: 2px 8px !important;
+        margin: 0 0 5px !important;
+    }
+    #game-play-view .game-question-progress > span {
+        width: 11px !important;
+        height: 11px !important;
+    }
+    #game-play-view .game-question-progress > span.is-current {
+        width: 13px !important;
+        height: 13px !important;
+    }
+    #game-play-view #submit-ans-btn,
+    html[data-theme="light"] #game-play-view #submit-ans-btn {
+        min-height: 36px !important;
+        max-height: 40px !important;
+        padding: 5px 10px !important;
+        gap: 6px !important;
+        border-radius: 12px !important;
+    }
+    #game-play-view #submit-ans-btn::before {
+        flex: 0 0 15px !important;
+        width: 15px !important;
+        height: 15px !important;
+    }
+    #game-play-view .multi-choice-subquestion {
+        padding: 5px 9px !important;
+        gap: 4px !important;
+    }
+    #game-play-view .multi-choice-subquestion__option {
+        min-height: 28px !important;
+        padding: 3px 8px !important;
+    }
+    #result-modal {
+        padding: 6px !important;
+    }
+    #result-modal .result-layout {
+        height: calc(100dvh - 12px) !important;
+        padding: 8px 12px 10px !important;
+        gap: 6px 12px !important;
+        border-radius: 18px !important;
+    }
+    #result-modal .result-temple-crest {
+        padding: 3px 18px !important;
+    }
+    #result-modal #result-title {
+        font-size: 1rem !important;
+    }
+    #result-modal #result-title::before,
+    #result-modal #result-title::after {
+        width: 16px !important;
+        height: 16px !important;
+    }
+    #result-modal .result-left,
+    #result-modal .result-right {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+    }
+    #result-modal #result-cat-img {
+        width: 72px !important;
+        max-height: 86px !important;
+    }
+    #result-modal .score-circle {
+        width: 96px !important;
+    }
+    #result-modal #result-score {
+        font-size: 1.25rem !important;
+    }
+    #result-modal .max-score {
+        font-size: 0.82rem !important;
+    }
+    #result-modal .score-circle__unit {
+        font-size: 0.54rem !important;
+    }
+    #result-modal .result-return-btn {
+        min-height: 34px !important;
+        padding: 5px 14px !important;
+    }
+    #result-modal .result-return-btn__label {
+        font-size: 0.82rem !important;
+    }
+}
