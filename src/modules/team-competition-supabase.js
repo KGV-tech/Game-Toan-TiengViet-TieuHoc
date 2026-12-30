@@ -247,6 +247,17 @@
         return result;
     }
 
+    async function checkDraftSession(client, refresh = false) {
+        if (!client.auth?.getSession) return;
+        const expected = app.data.currentUser?.auth_user_id;
+        const {data, error} = await (refresh ? client.auth.refreshSession() : client.auth.getSession());
+        const id = data?.session?.user?.id;
+        if (error || !id || !expected || id !== expected || !isAdmin() || client !== state.client
+            || expected !== app.data.currentUser?.auth_user_id) {
+            throw Object.assign(new Error('Admin session mismatch'), {code:'admin_session_changed'});
+        }
+    }
+
     async function requireResult(result) {
         const response = await result;
         if (response?.error) throw remoteError(response.error);
@@ -335,6 +346,7 @@
         getSaveErrorMessage() {
             const error = state.error;
             const errorCode = String(error?.code || '').trim();
+            if (errorCode === 'admin_session_changed') return 'Phiên Admin đã hết hạn hoặc trình duyệt đang dùng tài khoản khác. Bản nháp vẫn được giữ trên máy. Hãy đăng nhập lại đúng tài khoản Admin.';
             const codeNote = errorCode ? ` (mã ${errorCode})` : '';
             const detail = [error?.message, error?.details, error?.cause?.hint].filter(Boolean).join(' ');
             const missingPresentation = ['42703', 'PGRST204'].includes(error?.code)
@@ -359,7 +371,7 @@
                 return 'Không thể lưu trận thi đua vì Supabase chưa có cấu hình UUID cần thiết. Bản nháp vẫn được giữ trên máy. Quản trị viên cần áp dụng migration 20260916_team_competition_uuid_defaults.sql vào đúng dự án Supabase, rồi thử lưu lại.';
             }
             if (permissionDenied) {
-                return `Không thể lưu trận thi đua vì phiên đăng nhập Admin hoặc quyền RLS trên Supabase không hợp lệ${codeNote}. Bản nháp vẫn được giữ trên máy. Hãy đăng nhập lại bằng tài khoản Admin và kiểm tra policy của đúng dự án Supabase.`;
+                return `Supabase từ chối quyền lưu ${error?.draftStep || 'trận thi đua'}${codeNote}. Bản nháp vẫn được giữ trên máy. Hãy kiểm tra tài khoản Admin đang đăng nhập.`;
             }
             return `Không thể lưu trận thi đua lên Supabase${codeNote}. Bản nháp vẫn được giữ trên máy; hãy kiểm tra kết nối và cấu hình Supabase rồi thử lại.`;
         },
@@ -476,11 +488,24 @@
                 status: 'draft',
                 version: candidate.version || 1
             };
-            await requireResult(state.client.from('team_competitions').upsert(row, { onConflict: 'id' }));
+            const client = state.client;
+            const write = async (draftStep, operation) => {
+                await checkDraftSession(client);
+                try {
+                    await operation();
+                } catch (error) {
+                    error.draftStep = draftStep;
+                    if (!client.auth?.refreshSession || !['401','42501','PGRST301','PGRST303'].includes(String(error.code))) throw error;
+                    await checkDraftSession(client, true);
+                    try { await operation(); }
+                    catch (retryError) { retryError.draftStep = draftStep; throw retryError; }
+                }
+            };
+            await write('thông tin trận', () => requireResult(client.from('team_competitions').upsert(row, { onConflict: 'id' })));
             // Draft/prepared edits have no attempts yet, so replacing the team
             // roster atomically keeps deleted members and stale snapshots out.
-            await requireResult(state.client.from('team_competition_members').delete().eq('competition_id', candidate.id));
-            await requireResult(state.client.from('team_competition_teams').delete().eq('competition_id', candidate.id));
+            await write('thành viên', () => requireResult(client.from('team_competition_members').delete().eq('competition_id', candidate.id)));
+            await write('danh sách đội', () => requireResult(client.from('team_competition_teams').delete().eq('competition_id', candidate.id)));
             const teamRows = candidate.teams.map((team, index) => ({
                 id: team.id,
                 competition_id: candidate.id,
@@ -491,20 +516,20 @@
                 exam_id: candidate.questionMode === 'same' ? candidate.commonExamId : team.examId,
                 status: 'pending'
             }));
-            if (teamRows.length) await requireResult(state.client.from('team_competition_teams').insert(teamRows));
+            if (teamRows.length) await write('danh sách đội', () => requireResult(client.from('team_competition_teams').insert(teamRows)));
             const memberRows = candidate.teams.flatMap(team => team.memberUsernames.map((username, index) => ({
                 competition_id: candidate.id,
                 team_id: team.id,
                 username,
                 position: index + 1
             })));
-            if (memberRows.length) await requireResult(state.client.from('team_competition_members').insert(memberRows));
+            if (memberRows.length) await write('thành viên', () => requireResult(client.from('team_competition_members').insert(memberRows)));
 
             for (const team of candidate.teams) {
                 const examId = candidate.questionMode === 'same' ? candidate.commonExamId : team.examId;
                 const exam = (app.data.exams || []).find(item => String(item.id) === String(examId));
                 if (exam?.questions?.length) {
-                    await invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: copy(exam.questions) });
+                    await write('câu hỏi thi đua', () => invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: copy(exam.questions) }));
                 }
             }
             if (candidate.status === api.STATUS.PREPARED) {

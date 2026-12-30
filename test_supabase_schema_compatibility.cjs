@@ -2,11 +2,23 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const main = fs.readFileSync('src/main.js', 'utf8');
+const methods = main.slice(main.indexOf('normalizeSupabaseRow(table, row) {'),main.indexOf('applySupabaseScopeQuery(query, filters'));
+const codec = require('node:vm').runInNewContext('({' + methods + '})');
+for(const id of [undefined,'existing']) {
+    const input={id,q:'Test',imageUrl:'sample',partAnswerCounts:[1,2],subquestions:[{answer:'a'}],lesson:'b38'};
+    const row=codec.toServerQuestion(input);
+    assert.equal('id' in row,!!id);
+    assert.equal('partAnswerCounts' in row,false);
+    assert.equal(row.imageurl,'sample');
+    const decoded=codec.normalizeSupabaseRow('game_questions',row);
+    assert.deepEqual(decoded.partAnswerCounts,input.partAnswerCounts);
+    assert.deepEqual(decoded.subquestions,input.subquestions);
+}
 const teamAdapter = fs.readFileSync('src/modules/team-competition-supabase.js', 'utf8');
 
 assert.match(
     main,
-    /game_questions:\s*'id,classlevel,subject,semester,topic,type,q,options,ans,explanation,imageurl,created_at'/,
+    /game_questions:\s*'id,classlevel,subject,semester,topic,type,q,options,ans,explanation,imageurl,created_at,question_structure'/,
     'Question reads must use the columns that exist in the production game_questions table.'
 );
 assert.match(
