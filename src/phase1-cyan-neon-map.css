@@ -944,6 +944,12 @@ html[data-theme="light"] .admin-home-title-row h1 {
   color: #0c2d4d;
 }
 
+html[data-theme="light"] .admin-home-title-row .admin-compose-badge {
+  background: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
 .admin-home-subtitle {
   margin: 3px 0 0;
   color: #bae6fd;
@@ -1002,9 +1008,16 @@ html[data-theme="light"] .admin-home-logout {
 }
 
 .admin-home-card {
-  --card-accent: #58e9ff;
-  --card-glow: rgba(56, 189, 248, 0.28);
-  --card-icon-bg: rgba(14, 165, 233, 0.22);
+  --card-accent: #38bdf8;
+  --card-glow: rgba(56, 189, 248, 0.34);
+  --card-icon-bg: rgba(255, 255, 255, 0.14);
+  --card-bg: linear-gradient(142deg, #0b6b94 0%, #074768 54%, #052b44 100%);
+  --card-border: rgba(56, 189, 248, 0.68);
+  --card-text-sub: rgba(232, 247, 255, 0.90);
+  --card-light-bg: linear-gradient(142deg, #e0f6ff 0%, #bae6fd 100%);
+  --card-light-border: #0284c7;
+  --card-light-ink: #082f49;
+  --card-light-sub: #0c4a6e;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1013,42 +1026,141 @@ html[data-theme="light"] .admin-home-logout {
   gap: clamp(5px, 0.75vh, 8px);
   padding: clamp(10px, 1.35vh, 15px) clamp(13px, 1.35vw, 18px);
   border-radius: 18px;
-  border: 1.8px solid rgba(88, 233, 255, 0.42);
-  border-bottom-width: 3px;
+  border: 1.8px solid var(--card-border);
+  border-bottom-width: 3.5px;
   background:
-    radial-gradient(circle at 92% 10%, var(--card-glow), transparent 44%),
-    linear-gradient(165deg, rgba(9, 51, 86, 0.92) 0%, rgba(5, 29, 54, 0.97) 100%);
-  color: #eef8ff;
+    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.18), transparent 42%),
+    var(--card-bg);
+  color: #f8fdff;
   text-align: left;
   text-transform: none !important;
   letter-spacing: 0 !important;
   text-shadow: none !important;
   box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.30),
-    0 8px 20px rgba(0, 0, 0, 0.32);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    0 10px 22px rgba(0, 0, 0, 0.34);
   cursor: pointer;
   transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease, filter 170ms ease;
 }
 
-.admin-home-card--cyan    { --card-accent: #38bdf8; --card-glow: rgba(56, 189, 248, 0.26); --card-icon-bg: rgba(14, 165, 233, 0.22); }
-.admin-home-card--blue    { --card-accent: #60a5fa; --card-glow: rgba(96, 165, 250, 0.26); --card-icon-bg: rgba(37, 99, 235, 0.24); }
-.admin-home-card--rose    { --card-accent: #fb7185; --card-glow: rgba(251, 113, 133, 0.25); --card-icon-bg: rgba(225, 29, 72, 0.22); }
-.admin-home-card--emerald { --card-accent: #34d399; --card-glow: rgba(52, 211, 153, 0.25); --card-icon-bg: rgba(5, 150, 105, 0.24); }
-.admin-home-card--violet  { --card-accent: #a78bfa; --card-glow: rgba(167, 139, 250, 0.27); --card-icon-bg: rgba(124, 58, 237, 0.24); }
-.admin-home-card--indigo  { --card-accent: #818cf8; --card-glow: rgba(129, 140, 248, 0.27); --card-icon-bg: rgba(79, 70, 229, 0.24); }
-.admin-home-card--amber   { --card-accent: #fbbf24; --card-glow: rgba(251, 191, 36, 0.25); --card-icon-bg: rgba(217, 119, 6, 0.24); }
-.admin-home-card--teal    { --card-accent: #2dd4bf; --card-glow: rgba(45, 212, 191, 0.25); --card-icon-bg: rgba(13, 148, 136, 0.24); }
-.admin-home-card--gold    { --card-accent: #facc15; --card-glow: rgba(250, 204, 21, 0.25); --card-icon-bg: rgba(202, 138, 4, 0.24); }
+/* 9 Unique Full-Card Gradients (1 distinct hue per card across 360° color wheel) */
+/* 01 · Hướng dẫn — Sky Cyan */
+.admin-home-card--cyan {
+  --card-accent: #7dd3fc;
+  --card-border: rgba(125, 211, 252, 0.72);
+  --card-glow: rgba(56, 189, 248, 0.42);
+  --card-bg: linear-gradient(142deg, #0e7490 0%, #095070 52%, #052e46 100%);
+  --card-light-bg: linear-gradient(142deg, #e0f7ff 0%, #b9e6fe 100%);
+  --card-light-border: #0284c7;
+  --card-light-ink: #083344;
+  --card-light-sub: #0e4f6e;
+}
+
+/* 02 · Cài đặt hệ thống — Royal Cobalt Sapphire */
+.admin-home-card--blue {
+  --card-accent: #93c5fd;
+  --card-border: rgba(147, 197, 253, 0.72);
+  --card-glow: rgba(59, 130, 246, 0.42);
+  --card-bg: linear-gradient(142deg, #1d4ed8 0%, #17368a 52%, #0e2054 100%);
+  --card-light-bg: linear-gradient(142deg, #e6eeff 0%, #c7d8ff 100%);
+  --card-light-border: #2563eb;
+  --card-light-ink: #172554;
+  --card-light-sub: #1e3a8a;
+}
+
+/* 03 · Quản lý Học sinh — Crimson Rose Berry */
+.admin-home-card--rose {
+  --card-accent: #fda4af;
+  --card-border: rgba(253, 164, 175, 0.72);
+  --card-glow: rgba(244, 63, 94, 0.42);
+  --card-bg: linear-gradient(142deg, #be185d 0%, #831843 52%, #4a0d27 100%);
+  --card-light-bg: linear-gradient(142deg, #ffe6ee 0%, #fecdd9 100%);
+  --card-light-border: #e11d48;
+  --card-light-ink: #4c0519;
+  --card-light-sub: #881337;
+}
+
+/* 04 · Quản Lý Lộ trình học — Fresh Emerald Forest */
+.admin-home-card--emerald {
+  --card-accent: #86efac;
+  --card-border: rgba(134, 239, 172, 0.70);
+  --card-glow: rgba(16, 185, 129, 0.40);
+  --card-bg: linear-gradient(142deg, #15803d 0%, #115730 52%, #08331c 100%);
+  --card-light-bg: linear-gradient(142deg, #e2fce9 0%, #bbf7d0 100%);
+  --card-light-border: #16a34a;
+  --card-light-ink: #052e16;
+  --card-light-sub: #14532d;
+}
+
+/* 05 · Soạn Câu hỏi và cấu hình Câu hỏi — Royal Amethyst Violet */
+.admin-home-card--violet {
+  --card-accent: #d8b4fe;
+  --card-border: rgba(216, 180, 254, 0.72);
+  --card-glow: rgba(168, 85, 247, 0.42);
+  --card-bg: linear-gradient(142deg, #6d28d9 0%, #4c1d95 52%, #2b0f57 100%);
+  --card-light-bg: linear-gradient(142deg, #f3e8ff 0%, #ddd6fe 100%);
+  --card-light-border: #7c3aed;
+  --card-light-ink: #2e1065;
+  --card-light-sub: #4c1d95;
+}
+
+/* 06 · Soạn Đề và Phiếu Học Tập — Orchid Fuchsia Plum */
+.admin-home-card--indigo {
+  --card-accent: #f0abfc;
+  --card-border: rgba(240, 171, 252, 0.72);
+  --card-glow: rgba(217, 70, 239, 0.42);
+  --card-bg: linear-gradient(142deg, #a21caf 0%, #701a75 52%, #3f0d44 100%);
+  --card-light-bg: linear-gradient(142deg, #fae8ff 0%, #f3ccfc 100%);
+  --card-light-border: #c026d3;
+  --card-light-ink: #4a044e;
+  --card-light-sub: #701a75;
+}
+
+/* 07 · Quản lý Thi đua — Sunset Coral Orange */
+.admin-home-card--amber {
+  --card-accent: #fdba74;
+  --card-border: rgba(253, 186, 116, 0.74);
+  --card-glow: rgba(249, 115, 22, 0.42);
+  --card-bg: linear-gradient(142deg, #c2410c 0%, #8c2d0c 52%, #4e1705 100%);
+  --card-light-bg: linear-gradient(142deg, #ffedd5 0%, #fed7aa 100%);
+  --card-light-border: #ea580c;
+  --card-light-ink: #431407;
+  --card-light-sub: #7c2d12;
+}
+
+/* 08 · Quản lý Nhiệm Vụ — Tropical Teal Turquoise */
+.admin-home-card--teal {
+  --card-accent: #5eead4;
+  --card-border: rgba(94, 234, 212, 0.72);
+  --card-glow: rgba(20, 184, 166, 0.42);
+  --card-bg: linear-gradient(142deg, #0f766e 0%, #0b5250 52%, #052e2f 100%);
+  --card-light-bg: linear-gradient(142deg, #ccfbf1 0%, #99f6e4 100%);
+  --card-light-border: #0d9488;
+  --card-light-ink: #042f2e;
+  --card-light-sub: #115e59;
+}
+
+/* 09 · Quản lý Kho báu — Imperial Gold Amber */
+.admin-home-card--gold {
+  --card-accent: #fde047;
+  --card-border: rgba(253, 224, 71, 0.74);
+  --card-glow: rgba(234, 179, 8, 0.42);
+  --card-bg: linear-gradient(142deg, #b45309 0%, #7c3a07 52%, #451e03 100%);
+  --card-light-bg: linear-gradient(142deg, #fef9c3 0%, #fde68a 100%);
+  --card-light-border: #d97706;
+  --card-light-ink: #422006;
+  --card-light-sub: #78350f;
+}
 
 .admin-home-card:hover,
 .admin-home-card:focus-visible {
   transform: translateY(-3px);
-  border-color: var(--card-accent);
+  border-color: #ffffff;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
-    0 0 20px var(--card-glow),
-    0 12px 24px rgba(0, 0, 0, 0.42);
-  filter: brightness(1.06);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 0 24px var(--card-glow),
+    0 14px 26px rgba(0, 0, 0, 0.45);
+  filter: brightness(1.09);
 }
 
 .admin-home-card:focus-visible {
@@ -1057,17 +1169,21 @@ html[data-theme="light"] .admin-home-logout {
 }
 
 html[data-theme="light"] .admin-home-card {
-  border-color: rgba(2, 132, 199, 0.26);
-  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
-  color: #0f2942;
-  box-shadow: 0 6px 16px rgba(15, 41, 66, 0.07);
+  border-color: var(--card-light-border);
+  background:
+    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.65), transparent 46%),
+    var(--card-light-bg);
+  color: var(--card-light-ink);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    0 6px 16px rgba(15, 41, 66, 0.09);
 }
 
 html[data-theme="light"] .admin-home-card:hover,
 html[data-theme="light"] .admin-home-card:focus-visible {
-  border-color: #0284c7;
-  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.16);
-  filter: none;
+  border-color: var(--card-light-ink);
+  box-shadow: 0 10px 24px rgba(15, 41, 66, 0.16);
+  filter: saturate(1.06);
 }
 
 .admin-home-card__top {
@@ -1086,24 +1202,24 @@ html[data-theme="light"] .admin-home-card:focus-visible {
 }
 
 html[data-theme="light"] .admin-home-card__index {
-  color: #0369a1;
+  color: var(--card-light-sub);
 }
 
 .admin-home-card__badge {
-  padding: 2px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(186, 230, 253, 0.36);
-  background: rgba(3, 22, 42, 0.58);
-  color: #e0f2fe;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(0, 0, 0, 0.30);
+  color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
   white-space: nowrap;
 }
 
 html[data-theme="light"] .admin-home-card__badge {
-  border-color: rgba(2, 132, 199, 0.25);
-  background: #e0f2fe;
-  color: #0c4a6e;
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--card-light-ink);
 }
 
 .admin-home-card__head {
@@ -1120,15 +1236,16 @@ html[data-theme="light"] .admin-home-card__badge {
   display: inline-grid;
   place-items: center;
   border-radius: 12px;
-  border: 1.4px solid var(--card-accent);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
   background: var(--card-icon-bg);
-  color: var(--card-accent);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30);
 }
 
 html[data-theme="light"] .admin-home-card__icon {
-  border-color: rgba(2, 132, 199, 0.38);
-  background: #e0f2fe;
-  color: #0284c7;
+  border-color: var(--card-light-border);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--card-light-ink);
 }
 
 .admin-home-card__icon svg {
@@ -1136,7 +1253,7 @@ html[data-theme="light"] .admin-home-card__icon {
   height: 21px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1150,19 +1267,19 @@ html[data-theme="light"] .admin-home-card__icon {
 }
 
 html[data-theme="light"] .admin-home-card h2 {
-  color: #0c2d4d;
+  color: var(--card-light-ink);
 }
 
 .admin-home-card p {
   margin: 0;
-  color: #c6e6fb;
+  color: var(--card-text-sub);
   font-size: clamp(0.76rem, 0.9vw, 0.85rem);
   font-weight: 600;
   line-height: 1.36;
 }
 
 html[data-theme="light"] .admin-home-card p {
-  color: #3b5f82;
+  color: var(--card-light-sub);
 }
 
 .admin-home-card__cta {
@@ -1171,12 +1288,12 @@ html[data-theme="light"] .admin-home-card p {
   gap: 6px;
   margin-top: auto;
   color: var(--card-accent);
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 900;
 }
 
 html[data-theme="light"] .admin-home-card__cta {
-  color: #0284c7;
+  color: var(--card-light-ink);
 }
 
 /* Clean 2-column grids when Authoring or Competitions are opened in isolated 2-item mode */
