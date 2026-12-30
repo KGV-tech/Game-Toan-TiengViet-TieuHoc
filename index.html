@@ -291,6 +291,120 @@
         </div>
       </div>
 
+      <!-- Trang chủ Quản trị dành riêng cho Admin (thay thế hoàn toàn ảnh Bản đồ để tải cực nhẹ & vào thẳng 9 phân mục) -->
+      <section id="admin-home-dashboard" class="admin-home-dashboard admin-surface" aria-labelledby="admin-home-title" hidden>
+        <header class="admin-home-header">
+          <div class="admin-home-brand">
+            <span class="admin-compose-brand__mark admin-home-brand__mark" aria-hidden="true">✦</span>
+            <div>
+              <p class="admin-home-kicker">TRANG CHỦ QUẢN TRỊ · TOÁN LỚP 4</p>
+              <div class="admin-home-title-row">
+                <h1 id="admin-home-title">Trang chủ Quản lý</h1>
+                <span class="admin-compose-badge">ADMIN</span>
+              </div>
+              <p class="admin-home-subtitle">Chọn trực tiếp phân mục cần làm việc. Giao diện lược bỏ hoàn toàn video và ảnh bản đồ để phản hồi tức thì.</p>
+            </div>
+          </div>
+          <div class="admin-home-toolbar">
+            <div id="admin-home-profile" class="admin-compose-profile" aria-label="Tài khoản Admin"></div>
+            <button type="button" class="admin-theme-toggle" data-theme-toggle onclick="app.ui.toggleTheme()" aria-label="Chuyển sang giao diện Sáng" title="Chuyển sang giao diện Sáng" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☀️</span></button>
+            <button type="button" class="admin-home-logout" onclick="app.auth.logout()" aria-label="Đăng xuất tài khoản Admin">Đăng xuất</button>
+          </div>
+        </header>
+
+        <div class="admin-home-grid" role="navigation" aria-label="Các khung quản lý Admin">
+          <button type="button" class="admin-home-card admin-home-card--cyan" data-admin-home-card="guide" onclick="app.showGuide()">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">01 · SỔ TAY GIÁO VIÊN</span><span class="admin-home-card__badge" data-admin-stat="guide">Tài liệu</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M8 7h8M8 11h6"/></svg></span>
+              <h2>Hướng dẫn</h2>
+            </div>
+            <p>Xem hướng dẫn vận hành lớp học, quy trình biên soạn nội dung, giao nhiệm vụ và tổ chức thi đua.</p>
+            <span class="admin-home-card__cta">Mở hướng dẫn <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--blue" data-admin-home-card="settings" onclick="app.admin.openAdmin('settings')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">02 · THÔNG SỐ VẬN HÀNH</span><span class="admin-home-card__badge" data-admin-stat="settings">Hệ thống</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></svg></span>
+              <h2>Cài đặt hệ thống</h2>
+            </div>
+            <p>Điều chỉnh thời gian mức độ Khó, thời lượng làm đề kiểm tra và mức điểm tối thiểu để qua bài.</p>
+            <span class="admin-home-card__cta">Mở cài đặt <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--rose" data-admin-home-card="players" onclick="app.admin.openAdmin('players')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">03 · DANH SÁCH &amp; DUYỆT LỚP</span><span class="admin-home-card__badge" data-admin-stat="players">Học sinh</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.5 3.1-5.3 6.5-5.3s5.7 1.8 6.5 5.3"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5c2.6.3 4.4 1.8 5 4.5"/></svg></span>
+              <h2>Quản lý Học sinh</h2>
+            </div>
+            <p>Duyệt tài khoản chờ, phân lớp cụ thể, thêm hoặc cập nhật hồ sơ, đặt lại mật khẩu và xuất danh sách.</p>
+            <span class="admin-home-card__cta">Quản lý học sinh <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--emerald" data-admin-home-card="learning-path" onclick="app.admin.openLearningPath('math')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">04 · TIẾN ĐỘ BÀI HỌC</span><span class="admin-home-card__badge" data-admin-stat="learning-path">Lộ trình</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h4l4-7 4 3 4-9"/><circle cx="4" cy="19" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="6" r="2"/></svg></span>
+              <h2>Quản Lý Lộ trình học</h2>
+            </div>
+            <p>Theo dõi 73 bài Toán Lớp 4 cả năm và đặt mốc bài mở cho học sinh theo đúng tuần học trên lớp.</p>
+            <span class="admin-home-card__cta">Mở lộ trình học <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--violet" data-admin-home-card="question-bank" onclick="app.admin.openComposerCategory('question-bank')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">05 · MẪU SINH &amp; NGÂN HÀNG CÂU</span><span class="admin-home-card__badge" data-admin-stat="question-bank">Câu hỏi</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 9h8M8 13h5"/><circle cx="16.5" cy="14.5" r="2"/></svg></span>
+              <h2>Soạn Câu hỏi và cấu hình Câu hỏi</h2>
+            </div>
+            <p>Thiết lập cấu hình sinh câu hỏi tự động theo tham số và biên tập ngân hàng câu hỏi theo từng bài.</p>
+            <span class="admin-home-card__cta">Vào kho câu hỏi <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--indigo" data-admin-home-card="assessments" onclick="app.admin.openComposerCategory('assessments')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">06 · ĐỀ KIỂM TRA &amp; PHIẾU A4</span><span class="admin-home-card__badge" data-admin-stat="assessments">Đề &amp; Phiếu</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/><path d="M9 12h6M9 16h6"/></svg></span>
+              <h2>Soạn Đề và Phiếu Học Tập</h2>
+            </div>
+            <p>Biên soạn bộ đề kiểm tra định kỳ và thiết kế, căn chỉnh, xem trước bản in Phiếu học tập A4.</p>
+            <span class="admin-home-card__cta">Vào soạn đề &amp; phiếu <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--amber" data-admin-home-card="competitions" onclick="app.admin.openAdmin('competitions')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">07 · ĐỘI NHÓM &amp; BẢNG TUẦN</span><span class="admin-home-card__badge" data-admin-stat="competitions">Thi đua</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M8 20h8"/></svg></span>
+              <h2>Quản lý Thi đua</h2>
+            </div>
+            <p>Tổ chức trận thi đua nhóm trực tiếp trên máy tính bảng và chấm điểm, trình chiếu bảng thi đua tuần.</p>
+            <span class="admin-home-card__cta">Mở quản lý thi đua <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--teal" data-admin-home-card="personal-quests" onclick="app.admin.openAdmin('personal-quests')">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">08 · MỤC TIÊU HỌC TẬP</span><span class="admin-home-card__badge" data-admin-stat="personal-quests">Nhiệm vụ</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span>
+              <h2>Quản lý Nhiệm Vụ</h2>
+            </div>
+            <p>Giao nhiệm vụ luyện tập hoặc làm đề theo lớp/học sinh kèm thưởng Sao và theo dõi trạng thái thực hiện.</p>
+            <span class="admin-home-card__cta">Mở quản lý nhiệm vụ <span aria-hidden="true">→</span></span>
+          </button>
+
+          <button type="button" class="admin-home-card admin-home-card--gold" data-admin-home-card="treasure" onclick="app.admin.openTreasureManagement()">
+            <span class="admin-home-card__top"><span class="admin-home-card__index">09 · BẢNG HẠNG &amp; LỊCH SỬ BÀI LÀM</span><span class="admin-home-card__badge" data-admin-stat="treasure">Kho báu</span></span>
+            <div class="admin-home-card__head">
+              <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M7 8V6a5 5 0 0 1 10 0v2"/><circle cx="12" cy="12" r="1.8"/></svg></span>
+              <h2>Quản lý Kho báu</h2>
+            </div>
+            <p>Xem bảng thành tích xếp hạng Sao, tra cứu lịch sử chi tiết từng lượt làm bài và hồ sơ thành tích học sinh.</p>
+            <span class="admin-home-card__cta">Mở quản lý kho báu <span aria-hidden="true">→</span></span>
+          </button>
+        </div>
+      </section>
+
       <div class="map-container map-v2">
         <img src="./public/map_scifi_adventure_v2.webp" alt="Bản đồ Vui Học Toán Lớp 4" class="map-bg" loading="lazy" decoding="async">
 
@@ -384,7 +498,7 @@
           </header>
 
           <div class="admin-compose-nav-actions">
-            <button type="button" class="admin-compose-back" onclick="app.admin.closeComposer()">← Về bản đồ</button>
+            <button type="button" class="admin-compose-back" onclick="app.admin.closeComposer()">← Về Trang chủ</button>
             <button type="button" class="admin-theme-toggle" data-theme-toggle onclick="app.ui.toggleTheme()" aria-label="Chuyển sang giao diện Sáng" title="Chuyển sang giao diện Sáng" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☀️</span></button>
           </div>
 
@@ -451,7 +565,7 @@
         <main class="admin-compose-main admin-surface">
           <header class="admin-compose-header">
             <div>
-              <p class="admin-compose-breadcrumb">Bản đồ / Không gian Admin</p>
+              <p class="admin-compose-breadcrumb">Trang chủ / Không gian Admin</p>
               <div class="admin-compose-title-line">
                 <h1 id="admin-compose-title">Soạn Đề</h1>
                 <span class="admin-compose-badge">ADMIN ONLY</span>
@@ -529,7 +643,7 @@
           <section id="guide-history" class="guide-section" data-guide-role="student" hidden tabindex="-1"><h3>6. Kho Báu</h3><p>Vào <strong>Kho Báu</strong> để xem thành tích, số Sao và lịch sử luyện tập hoặc làm đề. Mở một lượt đã làm để xem lại câu đúng, câu sai và đáp án.</p></section>
           <section id="guide-rewards" class="guide-section" data-guide-role="student" hidden tabindex="-1"><h3>7. Sao và thành tích</h3><p>Hoàn thành lượt luyện tập để lưu kết quả và xem thành tích hôm nay. Những lượt bỏ dở chưa được ghi nhận là lượt hoàn thành.</p><table class="guide-reward-table"><thead><tr><th>Việc em làm</th><th>Thưởng Sao</th></tr></thead><tbody><tr><td>Hoàn thành lượt luyện tập đầu tiên trong ngày</td><td>1 Sao</td></tr><tr><td>Làm đủ 5 ngày liên tiếp</td><td>Thêm 5 Sao</td></tr></tbody></table><p>Nếu mạng gián đoạn, giữ bài làm trên thiết bị và tiếp tục theo thông báo của game. Nhờ giáo viên giúp nếu kết quả chưa hiện.</p></section>
           <section id="guide-titles" class="guide-section" data-guide-role="student" hidden tabindex="-1"><h3>8. Danh hiệu</h3><p>Danh hiệu và thanh tiến bộ nằm trên thẻ của em. Hãy luyện tập đều đặn để nhận Sao và tiến tới danh hiệu mới.</p></section>
-          <section id="guide-teacher" class="guide-section" data-guide-role="admin" hidden tabindex="-1"><h3>1. Khu vực Giáo viên</h3><p>Hướng dẫn này dành riêng cho tài khoản có quyền Admin. Trên bản đồ, dùng <strong>Quản lý học sinh</strong>, <strong>Quản lý Thi đua &amp; Nhiệm vụ</strong>, trạm <strong>Soạn Đề</strong> và <strong>Cài đặt</strong>.</p><p>Trạm <strong>Toán học</strong> và <strong>Tiếng Việt</strong> mở khu vực quản lý lộ trình theo môn. Học sinh có hướng dẫn riêng về cách học và thao tác trả lời.</p></section>
+          <section id="guide-teacher" class="guide-section" data-guide-role="admin" hidden tabindex="-1"><h3>1. Khu vực Giáo viên</h3><p>Hướng dẫn này dành riêng cho tài khoản có quyền Admin. Khi đăng nhập Admin, hệ thống bỏ qua video mở cổng và ảnh bản đồ để mở thẳng <strong>Trang chủ Quản lý</strong> gồm 9 khung chức năng tách bạch: <strong>Hướng dẫn</strong>, <strong>Cài đặt hệ thống</strong>, <strong>Quản lý Học sinh</strong>, <strong>Quản Lý Lộ trình học</strong>, <strong>Soạn Câu hỏi và cấu hình Câu hỏi</strong>, <strong>Soạn Đề và Phiếu Học Tập</strong>, <strong>Quản lý Thi đua</strong>, <strong>Quản lý Nhiệm Vụ</strong> và <strong>Quản lý Kho báu</strong>.</p><p>Học sinh vẫn giữ nguyên trải nghiệm video mở cổng và Bản đồ 4 đảo. Mỗi khung quản lý đều có nút <strong>← Về Trang chủ</strong> để quay lại nhanh.</p></section>
           <section id="guide-admin-students" class="guide-section" data-guide-role="admin" hidden tabindex="-1"><h3>2. Chuẩn bị lớp và học sinh</h3><ol><li>Mở <strong>Quản lý học sinh</strong> và chọn bộ lọc lớp.</li><li>Duyệt tài khoản chờ, kiểm tra cấp lớp và lớp cụ thể; cập nhật hồ sơ hoặc mật khẩu khi cần.</li><li>Chọn học sinh để xem lịch sử từng lượt và xuất Excel. Phân biệt điểm bài làm, số lượt hoàn thành và tiến độ qua bài.</li></ol></section>
           <section id="guide-admin-content" class="guide-section" data-guide-role="admin" hidden tabindex="-1"><h3>3. Soạn câu hỏi, đề và phiếu</h3><p>Vào <strong>Soạn Đề</strong> và chọn kho cần làm việc: Cấu hình Câu hỏi, Câu Hỏi, Đề Kiểm Tra hoặc Phiếu Học Tập.</p><ul><li><strong>Mẫu sinh câu hỏi (template):</strong> chọn đúng lớp, môn, học kỳ, chủ đề và bài; chỉnh các tham số phù hợp với dạng câu. Xem trước câu dẫn, hình, ô trả lời và đáp án trước khi lưu.</li><li><strong>Câu hỏi:</strong> kiểm tra nội dung, dạng trả lời, đáp án và lời giải. Kiểm tra số ý và mức điểm trong bản xem trước.</li><li><strong>Đề kiểm tra:</strong> chọn phạm vi và câu hỏi, xem trước rồi lưu đúng lớp, môn và thời điểm.</li><li><strong>Phiếu học tập:</strong> tạo hoặc nhập phiếu từ tệp, rà soát chữ và hình, chỉnh nội dung, chọn mẫu trang trí rồi xem trước bản in. Kiểm tra kỹ phần nhận diện chưa rõ trước khi lưu hoặc giao.</li></ul><p>Với mẫu nhiều ý, kiểm tra đáp án của từng ý; với chọn nhiều Đúng/Sai, chọn một chế độ Đúng hoặc Sai cho mỗi mẫu. Các tham số Toán và Tiếng Việt cần theo đúng nội dung bài học.</p></section>
           <section id="guide-admin-progression" class="guide-section" data-guide-role="admin" hidden tabindex="-1"><h3>4. Mở bài và đặt điều kiện luyện tập</h3><ul><li>Trong <strong>Quản lý lộ trình học</strong>, chọn cấp lớp, môn và mốc bài được mở, rồi lưu. Học sinh không học vượt mốc dù đã đủ điểm.</li><li>Vào <strong>Cài đặt → Mức điểm tối thiểu để qua bài luyện tập</strong>: bật hoặc tắt riêng Toán và Tiếng Việt, chọn mức điểm rồi bấm <strong>Lưu thay đổi</strong>. Mặc định là 8/10.</li><li>Khi bật yêu cầu điểm, học sinh cần hoàn thành một lượt của bài trước đạt mức quy định; không cộng điểm nhiều lượt. Khi tắt, học sinh chọn các bài trong mốc đã mở.</li><li>Đặt thời gian mức <strong>Khó</strong> theo giây/câu và thời lượng đề kiểm tra theo phút.</li><li>Chọn cấp lớp và <strong>Giao diện Test</strong> để thử bài. <strong>Giao diện Mở/Khóa</strong> quản lý chủ đề; với lộ trình từng bài, dùng mốc bài để giới hạn nội dung.</li></ul></section>
@@ -816,7 +930,7 @@
             </div>
           </div>
           <div class="admin-management-nav-actions">
-            <button id="admin-management-back" type="button" class="admin-compose-back" onclick="app.treasure.close()" hidden><span aria-hidden="true">←</span> Quay về</button>
+            <button id="admin-management-back" type="button" class="admin-compose-back" onclick="app.treasure.close()" hidden><span aria-hidden="true">←</span> Về Trang chủ</button>
             <button type="button" id="admin-theme-toggle-modal" hidden class="admin-theme-toggle" data-theme-toggle onclick="app.ui.toggleTheme()" aria-label="Chuyển sang giao diện Sáng" title="Chuyển sang giao diện Sáng" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☀️</span></button>
           </div>
           <div id="admin-management-tabs" class="quest-workspace-tabs" hidden></div>

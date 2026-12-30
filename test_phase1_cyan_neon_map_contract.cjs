@@ -77,3 +77,27 @@ assert.match(phase1Css, /\.login-portal-cutscene\.is-entering-map/);
 assert.match(main, /async openMapWithPortalCutscene\(\)/);
 assert.match(main, /await this\.openMapWithPortalCutscene\(\)/);
 assert.ok(fs.statSync('public/login_portal_open.mp4').size > 1_000_000, 'Portal video must be a valid non-empty MP4.');
+
+// 8. Admin Home Dashboard ("Trang chủ"): replaces island map, skips post-login video & map image loading, and separates the 9 management categories
+const routerJs = fs.readFileSync('src/modules/router.js', 'utf8');
+const questMgmtJs = fs.readFileSync('src/modules/quest-management.js', 'utf8');
+assert.match(html, /id="admin-home-dashboard"/);
+for (const cardTitle of [
+  'Hướng dẫn',
+  'Cài đặt hệ thống',
+  'Quản lý Học sinh',
+  'Quản Lý Lộ trình học',
+  'Soạn Câu hỏi và cấu hình Câu hỏi',
+  'Soạn Đề và Phiếu Học Tập',
+  'Quản lý Thi đua',
+  'Quản lý Nhiệm Vụ',
+  'Quản lý Kho báu',
+]) {
+  assert.ok(html.includes(`<h2>${cardTitle}</h2>`), `Missing Admin Trang chủ card: ${cardTitle}`);
+}
+assert.match(main, /if \(app\.admin\?\.isAdminUser\?\.\(\)\) \{[\s\S]*?portalVideo\.preload = 'none';[\s\S]*?app\.router\.open\('map-screen'\);/);
+assert.match(routerJs, /routeId === 'map-screen' && app\.data\?\.currentUser\?\.role\?\.toLowerCase\(\) === 'admin'/);
+assert.match(main, /openComposerCategory\(category = 'assessments'/);
+assert.match(main, /openTreasureManagement\(\)/);
+assert.match(questMgmtJs, /this\.questScope === 'competitions'/);
+assert.match(questMgmtJs, /this\.questScope === 'personal-quests'/);

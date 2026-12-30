@@ -29,12 +29,13 @@ test('Admin mở Soạn Đề với quick start, thẻ thống kê và ngữ c�
   });
 
   await page.evaluate(() => {
+    app.auth.updateHeader();
     app.router.open('map-screen');
-    document.querySelector('#exam-station')?.click();
+    document.querySelector('[data-admin-home-card="assessments"]')?.click();
   });
   await expect.poll(() => page.locator('#admin-compose-screen').evaluate(element => element.classList.contains('active'))).toBe(true);
-  await expect(page.locator('#exam-station-label')).toHaveText('Soạn Đề');
-  await expect(page.locator('#exam-station-image')).toHaveAttribute('src', /soan-de\.png$/);
+  await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Đề và Phiếu Học Tập');
+  await expect(page.locator('.admin-compose-card')).toHaveCount(2);
   await page.evaluate(() => app.admin.openComposer());
 
   await expect(page.locator('#admin-compose-screen')).toHaveClass(/active/);

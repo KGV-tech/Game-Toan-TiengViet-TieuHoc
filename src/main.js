@@ -1859,6 +1859,10 @@ const app = {
             this.bindAuthFeedback(['reg-fullname', 'reg-username', 'reg-class', 'reg-password', 'reg-class-name', 'reg-gender'], 'register-error');
             this.bindAuthFeedback(['change-password-username', 'change-password-old', 'change-password-new', 'change-password-confirm'], 'change-password-error');
             const warmPortalVideo = () => {
+                const typedUser = document.getElementById('username')?.value?.trim()?.toLowerCase() || '';
+                if (typedUser === 'admin' || typedUser.startsWith('admin@') || typedUser.startsWith('gv') || typedUser === 'teacher') {
+                    return;
+                }
                 const portalVideo = document.getElementById('login-portal-video');
                 if (portalVideo && portalVideo.preload === 'none') {
                     portalVideo.preload = 'auto';
@@ -1991,6 +1995,17 @@ const app = {
             }
         },
         async openMapWithPortalCutscene() {
+            if (app.admin?.isAdminUser?.()) {
+                this.dismissPortalCutscene(true);
+                const portalVideo = document.getElementById('login-portal-video');
+                if (portalVideo) {
+                    try { portalVideo.pause(); } catch {}
+                    portalVideo.preload = 'none';
+                }
+                app.router.open('map-screen');
+                app.daily.onMapEnter();
+                return;
+            }
             const reducedMotion = typeof window !== 'undefined'
                 && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
             const loginScreen = document.getElementById('login-screen');
@@ -6315,6 +6330,7 @@ const app = {
         studentRosterModePending: false,
         studentRosterFilters: { search: '', classlevel: '', className: '', gender: '' },
         composerState: {
+            category: 'all',
             module: 'exams',
             classlevel: 'Lớp 4',
             subject: 'Toán',
@@ -6327,11 +6343,74 @@ const app = {
         isAdminUser() {
             return app.data.currentUser?.role?.toLowerCase() === 'admin';
         },
+        renderAdminHomeDashboard() {
+            const dashboard = document.getElementById('admin-home-dashboard');
+            if (!dashboard) return;
+            const admin = this.isAdminUser();
+            dashboard.hidden = !admin;
+            if (!admin) return;
+
+            const profile = document.getElementById('admin-home-profile');
+            if (profile) {
+                const user = app.data.currentUser || {};
+                const fullname = app.data.sanitizeHTML(user.fullname || user.username || 'Quản trị viên');
+                const avatar = app.auth.getAvatar(user.avatar_key || 'teacher-female');
+                const avatarLabel = app.data.sanitizeHTML(avatar.label || 'Quản trị viên');
+                const avatarMarkup = avatar.image
+                    ? `<img class="admin-compose-profile__avatar admin-compose-profile__avatar--image" src="${avatar.image}" alt="Avatar ${avatarLabel}">`
+                    : `<span class="admin-compose-profile__avatar" aria-hidden="true">GV</span>`;
+                profile.innerHTML = `${avatarMarkup}<span><strong>${fullname}</strong><small>Quản trị viên · Lớp 4</small></span>`;
+            }
+
+            const users = Array.isArray(app.data.users) ? app.data.users : [];
+            const students = users.filter(u => String(u.role || '').toLowerCase() !== 'admin');
+            const approvedCount = students.filter(u => u.approved !== false).length;
+            const pendingCount = students.length - approvedCount;
+            const setBadge = (key, text) => {
+                const el = dashboard.querySelector(`[data-admin-stat="${key}"]`);
+                if (el) el.textContent = text;
+            };
+            setBadge('guide', '9 mục');
+            const hardSec = Number(app.data.settings?.hardTimeLimit) || 10;
+            const examMin = Number(app.data.settings?.examTimeLimit) || 30;
+            setBadge('settings', `${hardSec}s · ${examMin}p`);
+            setBadge('players', pendingCount > 0 ? `${approvedCount} HS · ${pendingCount} chờ` : `${approvedCount} học sinh`);
+            const release = app.learningPath?.getReleaseBoundary?.({
+                settings: app.data.settings,
+                classlevel: '4',
+                subject: 'math'
+            });
+            setBadge('learning-path', release?.label ? release.label.split('.')[0] : 'Mở Bài 1');
+            const tplCount = Array.isArray(app.data.questionTemplates) ? app.data.questionTemplates.length : 0;
+            const qCount = Array.isArray(app.data.libraryQuestions) ? app.data.libraryQuestions.length : 0;
+            setBadge('question-bank', app.data.adminDataLoaded || tplCount || qCount ? `${tplCount} mẫu · ${qCount} câu` : 'Mẫu & Kho câu');
+            const eCount = Array.isArray(app.data.exams) ? app.data.exams.length : 0;
+            const wCount = Array.isArray(app.data.worksheets) ? app.data.worksheets.length : 0;
+            setBadge('assessments', `${eCount} đề · ${wCount} phiếu`);
+            const teamMatches = app.teamCompetition?.store?.list?.()?.length || 0;
+            setBadge('competitions', teamMatches > 0 ? `${teamMatches} trận · Tuần` : 'Nhóm & Tuần');
+            const questList = Array.isArray(app.data.quests) ? app.data.quests : [];
+            setBadge('personal-quests', app.data.adminDataLoaded || questList.length ? `${questList.length} nhiệm vụ` : 'Giao bài');
+            setBadge('treasure', 'Hạng & Lịch sử');
+        },
         syncRoleAwareLabels() {
             const stationLabel = document.getElementById('exam-station-label');
             const stationImage = document.getElementById('exam-station-image');
             const station = document.getElementById('exam-station');
             const admin = this.isAdminUser();
+            const mapScreen = document.getElementById('map-screen');
+            if (mapScreen) {
+                mapScreen.dataset.roleView = admin ? 'admin' : 'student';
+            }
+            const topNav = document.querySelector('#map-screen > .top-nav');
+            if (topNav) {
+                topNav.hidden = admin;
+            }
+            const mapContainer = document.querySelector('#map-screen > .map-v2');
+            if (mapContainer) {
+                mapContainer.hidden = admin;
+            }
+            this.renderAdminHomeDashboard();
             const shopStation = document.getElementById('shop-station');
             if (shopStation) shopStation.hidden = !app.shop.canAccess();
             const guideStation = document.querySelector('.station-guide');
@@ -6342,19 +6421,19 @@ const app = {
             }
             document.querySelectorAll('[data-map-station]').forEach(region => {
                 const target = document.querySelector(region.dataset.mapStation);
-                region.toggleAttribute('hidden', !target || target.hidden || getComputedStyle(target).display === 'none');
+                region.toggleAttribute('hidden', admin || !target || target.hidden || getComputedStyle(target).display === 'none');
             });
             if (!app.shop.canAccess()) app.shop.close();
             const managementActions = document.getElementById('admin-map-actions');
-            if (managementActions) managementActions.hidden = !admin;
+            if (managementActions) managementActions.hidden = true;
             if (stationLabel) stationLabel.textContent = admin ? 'Soạn Đề' : 'Giải đề';
             if (station) {
                 station.dataset.role = admin ? 'admin' : 'student';
                 station.setAttribute('aria-label', admin ? 'Mở khu vực Soạn Đề' : 'Mở khu vực Giải đề');
             }
-            if (stationImage) {
-                stationImage.src = admin ? './public/stations-v3/soan-de.png' : './public/stations-v3/luyen-de.png';
-                stationImage.alt = admin ? 'Soạn Đề' : 'Giải đề';
+            if (stationImage && !admin) {
+                stationImage.src = './public/stations-v3/luyen-de.png';
+                stationImage.alt = 'Giải đề';
             }
         },
         getComposerContentBox() {
@@ -6492,16 +6571,51 @@ const app = {
                 : `<span class="admin-compose-profile__avatar" aria-hidden="true">CM</span>`;
             profile.innerHTML = `${avatarMarkup}<span><strong>${fullname}</strong><small>Quản trị viên</small></span>`;
         },
+        getScopedComposerModuleIds() {
+            if (this.composerState.category === 'question-bank') return ['templates', 'questions'];
+            if (this.composerState.category === 'assessments') return ['exams', 'worksheets'];
+            return ['templates', 'questions', 'exams', 'worksheets'];
+        },
+        syncComposerCategoryChrome() {
+            const category = this.composerState.category || 'all';
+            const allowedIds = this.getScopedComposerModuleIds();
+            const titleEl = document.getElementById('admin-compose-title');
+            const brandStrong = document.querySelector('#admin-compose-screen .admin-compose-brand strong');
+            const countBadge = document.querySelector('#admin-compose-screen .admin-compose-section-count');
+            const introEl = document.querySelector('#admin-compose-screen .admin-compose-intro');
+            if (category === 'question-bank') {
+                if (titleEl) titleEl.textContent = 'Soạn Câu hỏi và cấu hình Câu hỏi';
+                if (brandStrong) brandStrong.textContent = 'CÂU HỎI & CẤU HÌNH';
+                if (introEl) introEl.textContent = 'Quản lý mẫu cấu hình sinh câu hỏi tự động và ngân hàng câu hỏi theo từng bài học.';
+            } else if (category === 'assessments') {
+                if (titleEl) titleEl.textContent = 'Soạn Đề và Phiếu Học Tập';
+                if (brandStrong) brandStrong.textContent = 'ĐỀ & PHIẾU HỌC TẬP';
+                if (introEl) introEl.textContent = 'Biên soạn bộ đề kiểm tra định kỳ và thiết kế, căn chỉnh, in ấn Phiếu học tập A4.';
+            } else {
+                if (titleEl) titleEl.textContent = 'Soạn Đề';
+                if (brandStrong) brandStrong.textContent = 'SOẠN ĐỀ';
+                if (introEl) introEl.textContent = 'Chọn đúng khu vực để bắt đầu. Mỗi ô là một không gian riêng, giúp cô soạn nội dung nhanh mà không phải làm thử đề như học sinh.';
+            }
+            if (countBadge) {
+                countBadge.textContent = `${String(allowedIds.length).padStart(2, '0')} khu vực độc lập`;
+            }
+            document.querySelectorAll('#admin-compose-quickstart [data-quickstart-module]').forEach(button => {
+                button.hidden = !allowedIds.includes(button.dataset.quickstartModule);
+            });
+        },
         renderComposerCards() {
             const container = document.getElementById('admin-compose-cards');
             if (!container) return;
             const stats = this.getComposerStats();
+            const allowedIds = this.getScopedComposerModuleIds();
             const modules = [
                 { id: 'templates', className: 'template', icon: 'T' },
                 { id: 'questions', className: 'questions', icon: 'Q' },
                 { id: 'exams', className: 'exams', icon: 'Đ' },
                 { id: 'worksheets', className: 'worksheets', icon: 'P' }
-            ];
+            ].filter(item => allowedIds.includes(item.id));
+            container.dataset.cardCount = String(modules.length);
+            this.syncComposerCategoryChrome();
             const esc = value => app.data.sanitizeHTML(value ?? '');
             container.innerHTML = modules.map(item => {
                 const meta = this.getComposerModuleMeta(item.id);
@@ -6597,9 +6711,21 @@ const app = {
             this.setComposerStep('workspace');
             return true;
         },
+        openComposerCategory(category = 'assessments', preferredModule = '') {
+            if (!this.isAdminUser()) return false;
+            const normalizedCategory = category === 'question-bank' ? 'question-bank' : 'assessments';
+            const defaultModule = normalizedCategory === 'question-bank' ? 'templates' : 'exams';
+            const allowed = normalizedCategory === 'question-bank' ? ['templates', 'questions'] : ['exams', 'worksheets'];
+            const targetModule = allowed.includes(preferredModule) ? preferredModule : defaultModule;
+            this._pendingComposerCategory = normalizedCategory;
+            return this.openComposer(targetModule);
+        },
         openComposer(module = 'exams') {
             if (!this.isAdminUser()) return false;
+            const requestedCategory = this._pendingComposerCategory || 'all';
+            this._pendingComposerCategory = null;
             const allowed = ['templates', 'questions', 'exams', 'worksheets'];
+            this.composerState.category = ['question-bank', 'assessments', 'all'].includes(requestedCategory) ? requestedCategory : 'all';
             this.composerState.module = allowed.includes(module) ? module : 'exams';
             const treasureModal = document.getElementById('treasure-modal');
             if (treasureModal) {
@@ -6629,7 +6755,12 @@ const app = {
         },
         openComposerModule(module) {
             if (!this.isAdminUser()) return false;
-            if (!document.getElementById('admin-compose-screen')?.classList.contains('active')) return this.openComposer(module);
+            if (this.composerState.category === 'question-bank' && ['exams', 'worksheets'].includes(module)) {
+                this.composerState.category = 'assessments';
+            } else if (this.composerState.category === 'assessments' && ['templates', 'questions'].includes(module)) {
+                this.composerState.category = 'question-bank';
+            }
+            if (!document.getElementById('admin-compose-screen')?.classList.contains('active')) { this._pendingComposerCategory = this.composerState.category; return this.openComposer(module); }
             this.renderComposerModule(module);
             this.setComposerStep('content');
             this.focusComposerSection('admin-compose-module-panel');
@@ -6702,6 +6833,7 @@ const app = {
         },
         closeComposer() {
             if (!this.isAdminUser()) return false;
+            this.renderAdminHomeDashboard();
             app.router.open('map-screen');
             return true;
         },
@@ -7994,12 +8126,13 @@ const app = {
         },
         syncManagementHeader(tab = '') {
             const modal = document.getElementById('treasure-modal');
-            const management = tab === 'players' || tab === 'quests' || tab === 'settings' || tab === 'learning-path';
+            const isQuestFamily = tab === 'quests' || tab === 'competitions' || tab === 'personal-quests';
+            const management = ['players', 'quests', 'competitions', 'personal-quests', 'settings', 'learning-path', 'treasure'].includes(tab);
             const themeToggle = document.getElementById('admin-theme-toggle-modal');
             if (themeToggle) themeToggle.hidden = !tab || app.data.currentUser?.role?.toLowerCase() !== 'admin';
             if (modal) {
-                if (tab !== 'quests') { modal.removeAttribute('data-quest-detail'); modal.setAttribute('aria-labelledby', 'treasure-title'); }
-                if (management) modal.dataset.managementWorkspace = tab;
+                if (!isQuestFamily) { modal.removeAttribute('data-quest-detail'); modal.setAttribute('aria-labelledby', 'treasure-title'); }
+                if (management) modal.dataset.managementWorkspace = isQuestFamily ? 'quests' : tab;
                 else delete modal.dataset.managementWorkspace;
                 if (tab !== 'learning-path') delete modal.dataset.learningSubject;
             }
@@ -8010,16 +8143,32 @@ const app = {
                 if (element) element.hidden = !management;
             }
             const icon = document.getElementById('admin-management-icon');
-            if (icon) icon.textContent = tab === 'quests' ? '⚑' : (tab === 'learning-path' ? '◈' : '✦');
+            if (icon) icon.textContent = isQuestFamily ? '⚑' : (tab === 'learning-path' ? '◈' : (tab === 'treasure' ? '★' : '✦'));
             const modeTabs = document.getElementById('admin-management-tabs');
             if (modeTabs) {
                 modeTabs.hidden = true;
                 modeTabs.replaceChildren();
             }
         },
+        openTreasureManagement() {
+            if (!this.isAdminUser()) return;
+            document.getElementById('admin-compose-screen')?.classList.remove('active');
+            app.treasure.open();
+        },
         openAdmin(tab = 'settings') {
-            this.questWorkspaceOpen = false;
             if (app.data.currentUser?.role?.toLowerCase() !== 'admin') return;
+            if (tab === 'competitions') {
+                this.questScope = 'competitions';
+                this.questMode = 'team';
+                this.questWorkspaceOpen = false;
+            } else if (tab === 'personal-quests') {
+                this.questScope = 'personal-quests';
+                this.questMode = 'personal';
+                this.questWorkspaceOpen = true;
+            } else {
+                this.questScope = 'all';
+                this.questWorkspaceOpen = false;
+            }
             this.currentContext = 'admin-settings';
             document.getElementById('admin-compose-screen')?.classList.remove('active');
             const modal = document.getElementById('treasure-modal');
@@ -8030,14 +8179,14 @@ const app = {
             modal.classList.add('active');
             this.syncManagementHeader(tab);
             app.modal?.open(modal, {
-                initialFocus: '#admin-management-back',
+                initialFocus: tab === 'personal-quests' ? '#quest-management-back' : '#admin-management-back',
                 onEscape: () => app.treasure.close()
             });
             document.getElementById('treasure-title').textContent = 'Cài Đặt Hệ Thống';
             document.getElementById('treasure-close-button')?.setAttribute('aria-label', 'Đóng Cài đặt');
             const adminTabs = document.getElementById('admin-tabs');
             if (adminTabs) adminTabs.style.display = 'flex';
-            this.switchTab(['players', 'quests', 'settings'].includes(tab) ? tab : 'settings');
+            this.switchTab(['players', 'quests', 'competitions', 'personal-quests', 'settings'].includes(tab) ? tab : 'settings');
         },
         openLearningPath(subject = 'math') {
             if (app.data.currentUser?.role?.toLowerCase() !== 'admin') return;
@@ -8089,13 +8238,24 @@ const app = {
             app.ui.renderTabs([], tab, 'app.admin.switchTab');
             const adminTabs = document.getElementById('admin-tabs');
             if (adminTabs) adminTabs.style.display = 'none';
-            const workspaceTitle = tab === 'players' ? 'Quản lý học sinh' : tab === 'quests' ? 'Quản lý Thi đua & Nhiệm vụ' : 'Cài Đặt Hệ Thống';
+            if (tab === 'quests' && !['competitions', 'personal-quests'].includes(this.questScope)) {
+                this.questScope = 'all';
+            }
+            const workspaceTitle = tab === 'players'
+                ? 'Quản lý học sinh'
+                : tab === 'competitions'
+                    ? 'Quản lý Thi đua'
+                    : tab === 'personal-quests'
+                        ? 'Quản lý Nhiệm Vụ'
+                        : tab === 'quests'
+                            ? 'Quản lý Thi đua & Nhiệm vụ'
+                            : 'Cài Đặt Hệ Thống';
             const treasureTitle = document.getElementById('treasure-title');
             if (treasureTitle) treasureTitle.textContent = workspaceTitle;
             document.getElementById('treasure-close-button')?.setAttribute('aria-label', `Đóng ${workspaceTitle}`);
 
             const box = document.getElementById('treasure-content-area');
-            const needsAdminData = ['templates', 'questions', 'quests'].includes(tab);
+            const needsAdminData = ['templates', 'questions', 'quests', 'competitions', 'personal-quests'].includes(tab);
             if (needsAdminData && !app.data.adminDataLoaded && window.supabase) {
                 if (box) {
                     box.setAttribute('aria-busy', 'true');
@@ -8118,7 +8278,7 @@ const app = {
             else if (tab === 'players') this.renderPlayers(box);
             else if (tab === 'learning-path') this.renderLearningPath(box);
             else if (tab === 'settings') this.renderSettings(box);
-            else if (tab === 'quests') this.renderQuests(box);
+            else if (tab === 'quests' || tab === 'competitions' || tab === 'personal-quests') this.renderQuests(box);
         },
         switchQuestMode(mode) {
             this.exitTeamCompetitionPresentation();
@@ -13886,28 +14046,51 @@ const app = {
         studentProfileDetails: {},
         open() {
             const modal = document.getElementById('treasure-modal');
-            app.admin?.syncManagementHeader();
-            modal.dataset.uiContext = 'student';
+            const u = app.data.currentUser;
+            const isAdmin = u?.role?.toLowerCase() === 'admin';
+            if (isAdmin) {
+                app.admin.currentContext = 'admin-treasure';
+                app.admin?.syncManagementHeader('treasure');
+                modal.dataset.uiContext = 'admin';
+                modal.dataset.adminMode = 'treasure';
+            } else {
+                app.admin?.syncManagementHeader();
+                modal.dataset.uiContext = 'student';
+                delete modal.dataset.adminMode;
+            }
             modal.style.display = 'flex';
             modal.classList.add('active');
             app.modal?.open(modal, {
-                initialFocus: '.utility-close-button',
+                initialFocus: isAdmin ? '#admin-management-back' : '.utility-close-button',
                 onEscape: () => this.close()
             });
-            document.getElementById('treasure-title').textContent = 'Kho Báu';
-            document.getElementById('treasure-close-button')?.setAttribute('aria-label', 'Đóng Kho báu');
+            document.getElementById('treasure-title').textContent = isAdmin ? 'Quản lý Kho báu' : 'Kho Báu';
+            document.getElementById('treasure-close-button')?.setAttribute('aria-label', isAdmin ? 'Đóng Quản lý Kho báu' : 'Đóng Kho báu');
+            const adminTabs = document.getElementById('admin-tabs');
+            if (adminTabs) adminTabs.style.display = 'flex';
 
-            const u = app.data.currentUser;
             if (!u) return;
 
-            if (u.role?.toLowerCase() === 'admin') {
+            if (isAdmin) {
+                this.activeAdminTreasureTab = 'leaderboard';
                 this.switchTab('leaderboard');
+                if (window.supabase && !app.data.adminDataLoaded) {
+                    void app.data.ensureAdminDataLoaded().then(loaded => {
+                        if (loaded && modal.classList.contains('active') && app.admin?.currentContext === 'admin-treasure') {
+                            this.switchTab(this.activeAdminTreasureTab || 'leaderboard');
+                            app.admin?.renderAdminHomeDashboard?.();
+                        }
+                    });
+                }
             } else {
                 this.switchTab('my_treasure');
             }
         },
         close() {
-            if (app.admin) app.admin.currentContext = null;
+            if (app.admin) {
+                app.admin.currentContext = null;
+                app.admin.renderAdminHomeDashboard?.();
+            }
             const modal = document.getElementById('treasure-modal');
             if (!modal) return;
             app.modal?.close(modal);
@@ -13921,6 +14104,9 @@ const app = {
             const box = document.getElementById('treasure-content-area');
 
             if (u.role?.toLowerCase() === 'admin') {
+                this.activeAdminTreasureTab = tab;
+                const adminTabs = document.getElementById('admin-tabs');
+                if (adminTabs) adminTabs.style.display = 'flex';
                 const tabs = [
                     { id: 'leaderboard', label: 'Bảng thành tích' },
                     { id: 'history', label: 'Lịch sử làm bài' },
