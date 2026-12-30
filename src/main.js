@@ -3427,7 +3427,7 @@ const app = {
                       <span class="student-learning-hud__profile-stars player-info-card__stats"><i aria-hidden="true">⭐</i> <b>${esc(studentStars)}</b> Sao</span>
                     </span>
                   </div>
-                  <button type="button" class="student-learning-back-map" data-learning-back-map aria-label="Về bản đồ"><span aria-hidden="true">←</span> Về bản đồ</button>
+                  ${expanded ? '' : '<button type="button" class="student-learning-back-map" data-learning-back-map aria-label="Về bản đồ"><span aria-hidden="true">←</span> Về bản đồ</button>'}
                 </header>`;
             const achievementsOpen = !expanded && container.dataset.achievementsOpen === 'true';
             const dailyScreenMarkup = `

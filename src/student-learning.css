@@ -5654,9 +5654,9 @@ html[data-theme="light"] #game-play-view .angle-count-title { color: #026084; }
     left: 50% !important;
     right: auto !important;
     top: auto !important;
-    bottom: 28.2% !important;
+    bottom: 27.6% !important;
     transform: translateX(-50%) !important;
-    width: clamp(104px, 9.2vw, 136px) !important;
+    width: clamp(156px, 13.8vw, 204px) !important;
     pointer-events: none !important;
     filter: drop-shadow(0 10px 14px rgba(24, 16, 4, 0.44)) !important;
     z-index: 11 !important;
@@ -5818,8 +5818,7 @@ html[data-theme="light"] #game-play-view .angle-count-title { color: #026084; }
 }
 
 #game-config-view .student-learning-shell--mockup[data-view="route"] .student-learning-hud .student-learning-back-map {
-    top: clamp(16px, 2.2vh, 24px) !important;
-    left: clamp(18px, 2.2vw, 36px) !important;
+    display: none !important;
 }
 
 #game-config-view .student-learning-shell--mockup[data-view="route"] .student-learning-hud__profile {

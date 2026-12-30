@@ -136,9 +136,11 @@ for (const p of [
 }
 assert.match(phase1Css, /#login-screen \.login-panel-frame\s*\{[\s\S]*?transform:\s*none\s*!important;[\s\S]*?opacity:\s*1\s*!important;/);
 assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-hud__profile\s*\{[\s\S]*?right:\s*clamp\(20px,\s*2\.6vw,\s*44px\)\s*!important;[\s\S]*?left:\s*auto\s*!important;/);
-assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-practice-robot\s*\{[\s\S]*?left:\s*50%\s*!important;[\s\S]*?bottom:\s*28\.2%\s*!important;/);
+assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-practice-robot\s*\{[\s\S]*?left:\s*50%\s*!important;[\s\S]*?bottom:\s*27\.6%\s*!important;[\s\S]*?width:\s*clamp\(156px,\s*13\.8vw,\s*204px\)\s*!important;/);
 assert.match(main, /data-achievements-toggle/);
 assert.match(main, /id="student-learning-achievements-modal"/);
 assert.match(main, /data-achievements-close/);
 assert.match(main, /practice_sign_achievements\.webp/);
 assert.match(main, /practice_sign_route\.webp/);
+
+assert.match(main, /\$\{expanded \? '' : '<button type="button" class="student-learning-back-map"/);

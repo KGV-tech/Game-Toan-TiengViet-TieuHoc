@@ -178,6 +178,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
 
   await page.getByRole('button', { name: 'Xem lộ trình đầy đủ' }).click();
   await expect(page.locator('.student-learning-screen--route')).toBeVisible();
+  await expect(page.locator('[data-learning-back-map]')).toHaveCount(0);
   await expect(page.locator('.student-learning-screen--daily')).toHaveCount(0);
   await expect(page.locator('.student-learning-path--full')).toBeVisible();
   await expect(page.locator('.student-learning-route-intro')).toHaveCount(0);
