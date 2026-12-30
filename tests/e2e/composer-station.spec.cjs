@@ -19,14 +19,14 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768
 
     await page.locator('[data-admin-home-card="question-bank"]').click();
     await expect(page.locator('#admin-compose-screen')).toHaveClass(/active/);
-    await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Câu hỏi và cấu hình Câu hỏi');
+    await expect(page.locator('#admin-compose-title')).toHaveText('Soạn câu hỏi · Cấu hình câu hỏi');
     await expect(page.locator('.admin-compose-card')).toHaveCount(2);
     await page.locator('#admin-compose-screen .admin-compose-back').click();
     await expect(page.locator('#admin-home-dashboard')).toBeVisible();
 
     await page.locator('[data-admin-home-card="assessments"]').click();
     await expect(page.locator('#admin-compose-screen')).toHaveClass(/active/);
-    await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Đề và Phiếu Học Tập');
+    await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Đề · Phiếu Học Tập');
     await expect(page.locator('.admin-compose-card')).toHaveCount(2);
     await expect(page.getByRole('region', { name: 'Thư viện đề', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
