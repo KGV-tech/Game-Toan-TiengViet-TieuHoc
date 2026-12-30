@@ -173,6 +173,12 @@ const app = {
     },
 
     data: {
+        SUPABASE_LIST_PROJECTIONS,
+        lastSyncedSettings: null,
+        remoteSettingsLatest: null,
+        getSupabaseClient() {
+            return supabaseClient;
+        },
         sanitizeHTML(str) {
             if (!str) return '';
             return str.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -1139,8 +1145,11 @@ const app = {
                 this.exams = this.loadLocalExams();
                 this.worksheets = this.loadLocalWorksheets();
                 const localSettings = app.safeStorage.getItem('game_settings');
-                if (localSettings) this.settings = JSON.parse(localSettings);
+                if (localSettings) {
+                    try { this.settings = JSON.parse(localSettings); } catch (e) { app.logger?.warn('settings', 'corrupt_local_settings_json', e); }
+                }
                 this.ensureLessonMetadata();
+                this.lastSyncedSettings = JSON.parse(JSON.stringify(this.settings));
 
                 // Realtime subscription
                 this.shutdownRealtime();
@@ -1212,9 +1221,25 @@ const app = {
                         }
                     })
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_settings', filter: 'id=eq.1' }, async (payload) => {
-                        console.log('Realtime DB Change received (Settings)!', payload);
                         if (Number(payload.new?.id) === 1 && payload.new.data) {
-                            this.settings = payload.new.data;
+                            const incoming = payload.new.data;
+                            const hasUnsavedLocal = this.lastSyncedSettings
+                                && JSON.stringify(this.settings) !== JSON.stringify(this.lastSyncedSettings);
+                            if (hasUnsavedLocal && app.syncGateway?.mergeSettingsSections) {
+                                const merged = app.syncGateway.mergeSettingsSections(this.lastSyncedSettings, incoming, this.settings);
+                                if (merged.conflict) {
+                                    this.remoteSettingsLatest = JSON.parse(JSON.stringify(incoming));
+                                    app.logger?.warn('settings', 'realtime_settings_conflict_detected', null, { conflicts: merged.conflicts });
+                                    return;
+                                }
+                                this.settings = merged.merged;
+                                this.lastSyncedSettings = JSON.parse(JSON.stringify(incoming));
+                                this.remoteSettingsLatest = null;
+                            } else {
+                                this.settings = incoming;
+                                this.lastSyncedSettings = JSON.parse(JSON.stringify(incoming));
+                                this.remoteSettingsLatest = null;
+                            }
                             app.safeStorage.setItem('game_settings', JSON.stringify(this.settings));
                             if (document.getElementById('game-config-view')?.classList.contains('active')) {
                                 app.game.renderTopics();
@@ -1463,6 +1488,8 @@ const app = {
                     const previousSettings = JSON.stringify(this.settings);
                     this.settings = row.data;
                     this.ensureLessonMetadata();
+                    this.lastSyncedSettings = JSON.parse(JSON.stringify(this.settings));
+                    this.remoteSettingsLatest = null;
                     const changed = previousSettings !== JSON.stringify(this.settings);
                     app.safeStorage.setItem('game_settings', JSON.stringify(this.settings));
                     if (changed && document.getElementById('game-screen')?.classList.contains('active')
@@ -1476,9 +1503,9 @@ const app = {
             try { return await this.learningSettingsRequest; }
             finally { this.learningSettingsRequest = null; }
         },
-        async saveSettings() {
+        async saveSettings(options = {}) {
             this.ensureLessonMetadata();
-            const snapshot = JSON.parse(JSON.stringify(this.settings));
+            let snapshot = JSON.parse(JSON.stringify(this.settings));
             // JSONB can reorder keys; compare values rather than serialization order.
             const canonical = value => JSON.stringify(value, (_, item) => {
                 if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
@@ -1486,8 +1513,28 @@ const app = {
             });
             const matches = row => Number(row?.id) === 1 && canonical(row?.data) === canonical(snapshot);
             try {
-                if (!window.supabase || supabaseClient === dummySupabase || !navigator.onLine) {
+                if (!window.supabase || supabaseClient === dummySupabase || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
                     throw new Error('Không kết nối được Supabase. Dữ liệu chưa được lưu lên máy chủ.');
+                }
+                let remoteCandidate = this.remoteSettingsLatest;
+                if (!remoteCandidate && options.preflightConflictCheck) {
+                    const preflight = await supabaseClient.from('game_settings').select('id,data').eq('id', 1).single();
+                    if (!preflight.error && Number(preflight.data?.id) === 1 && preflight.data?.data) {
+                        remoteCandidate = preflight.data.data;
+                    }
+                }
+                if (remoteCandidate && app.syncGateway?.mergeSettingsSections) {
+                    const base = this.lastSyncedSettings || remoteCandidate;
+                    const mergeResult = app.syncGateway.mergeSettingsSections(base, remoteCandidate, snapshot);
+                    if (mergeResult.conflict) {
+                        const err = new Error(`Cài đặt vừa được cập nhật trên thiết bị khác (${mergeResult.conflicts.join(', ')}). Hãy tải lại cài đặt trước khi lưu đè.`);
+                        err.code = 'SETTINGS_CONFLICT';
+                        throw err;
+                    }
+                    const cleaned = { ...mergeResult.merged };
+                    if (!Object.prototype.hasOwnProperty.call(snapshot, '_meta')) delete cleaned._meta;
+                    snapshot = cleaned;
+                    this.settings = JSON.parse(JSON.stringify(snapshot));
                 }
                 const written = await supabaseClient.from('game_settings')
                     .update({ data: snapshot }).eq('id', 1).select('id,data').single();
@@ -1500,16 +1547,21 @@ const app = {
                 if (!matches(confirmed.data)) {
                     throw new Error('Dữ liệu đọc lại từ Supabase không khớp thay đổi vừa lưu. Hãy tải lại cài đặt và thử lại.');
                 }
+                this.lastSyncedSettings = JSON.parse(JSON.stringify(confirmed.data.data));
+                this.remoteSettingsLatest = null;
                 app.safeStorage.setItem('game_settings', JSON.stringify(confirmed.data.data));
                 return null;
             } catch (cause) {
                 const messages = {
                     PGRST116: 'Supabase không xác nhận hàng cài đặt. Kiểm tra quyền ghi của tài khoản Admin và hàng cài đặt trên máy chủ.',
-                    '42501': 'Supabase từ chối quyền ghi cài đặt. Hãy đăng nhập lại bằng tài khoản Admin và kiểm tra quyền truy cập.'
+                    '42501': 'Supabase từ chối quyền ghi cài đặt. Hãy đăng nhập lại bằng tài khoản Admin và kiểm tra quyền truy cập.',
+                    PGRST301: 'Phiên đăng nhập Admin đã hết hạn. Hãy đăng nhập lại rồi lưu cài đặt.',
+                    '401': 'Phiên đăng nhập Admin đã hết hạn. Hãy đăng nhập lại rồi lưu cài đặt.'
                 };
                 const error = { message: messages[cause?.code] || cause?.message || String(cause), code: cause?.code || 'SETTINGS_NOT_CONFIRMED' };
+                app.logger?.error('settings', 'saveSettings_failed', cause, { code: error.code });
                 console.error('Chưa xác nhận lưu cài đặt:', error.code);
-                alert('Chưa lưu được lên Supabase: ' + error.message);
+                if (!options.silent) alert('Chưa lưu được lên Supabase: ' + error.message);
                 return error;
             }
         },
@@ -2205,6 +2257,8 @@ const app = {
                     app.safeStorage.setItem('game_settings', JSON.stringify(settingsRow.data));
                 }
                 app.data.ensureLessonMetadata();
+                app.data.lastSyncedSettings = JSON.parse(JSON.stringify(app.data.settings));
+                app.data.remoteSettingsLatest = null;
 
                 // Lazy load based on role
                 if (isAdmin) {
@@ -2264,7 +2318,7 @@ const app = {
 
                 // Hiển thị mũi tên hướng dẫn nếu là lần đầu login
                 setTimeout(() => {
-                    if (app.data.currentUser && app.data.currentUser.role !== 'admin') {
+                    if (app.data.currentUser && String(app.data.currentUser.role || '').toLowerCase() !== 'admin') {
                         const hasSeenGuide = app.safeStorage.getItem('guide_seen_' + app.data.currentUser.username);
                         const guideArrow = document.getElementById('guide-arrow');
                         if (!hasSeenGuide && guideArrow) {
@@ -2306,7 +2360,7 @@ const app = {
         },
         async register() {
             const fn = document.getElementById('reg-fullname').value.trim();
-            const un = document.getElementById('reg-username').value.trim();
+            const un = document.getElementById('reg-username').value.trim().toLowerCase();
             const pw = document.getElementById('reg-password').value.trim();
             const cl = document.getElementById('reg-class').value;
             const className = app.data.normalizeClassName(document.getElementById('reg-class-name')?.value || '');
@@ -2505,33 +2559,64 @@ const app = {
             if (!sourceEl) return;
             const srcRect = sourceEl.getBoundingClientRect();
             const playRect = playView.getBoundingClientRect();
-            const startX = (srcRect.left + srcRect.width * 0.65) - playRect.left;
-            const startY = (srcRect.top + srcRect.height * 0.5) - playRect.top;
-            const endX = (ringRect.left + ringRect.width * 0.5) - playRect.left;
-            const endY = (ringRect.top + ringRect.height * 0.5) - playRect.top;
+            if (!playRect.width || !playRect.height) return;
+            const startX = Math.round((srcRect.left + srcRect.width * 0.72) - playRect.left);
+            const startY = Math.round((srcRect.top + srcRect.height * 0.45) - playRect.top);
+            const endX = Math.round((ringRect.left + ringRect.width * 0.5) - playRect.left);
+            const endY = Math.round((ringRect.top + ringRect.height * 0.5) - playRect.top);
+            const ctrlX = Math.round(startX + (endX - startX) * 0.54);
+            const ctrlY = Math.round(Math.min(startY, endY) - Math.max(72, Math.abs(endX - startX) * 0.16));
+
             const layer = document.createElement('div');
             layer.className = 'gear-spark-layer';
             layer.setAttribute('aria-hidden', 'true');
-            const sparkCount = 14;
+
+            // Sweeping SVG Golden Comet Ribbon (matching Mockup 3)
+            const uid = `comet-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            const pathD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'gear-comet-svg');
+            svg.setAttribute('viewBox', `0 0 ${Math.round(playRect.width)} ${Math.round(playRect.height)}`);
+            svg.innerHTML = `
+                <defs>
+                    <linearGradient id="${uid}-grad" gradientUnits="userSpaceOnUse" x1="${startX}" y1="${startY}" x2="${endX}" y2="${endY}">
+                        <stop offset="0%" stop-color="#ffd854" stop-opacity="0.0" />
+                        <stop offset="24%" stop-color="#fbbf24" stop-opacity="0.45" />
+                        <stop offset="68%" stop-color="#ffe47a" stop-opacity="0.92" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+                    </linearGradient>
+                    <filter id="${uid}-glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="6" result="blur" />
+                    </filter>
+                </defs>
+                <path class="gear-comet-aura" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="26" fill="none" stroke-linecap="round" filter="url(#${uid}-glow)" />
+                <path class="gear-comet-ribbon" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="10" fill="none" stroke-linecap="round" />
+                <path class="gear-comet-core" d="${pathD}" stroke="url(#${uid}-grad)" stroke-width="3.5" fill="none" stroke-linecap="round" />
+            `;
+            layer.appendChild(svg);
+
+            const sparkCount = 24;
             for (let i = 0; i < sparkCount; i++) {
                 const spark = document.createElement('span');
-                spark.className = i % 3 === 0 ? 'gear-energy-spark gear-energy-spark--star' : 'gear-energy-spark';
-                const jitterX = (i % 4 - 1.5) * 12;
-                const jitterY = ((i * 7) % 5 - 2) * 8;
+                spark.className = i % 2 === 0 ? 'gear-energy-spark gear-energy-spark--star' : 'gear-energy-spark';
+                const jitterX = (i % 5 - 2) * 10;
+                const jitterY = ((i * 7) % 5 - 2) * 7;
                 const sx = startX + jitterX;
                 const sy = startY + jitterY;
-                const arcLift = -28 - (i % 4) * 14;
+                const midX = (0.25 * sx + 0.5 * ctrlX + 0.25 * endX) - sx + ((i % 3 - 1) * 8);
+                const midY = (0.25 * sy + 0.5 * ctrlY + 0.25 * endY) - sy + ((i % 4 - 1.5) * 8);
                 spark.style.left = `${Math.round(sx)}px`;
                 spark.style.top = `${Math.round(sy)}px`;
                 spark.style.setProperty('--spark-dx', `${Math.round(endX - sx)}px`);
                 spark.style.setProperty('--spark-dy', `${Math.round(endY - sy)}px`);
-                spark.style.setProperty('--spark-mid-x', `${Math.round((endX - sx) * 0.52)}px`);
-                spark.style.setProperty('--spark-mid-y', `${Math.round((endY - sy) * 0.48 + arcLift)}px`);
-                spark.style.animationDelay = `${i * 26}ms`;
+                spark.style.setProperty('--spark-mid-x', `${Math.round(midX)}px`);
+                spark.style.setProperty('--spark-mid-y', `${Math.round(midY)}px`);
+                spark.style.animationDelay = `${i * 22}ms`;
                 layer.appendChild(spark);
             }
             playView.appendChild(layer);
-            setTimeout(() => { if (layer.isConnected) layer.remove(); }, 1450);
+            setTimeout(() => { if (layer.isConnected) layer.remove(); }, 1550);
         },
         animateScorePoints(points) {
             const ring = document.getElementById('game-progress-ring');
@@ -3255,15 +3340,15 @@ const app = {
                 history: this.getPracticeHistory(),
                 subject,
                 classlevel,
-                settings: app.data.settings
+                settings: app.data.settings,
+                isTopicLocked: topic => this.isTopicLocked(classlevel, subject, topic)
             });
 
             states = states.map(entry => {
-                const topicLocked = this.isTopicLocked(classlevel, subject, entry.topic);
                 const oldProgressionLocked = entry.kind === 'topic'
                     && this.isStudentProgressionLocked(classlevel, subject, entry.topic);
-                if (topicLocked || oldProgressionLocked) {
-                    return { ...entry, state: 'locked', lockReason: topicLocked ? 'teacher' : 'progression' };
+                if (oldProgressionLocked && entry.state !== 'locked') {
+                    return { ...entry, state: 'locked', lockReason: 'progression' };
                 }
                 return entry;
             });
@@ -5642,7 +5727,7 @@ const app = {
                     : this.state.selectedAns);
             scoreResult = this.calculateQuestionScore(q, selectedForScore);
             isCorrect = scoreResult.isCorrect;
-            this.state.score += scoreResult.points;
+            this.state.score = Number((this.state.score + scoreResult.points).toFixed(4));
 
             const hasInlineCorrections = document.querySelectorAll('#game-play-view .answer-correction').length > 0;
             const isOptionBased = qType === 'Trắc nghiệm' || qType === 'Đúng/Sai' || qType === 'Chọn nhiều Đúng/Sai';
@@ -5729,16 +5814,19 @@ const app = {
                 explBox.innerHTML = '';
             }
 
+            const recordedSelection = (this.state.selectedAns !== '' && this.state.selectedAns !== null && this.state.selectedAns !== undefined)
+                ? this.state.selectedAns
+                : (Array.isArray(selectedForScore) ? selectedForScore.filter(Boolean).join(', ') : selectedForScore);
             if (!q.quickPractice && !isCorrect && this.skills && this.skills.state.shieldActive) {
                 // Hấp thụ sát thương, vẫn tính điểm cho câu này
-                this.state.score += 1 - scoreResult.points;
-                this.state.historyDetails.push(this.createHistoryDetail(q, this.state.selectedAns, false, { shieldUsed: true, ...scoreResult }));
+                this.state.score = Number((this.state.score + (1 - scoreResult.points)).toFixed(4));
+                this.state.historyDetails.push(this.createHistoryDetail(q, recordedSelection, false, { shieldUsed: true, ...scoreResult }));
                 bubble.innerHTML = `<span style="color:#3b82f6;">Lá Chắn kích hoạt!<br>Không bị trừ điểm!</span>`;
                 if (!this.state.teamCompetition) {
                     document.getElementById('play-cat-img').src = `./public/${document.getElementById('play-cat-img').src.split('/').pop().replace('_sad.webp', '_happy.webp').replace('_sad.png', '_happy.png').replace('_normal_transparent.png', '_happy_transparent.png').replace('_normal.webp', '_happy.webp').replace('_normal.png', '_happy.png')}`;
                 }
             } else {
-                this.state.historyDetails.push(this.createHistoryDetail(q, this.state.selectedAns, isCorrect, scoreResult));
+                this.state.historyDetails.push(this.createHistoryDetail(q, recordedSelection, isCorrect, scoreResult));
             }
 
             this.state.answerSubmitted = true;
@@ -5869,8 +5957,9 @@ const app = {
             const scoreCircle = scoreEl.closest('.score-circle') || scoreEl.parentElement;
             const formattedFinalScore = Number.isInteger(Number(finalScore))
                 ? String(finalScore)
-                : String(Number(Number(finalScore).toFixed(2)));
+                : String(Number(Number(finalScore).toFixed(2))).replace('.', ',');
             scoreEl.textContent = formattedFinalScore;
+            scoreCircle.dataset.compact = formattedFinalScore.length >= 4 ? 'true' : 'false';
             scoreCircle.dataset.tier = finalScore >= 8 ? 'gold' : finalScore >= 5 ? 'amber' : 'retry';
             const totalResultQuestions = Math.max(1, Number((this.state.questions || []).length) || 10);
             const resultGearPct = Math.max(0, Math.min(100, Math.round((Number(finalScore || 0) / totalResultQuestions) * 100)));
@@ -5889,19 +5978,27 @@ const app = {
 
             const unlockBadge = document.getElementById('result-unlock-badge');
             if (unlockBadge) {
-                const policy = app.learningPath?.getPracticePolicy?.(app.data.settings, this.state.subject) || { enabled: true, score: 8 };
-                if (this.state.examName) {
+                const playedLessonId = Array.isArray(this.state.selectedLessons) && this.state.selectedLessons.length === 1
+                    ? this.state.selectedLessons[0]
+                    : ((this.state.questions || [])[0]?.lesson || '');
+                const feedback = app.learningPath?.getUnlockFeedback
+                    ? app.learningPath.getUnlockFeedback({
+                        isExam: Boolean(this.state.examName),
+                        examName: this.state.examName,
+                        finalScore,
+                        questionCount: (this.state.questions || []).length,
+                        settings: app.data.settings,
+                        subject: this.state.subject,
+                        classlevel: this.getLearningClassLevel(),
+                        lessonId: playedLessonId
+                    })
+                    : null;
+                if (feedback) {
                     unlockBadge.hidden = false;
-                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--exam';
-                    unlockBadge.innerHTML = `<span aria-hidden="true">🏅</span><span>Hoàn thành đề: ${app.data.sanitizeHTML(this.state.examName)}</span>`;
-                } else if (!policy.enabled || finalScore >= policy.score) {
-                    unlockBadge.hidden = false;
-                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--unlocked';
-                    unlockBadge.innerHTML = `<span aria-hidden="true">🔓</span><span>Đã đủ điều kiện mở Bài tiếp theo!</span>`;
+                    unlockBadge.className = `result-unlock-badge result-unlock-badge--${feedback.variant}`;
+                    unlockBadge.innerHTML = `<span aria-hidden="true">${feedback.icon}</span><span>${app.data.sanitizeHTML(feedback.text)}</span>`;
                 } else {
-                    unlockBadge.hidden = false;
-                    unlockBadge.className = 'result-unlock-badge result-unlock-badge--target';
-                    unlockBadge.innerHTML = `<span aria-hidden="true">🎯</span><span>Đạt ${policy.score}/10 điểm để mở Bài tiếp theo</span>`;
+                    unlockBadge.hidden = true;
                 }
             }
 
@@ -6053,417 +6150,7 @@ const app = {
         }
     },
 
-    exam: {
-        filters: { subject: '', period: '' },
-        state: { questions: [], name: '', historyDetails: [], score: 0, adminclasslevel: '4', examId: null, questId: null, attemptId: null, finished: false },
-
-        setAdminClass(level, btn) {
-            this.state.adminclasslevel = level;
-            const group = btn.parentElement;
-            group.querySelectorAll('.btn-opt').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        },
-
-        setFilter(key, val, el) {
-            this.filters[key] = val;
-            const group = el.parentElement;
-            if (group) {
-                group.querySelectorAll('.btn-opt').forEach(b => b.classList.remove('active'));
-                group.querySelectorAll('.subject-box').forEach(b => b.classList.remove('active'));
-                group.querySelectorAll('.btn-opt[aria-pressed], .subject-box').forEach(b => b.setAttribute('aria-pressed', 'false'));
-            }
-            el.classList.add('active');
-            el.setAttribute('aria-pressed', 'true');
-        },
-        periodMatches(examPeriod, selectedPeriod) {
-            const normalize = value => String(value || '').trim().normalize('NFC').toLocaleLowerCase('vi-VN');
-            const examValue = normalize(examPeriod);
-            const selectedValue = normalize(selectedPeriod);
-            if (examValue === selectedValue) return true;
-            const newScopeAliases = {
-                'học kỳ 1': new Set(['giữa kỳ 1', 'cuối kỳ 1']),
-                'học kỳ 2': new Set(['giữa kỳ 2', 'cuối kỳ 2'])
-            };
-            return Boolean(newScopeAliases[examValue]?.has(selectedValue));
-        },
-
-        getQuestionType(question) {
-            if (question?.type === 'Hoàn thành Bảng') return 'Hoàn thành Bảng';
-            if (question?.type === 'Chọn nhiều Đúng/Sai') return 'Chọn nhiều Đúng/Sai';
-            if (Array.isArray(question?.comparisonRows)) return 'Kéo thả';
-            if (Array.isArray(question?.sequenceRounds) || question?.templateId === 'number.natural_sequence') return 'Chuỗi Quy luật';
-            if (Array.isArray(question?.statements)) return 'Đúng/Sai';
-            const type = String(question.type || 'Trắc nghiệm').trim().normalize('NFC');
-            if (type.includes('Đúng/Sai')) return 'Đúng/Sai';
-            if (type.includes('So sánh')) return 'So sánh';
-            if (type.includes('Chuỗi')) return 'Chuỗi Quy luật';
-            if (type.includes('Kéo thả')) return 'Kéo thả';
-            if (type.includes('Đối chiếu')) return 'Đối chiếu trùng khớp';
-            if (type.includes('Điền')) return 'Điền khuyết';
-            return 'Trắc nghiệm';
-        },
-        normalizeAnswer(value) {
-            return String(value || '').trim().normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('vi-VN');
-        },
-        renderSimpleChoices(index, choices) {
-            return choices.map(choice => `<label class="exam-opt-label"><input type="radio" name="exam_q_${index}" value="${app.data.sanitizeHTML(choice)}"> ${app.data.sanitizeHTML(choice)}</label>`).join('');
-        },
-        renderQuestionInput(question, index) {
-            if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.markup(question,index);
-            window.MultiSelectTemplates?.normalizePrompts(question);
-            if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.examMarkup(question, index);
-            if (question?.authoringParts) return question.authoringParts.map((part, n) => `<fieldset class="exam-true-false-row" data-authoring-part="${index}:${n}"><legend>${app.data.sanitizeHTML(`${n + 1}. ${part.q}`)}</legend>${this.renderQuestionInput(part, `ap_${index}_${n}`)}</fieldset>`).join('');
-            if (question?.quickPractice) window.Grade4VietnameseTemplates.updateQuestionWording(question);
-            const type = this.getQuestionType(question);
-            const options = question.options || [];
-            if (question.quickPractice) {
-                if (window.Grade4VietnameseTemplates.validateQuestion(question)) return '<p>Câu hỏi chưa đủ căn cứ kiểm chứng.</p>';
-                const esc = value => app.data.sanitizeHTML(value);
-                return `${question.passage ? `<p>${esc(question.passage)}</p>` : ''}${question.subquestions.map((part, i) => `<fieldset class="exam-true-false-row"><legend>${esc(`${part.label}) ${app.game.getSubquestionPrompt(question, part)}`)}</legend>${this.renderSimpleChoices(`viet_${index}_${i}`, part.options)}</fieldset>`).join('')}`;
-            }
-            if (type === 'Trắc nghiệm' && Array.isArray(question.subquestions)) {
-                return question.subquestions.map((subquestion, part) => `
-                    <fieldset class="exam-true-false-row">
-                        <legend>${app.data.sanitizeHTML(`${subquestion.label || String.fromCharCode(97 + part)}) ${app.game.getSubquestionPrompt(question, subquestion)}`)}</legend>
-                        ${this.renderSimpleChoices(`mc_${index}_${part}`, subquestion.options || [])}
-                    </fieldset>
-                `).join('');
-            }
-            if (type === 'Trắc nghiệm') return this.renderSimpleChoices(index, options);
-            if (type === 'Đúng/Sai' && Array.isArray(question.statements)) {
-                return question.statements.map((statement, part) => `
-                    <fieldset class="exam-true-false-row">
-                        <legend>${app.data.sanitizeHTML(`${statement.label || String.fromCharCode(65 + part)}. ${statement.text || ''}`)}</legend>
-                        ${this.renderSimpleChoices(`tf_${index}_${part}`, ['Đúng', 'Sai'])}
-                    </fieldset>
-                `).join('');
-            }
-            if (type === 'Đúng/Sai') return this.renderSimpleChoices(index, ['Đúng', 'Sai']);
-            if (type === 'So sánh') return this.renderSimpleChoices(index, ['<', '>', '=']);
-            if (type === 'Đối chiếu trùng khớp') {
-                const leftItems = String(options[0] || '').split(',').map(item => item.trim()).filter(Boolean);
-                const rightItems = String(options[1] || '').split(',').map(item => item.trim()).filter(Boolean);
-                if (!leftItems.length || !rightItems.length) return '<p style="color:#dc2626;">Câu đối chiếu thiếu dữ liệu hai cột.</p>';
-                const choices = rightItems.map(item => `<option value="${app.data.sanitizeHTML(item)}">${app.data.sanitizeHTML(item)}</option>`).join('');
-                return leftItems.map((left, part) => `<label style="display:flex; gap:10px; align-items:center; margin:8px 0;"><span style="min-width:130px;">${app.data.sanitizeHTML(left)}</span><select class="form-input" data-exam-match="${index}" data-left="${app.data.sanitizeHTML(left)}"><option value="">-- Chọn --</option>${choices}</select></label>`).join('');
-            }
-
-            const blanks = (String(question.q || '').match(/___|\.\.\./g) || []).length;
-            const ansCount = Array.isArray(question.statements)
-                ? question.statements.length
-                : app.game.getAnsArr(String(question.ans || '')).length;
-            const inputCount = Math.max(1, blanks, ansCount);
-            if (type === 'Kéo thả') {
-                if (Array.isArray(question.comparisonRows)) {
-                    return question.comparisonRows.map((row, part) => `<label style="display:flex; gap:10px; align-items:center; margin:8px 0;"><span>${app.data.sanitizeHTML(`${row.label || String.fromCharCode(97 + part)}) ${row.leftText} ___ ${row.rightText}`)}</span><select class="form-input" data-exam-part="${index}" data-part="${part}" style="max-width:180px;"><option value="">-- Chọn dấu --</option><option value=">">&gt;</option><option value="<">&lt;</option><option value="=">=</option></select></label>`).join('');
-                }
-                if (!options.length) return '<p style="color:#dc2626;">Câu kéo thả chưa có lựa chọn.</p>';
-                const choices = options.map(item => `<option value="${app.data.sanitizeHTML(item)}">${app.data.sanitizeHTML(item)}</option>`).join('');
-                return Array.from({ length: inputCount }, (_, part) => `<select class="form-input" data-exam-part="${index}" data-part="${part}" style="margin:5px; max-width:220px;"><option value="">-- Chọn đáp án ${part + 1} --</option>${choices}</select>`).join('');
-            }
-            return Array.from({ length: inputCount }, (_, part) => `<input type="text" class="fill-input" data-exam-part="${index}" data-part="${part}" style="max-width:400px; margin:5px;" placeholder="Nhập đáp án ${inputCount > 1 ? part + 1 : ''}">`).join('');
-        },
-        readQuestionAnswer(question, index) {
-            if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.read(document,index);
-            if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.serialize([...document.querySelectorAll(`input[name="exam_selection_${index}"]:checked`)].map(input => input.value));
-            if (question?.authoringParts) return question.authoringParts.map((part, n) => this.readQuestionAnswer(part, `ap_${index}_${n}`));
-            if (question.quickPractice) return question.subquestions.map((_, part) => document.querySelector(`input[name="exam_q_viet_${index}_${part}"]:checked`)?.value || '');
-            const type = this.getQuestionType(question);
-            if (type === 'Đúng/Sai' && Array.isArray(question.statements)) {
-                return question.statements.map((_, part) =>
-                    document.querySelector(`input[name="exam_q_tf_${index}_${part}"]:checked`)?.value || ''
-                ).join(', ');
-            }
-            if (type === 'Trắc nghiệm' && Array.isArray(question.subquestions)) {
-                return question.subquestions.map((_, part) => document.querySelector(`input[name="exam_q_mc_${index}_${part}"]:checked`)?.value || '').join(', ');
-            }
-            if (['Trắc nghiệm', 'Đúng/Sai', 'So sánh'].includes(type)) {
-                return document.querySelector(`input[name="exam_q_${index}"]:checked`)?.value || '';
-            }
-            if (type === 'Đối chiếu trùng khớp') {
-                return Array.from(document.querySelectorAll(`[data-exam-match="${index}"]`))
-                    .map(select => `${select.dataset.left}:${select.value}`)
-                    .join(', ');
-            }
-            return Array.from(document.querySelectorAll(`[data-exam-part="${index}"]`))
-                .map(input => input.value.trim())
-                .join(', ');
-        },
-        isAnswerCorrect(question, selected) {
-            if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.score(question,selected).isCorrect;
-            if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.score(question, selected).isCorrect;
-            if (question.quickPractice) return app.game.calculateQuestionScore(question, selected).isCorrect;
-            const type = this.getQuestionType(question);
-            if (type === 'Đối chiếu trùng khớp') {
-                const normalizePairs = value => String(value || '').split(',').map(pair => this.normalizeAnswer(pair)).filter(Boolean).sort();
-                const chosen = normalizePairs(selected);
-                const expected = normalizePairs(question.ans);
-                return chosen.length === expected.length && chosen.every((pair, index) => pair === expected[index]);
-            }
-            if (['Điền khuyết', 'Chuỗi Quy luật', 'Kéo thả'].includes(type)) {
-                const chosen = String(selected || '').split(',').map(value => this.normalizeAnswer(value));
-                const expected = String(question.ans || '').split(',').map(value => this.normalizeAnswer(value));
-                return chosen.length === expected.length && chosen.every((value, index) => value === expected[index]);
-            }
-            if (app.data.isSingleChoiceAnswer(question)) return app.game.calculateQuestionScore(question, selected).isCorrect;
-            return this.normalizeAnswer(selected) === this.normalizeAnswer(question.ans);
-        },
-        applySavedAnswers(answers = []) {
-            this.state.questions.forEach((question, index) => {
-                if (question.type === 'Hoàn thành Bảng') { window.CompleteTableTemplates.restore(document,index,answers[index]); return; }
-                if (question.type === 'Chọn nhiều Đúng/Sai') {
-                    const selected = window.MultiSelectTemplates.decode(answers[index]);
-                    document.querySelectorAll(`input[name="exam_selection_${index}"]`).forEach(input => {input.checked = selected.includes(input.value);});
-                    return;
-                }
-                if (question.authoringParts) { window.AuthoringPlan.restore(question, index, answers[index]); return; }
-                if (question.quickPractice) {
-                    question.subquestions.forEach((_, part) => {
-                        const selected = Array.isArray(answers[index]) ? (answers[index][part] || '') : '';
-                        document.querySelectorAll(`input[name="exam_q_viet_${index}_${part}"]`).forEach(input => { input.checked = input.value === selected; });
-                    });
-                    return;
-                }
-                const selected = String(answers[index] || '');
-                if (!selected) return;
-                const type = this.getQuestionType(question);
-                const values = selected.split(',').map(value => value.trim());
-                if (type === 'Đúng/Sai' && Array.isArray(question.statements)) {
-                    values.forEach((value, part) => {
-                        const input = [...document.querySelectorAll(`input[name="exam_q_tf_${index}_${part}"]`)].find(item => item.value === value);
-                        if (input) input.checked = true;
-                    });
-                } else if (type === 'Trắc nghiệm' && Array.isArray(question.subquestions)) {
-                    values.forEach((value, part) => {
-                        const input = [...document.querySelectorAll(`input[name="exam_q_mc_${index}_${part}"]`)].find(item => item.value === value);
-                        if (input) input.checked = true;
-                    });
-                } else if (['Trắc nghiệm', 'Đúng/Sai', 'So sánh'].includes(type)) {
-                    const input = [...document.querySelectorAll(`input[name="exam_q_${index}"]`)].find(item => item.value === selected);
-                    if (input) input.checked = true;
-                } else if (type === 'Đối chiếu trùng khớp') {
-                    values.forEach(pair => {
-                        const separator = pair.indexOf(':');
-                        if (separator < 0) return;
-                        const left = pair.slice(0, separator);
-                        const value = pair.slice(separator + 1);
-                        const select = [...document.querySelectorAll(`[data-exam-match="${index}"]`)].find(item => item.dataset.left === left);
-                        if (select) select.value = value;
-                    });
-                } else {
-                    values.forEach((value, part) => {
-                        const input = document.querySelector(`[data-exam-part="${index}"][data-part="${part}"]`);
-                        if (input) input.value = value;
-                    });
-                }
-            });
-        },
-        saveAttemptDraft() {
-            const user = app.data.currentUser;
-            if (!app.game.isPersistableStudent(user) || this.state.finished || !Array.isArray(this.state.questions) || !this.state.questions.length) return false;
-            const deadlineAt = Number(this.state.deadlineAt) || (Date.now() + (Number(this.state.timeLimitSeconds) || ((app.data.settings.examTimeLimit || 30) * 60)) * 1000);
-            const payload = {
-                version: 1,
-                kind: 'exam',
-                savedAt: new Date().toISOString(),
-                subject: this.filters.subject,
-                period: this.filters.period,
-                examId: this.state.examId,
-                questId: this.state.questId,
-                name: this.state.name,
-                questions: this.state.questions,
-                historyDetails: Array.isArray(this.state.historyDetails) ? this.state.historyDetails : [],
-                score: Number(this.state.score) || 0,
-                attemptId: this.state.attemptId || app.data.progressEventId('exam'),
-                answers: this.state.questions.map((question, index) => this.readQuestionAnswer(question, index)),
-                deadlineAt
-            };
-            this.state.attemptId = payload.attemptId;
-            this.state.deadlineAt = deadlineAt;
-            this.state.timeLimitSeconds = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
-            try {
-                app.safeStorage?.setItem(app.game.getAttemptStorageKey('exam', user), JSON.stringify(payload));
-                return Boolean(app.safeStorage?.getItem(app.game.getAttemptStorageKey('exam', user)));
-            } catch (_) {
-                return false;
-            }
-        },
-        renderAttempt(remainingSeconds, answers = []) {
-            document.getElementById('exam-title').textContent = this.state.name;
-            document.getElementById('exam-student-name').textContent = app.data.currentUser ? app.data.currentUser.fullname : 'Khách';
-
-            const container = document.getElementById('exam-questions-container');
-            container.innerHTML = '';
-            this.state.questions.forEach((q, idx) => {
-                window.MultiSelectTemplates?.normalizePrompts(q);
-                const qBlock = document.createElement('div');
-                qBlock.className = 'exam-q-block';
-                const sharedPrompt = app.game.getSharedSubquestionPrompt(q);
-                qBlock.innerHTML = `<div class="exam-q-text">Câu ${idx + 1} (${q.type || 'Trắc nghiệm'}): ${app.data.formatMathHTML(q.q)}${sharedPrompt ? `<div class="exam-shared-prompt">${app.data.formatMathHTML(sharedPrompt)}</div>` : ''}</div>`;
-                if (q.imageUrl) qBlock.innerHTML += `<img src="${app.data.sanitizeHTML(q.imageUrl)}" style="max-height:150px; margin-bottom:10px;"><br>`;
-
-                const optsContainer = document.createElement('div');
-                optsContainer.className = 'exam-options';
-                optsContainer.innerHTML = this.renderQuestionInput(q, idx);
-                qBlock.appendChild(optsContainer);
-                container.appendChild(qBlock);
-            });
-            this.applySavedAnswers(answers);
-            app.router.open('exam-play-screen');
-
-            const btnBackExam = document.getElementById('exam-btn-back');
-            if (btnBackExam) btnBackExam.style.display = 'none';
-            const timerDisplay = document.getElementById('exam-timer-display');
-            timerDisplay.style.display = 'inline';
-            const existingDeadline = Number(this.state.deadlineAt);
-            const deadlineAt = existingDeadline || (Date.now() + Math.max(0, Number(remainingSeconds) || 0) * 1000);
-            this.state.deadlineAt = deadlineAt;
-            const formatTime = seconds => {
-                const m = Math.floor(seconds / 60);
-                const s = seconds % 60;
-                return `(${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')})`;
-            };
-            this.stopTimer();
-            const updateTimer = () => {
-                const remaining = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
-                timerDisplay.textContent = formatTime(remaining);
-                if (remaining <= 0) {
-                    clearInterval(this.examTimer);
-                    this.examTimer = null;
-                    alert('Hết giờ! Hệ thống sẽ tự động nộp bài.');
-                    this.submit(true);
-                }
-            };
-            updateTimer();
-            this.examTimer = setInterval(() => {
-                updateTimer();
-                this.saveAttemptDraft();
-            }, 1000);
-            this.saveAttemptDraft();
-        },
-        stopTimer() {
-            if (this.examTimer) clearInterval(this.examTimer);
-            this.examTimer = null;
-        },
-        restoreAttemptDraft(user = app.data.currentUser) {
-            if (!app.game.isPersistableStudent(user)) return false;
-            const key = app.game.getAttemptStorageKey('exam', user);
-            const payload = app.game.readStoredJson(key, null);
-            if (!payload || payload.version !== 1 || payload.kind !== 'exam' || !Array.isArray(payload.questions) || !payload.questions.length) return false;
-            const deadlineAt = Number(payload.deadlineAt);
-            if (!Number.isFinite(deadlineAt) || deadlineAt <= Date.now()) {
-                app.safeStorage?.removeItem(key);
-                return false;
-            }
-            this.filters.subject = payload.subject || '';
-            this.filters.period = payload.period || '';
-            this.state = {
-                ...this.state,
-                questions: payload.questions,
-                name: payload.name || 'Đề kiểm tra',
-                historyDetails: Array.isArray(payload.historyDetails) ? payload.historyDetails : [],
-                score: Number(payload.score) || 0,
-                examId: payload.examId || null,
-                questId: payload.questId || null,
-                attemptId: payload.attemptId || app.data.progressEventId('exam'),
-                deadlineAt,
-                timeLimitSeconds: Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)),
-                finished: false
-            };
-            this.renderAttempt(this.state.timeLimitSeconds, Array.isArray(payload.answers) ? payload.answers : []);
-            return true;
-        },
-        start(forcedExamId = null, questId = null) {
-            if (!this.filters.subject && app.scope?.getActiveSubjectKeys?.().length === 1) {
-                this.filters.subject = app.scope.getActiveSubjectKeys()[0];
-            }
-            if (!this.filters.subject || !this.filters.period) {
-                return alert('Vui lòng chọn môn học và thời gian!');
-            }
-
-            const isAdmin = app.data.currentUser && app.data.currentUser.role?.toLowerCase() === 'admin';
-            let clLevel = isAdmin ? (this.state.adminclasslevel || app.scope?.defaultClass || '4') : (app.data.currentUser ? app.data.currentUser.classlevel : (app.scope?.defaultClass || '4'));
-            clLevel = String(clLevel).replace('Lớp ', '').trim();
-
-            const mappedSubject = this.filters.subject === 'math' ? 'Toán' : 'Tiếng Việt';
-
-            const filtered = app.data.exams.filter(e => {
-                const eSub = String(e.subject || '').trim().toLowerCase();
-                const eClass = String(e.classlevel || '').trim().toLowerCase().replace('lớp ', '');
-                return (eSub === mappedSubject.toLowerCase() || eSub.includes(mappedSubject.toLowerCase())) &&
-                    eClass === clLevel &&
-                    this.periodMatches(e.period, this.filters.period);
-            });
-            if (filtered.length === 0) return alert('Không tìm thấy đề kiểm tra phù hợp trong Kho Đề Kiểm tra.');
-
-            const exam = forcedExamId
-                ? filtered.find(item => item.id === forcedExamId)
-                : filtered[Math.floor(Math.random() * filtered.length)];
-            if (!exam) return alert('Đề kiểm tra được giao không còn phù hợp hoặc đã bị xóa.');
-            if (!Array.isArray(exam.questions) || exam.questions.length === 0) return alert('Đề kiểm tra này chưa có câu hỏi.');
-            const planError = window.AuthoringPlan?.validateRecord(exam);
-            if (planError) return alert(planError);
-            if (!window.AuthoringPlan?.isPlanned(exam) && exam.questions.length !== app.game.questionsPerRound) return alert('Đề kiểm tra phải có đúng 10 câu để chấm theo thang điểm 10.');
-            const invalidQuestionIndex = exam.questions.findIndex(question => app.data.validateQuestionScoring(question));
-            if (invalidQuestionIndex !== -1) return alert(`Câu ${invalidQuestionIndex + 1} của đề chưa đúng cấu trúc chấm điểm. Mỗi câu chỉ được có 1, 2 hoặc 4 câu trả lời đúng.`);
-
-            const timeLimitMinutes = app.data.settings.examTimeLimit || 30;
-            if (!confirm(`Bạn có thời gian ${timeLimitMinutes} phút để làm bài kiểm tra này.\n\nBấm OK để bắt đầu tính giờ, hoặc Cancel để hủy bỏ.`)) {
-                return;
-            }
-
-            this.state.questions = exam.questions || [];
-            this.state.name = exam.name;
-            this.state.examId = exam.id || null;
-            this.state.questId = questId;
-            this.state.attemptId = app.data.progressEventId('exam');
-            this.state.historyDetails = [];
-            this.state.score = 0;
-            this.state.finished = false;
-            this.state.deadlineAt = null;
-            this.state.timeLimitSeconds = timeLimitMinutes * 60;
-            this.renderAttempt(this.state.timeLimitSeconds);
-        },
-
-        confirmExit() {
-            if (confirm('Bạn chưa nộp bài. Tiến độ hiện tại sẽ được lưu để có thể tiếp tục sau. Bạn vẫn muốn thoát?')) {
-                this.saveAttemptDraft();
-                this.stopTimer();
-                app.router.open('map-screen');
-            }
-        },
-
-        submit(isTimeout = false) {
-            if (!isTimeout && !confirm('Bạn có chắc chắn muốn nộp bài?')) return;
-            this.stopTimer();
-            if (this.state.finished) return;
-            this.state.finished = true;
-
-            let totalPts = 0;
-
-            this.state.questions.forEach((q, idx) => {
-                const selected = this.readQuestionAnswer(q, idx);
-                const scoreResult = app.game.calculateQuestionScore(q, selected);
-                if (q.authoringPlan) scoreResult.points *= 10 / this.state.questions.length;
-                const isCorrect = scoreResult.isCorrect;
-
-                totalPts += scoreResult.points;
-                this.state.historyDetails.push(app.game.createHistoryDetail(q, selected, isCorrect, scoreResult));
-            });
-
-            this.state.score = Number(totalPts.toFixed(10));
-            app.game.state.score = this.state.score;
-            app.game.state.historyDetails = this.state.historyDetails;
-            app.game.state.questions = this.state.questions;
-            app.game.state.subject = this.filters.subject;
-            app.game.state.examName = this.state.name;
-            app.game.state.examId = this.state.examId;
-            app.game.state.questId = this.state.questId;
-            app.game.state.attemptId = this.state.attemptId;
-
-            app.game.finishPlay();
-        }
-    },
+    // app.exam đã được tách sang src/modules/exam-runner.js (Giai đoạn 4.1)
 
     admin: {
         questMode: 'personal',
@@ -8956,6 +8643,9 @@ const app = {
             if (!app.teamCompetition || !confirm('Xóa bản ghi trận thi đua này?')) return;
             app.teamCompetition.store.remove(id);
             if (app.teamCompetition.remote?.flush) await app.teamCompetition.remote.flush();
+            if (app.teamCompetition.remote?.getStatus?.() === 'error') {
+                alert('Không thể xóa trận thi đua trên Supabase. Dữ liệu trận đã được khôi phục nguyên vẹn.');
+            }
             this.renderQuests(document.getElementById('treasure-content-area'));
         },
         async prepareTeamCompetition(id) {
@@ -9043,8 +8733,13 @@ const app = {
         exitTeamCompetitionPresentation() {
             this.stopTeamCompetitionBoardTimer();
             const modal = document.getElementById('treasure-modal');
-            modal?.classList.remove('team-board-fullscreen');
-            modal?.classList.remove('team-board-fullscreen-mode');
+            if (modal) {
+                modal.classList.remove('team-board-fullscreen');
+                modal.classList.remove('team-board-fullscreen-mode');
+                if (['quests', 'competitions', 'personal-quests'].includes(this.currentTab)) {
+                    modal.dataset.managementWorkspace = 'quests';
+                }
+            }
             if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
         },
         renderTeamCompetitionBoard(box, id) {
@@ -9803,8 +9498,36 @@ const app = {
                         <p><span aria-hidden="true">✓</span> Cài đặt được lưu cho các lượt chơi tiếp theo.</p>
                         <button type="button" id="settings-save-button" class="action-btn compact-admin-action compact-admin-action--save" onclick="app.admin.saveSettings()">Lưu thay đổi <span aria-hidden="true">→</span></button>
                     </footer>
+                    ${(() => {
+                        const entries = app.logger?.getEntries?.() || [];
+                        const esc = v => app.data.sanitizeHTML(String(v ?? ''));
+                        const rows = entries.slice(-15).reverse().map(item => `<li style="margin-bottom:6px;font-family:monospace;font-size:0.82rem;"><strong>[${esc(item.level?.toUpperCase())}]</strong> ${esc(item.ts)} · <em>${esc(item.scope)}:${esc(item.action)}</em>${item.code ? ` (${esc(item.code)})` : ''} — ${esc(item.message || '')}</li>`).join('');
+                        return `<details class="settings-diagnostic-log" style="margin-top:16px;padding:12px 16px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.28);">
+                            <summary style="cursor:pointer;font-weight:700;color:#e2e8f0;">Nhật ký chẩn đoán hệ thống (${entries.length} bản ghi gần nhất · đã ẩn dữ liệu nhạy cảm)</summary>
+                            <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                                <button type="button" class="btn-opt" onclick="app.admin.copyDiagnosticLog()">Sao chép báo cáo chẩn đoán</button>
+                                <button type="button" class="btn-opt" onclick="app.admin.clearDiagnosticLog()">Xóa nhật ký trên máy</button>
+                            </div>
+                            <ul style="margin:10px 0 0;padding-left:18px;max-height:200px;overflow:auto;color:#cbd5e1;">${rows || '<li>Chưa ghi nhận lỗi hoặc cảnh báo nào trên thiết bị này.</li>'}</ul>
+                        </details>`;
+                    })()}
                 </section>
             `;
+        },
+        async copyDiagnosticLog() {
+            const report = JSON.stringify(app.logger?.exportDiagnosticReport?.() || { entries: [] }, null, 2);
+            try {
+                await navigator.clipboard.writeText(report);
+                alert('Đã sao chép báo cáo chẩn đoán (đã tự động ẩn token và thông tin nhạy cảm).');
+            } catch (_) {
+                console.info(report);
+                alert('Trình duyệt chặn clipboard; báo cáo chẩn đoán đã được in ra Console.');
+            }
+        },
+        clearDiagnosticLog() {
+            app.logger?.clear?.();
+            const box = document.getElementById('treasure-content-area');
+            if (box && this.currentTab === 'settings') this.renderSettings(box);
         },
         async saveSettings() {
             if (!this.isAdminUser()) return;
@@ -11916,9 +11639,25 @@ const app = {
             if (editIndex !== null && !original) return alert('Không tìm thấy cấu hình câu hỏi gốc.');
             const isUpdate = Boolean(original && !asCopy);
             if (window.supabase && (!isUpdate || !String(original.id || '').startsWith('temp_'))) {
-                const query = isUpdate ? supabaseClient.from('question_templates').update(template).eq('id', original.id) : supabaseClient.from('question_templates').insert([template]);
+                let query = isUpdate
+                    ? supabaseClient.from('question_templates').update(template).eq('id', original.id)
+                    : supabaseClient.from('question_templates').insert([template]);
+                if (isUpdate && original.updated_at && typeof query.eq === 'function') {
+                    query = query.eq('updated_at', original.updated_at);
+                }
                 const { data, error } = await query.select();
-                if (error || !data?.[0]) { alert('Không thể lưu cấu hình câu hỏi trên server. Hãy chạy file SQL tạo bảng trước.'); return; }
+                if (!error && isUpdate && original.updated_at && (!data || data.length === 0)) {
+                    const check = await supabaseClient.from('question_templates').select('id,updated_at').eq('id', original.id).single();
+                    if (!check.error && check.data?.id && check.data.updated_at !== original.updated_at) {
+                        app.logger?.warn('templates', 'saveTemplate_conflict', null, { id: original.id });
+                        return alert('Cấu hình câu hỏi này vừa được chỉnh sửa trên thiết bị khác. Hãy tải lại danh sách trước khi lưu đè.');
+                    }
+                }
+                if (error || !data?.[0]) {
+                    app.logger?.error('templates', 'saveTemplate_failed', error);
+                    alert('Không thể lưu cấu hình câu hỏi trên server. Hãy kiểm tra kết nối hoặc chạy file SQL tạo bảng trước.');
+                    return;
+                }
                 if (isUpdate) app.data.questionTemplates[editIndex] = data[0]; else app.data.questionTemplates.push(data[0]);
             } else {
                 if (isUpdate) template.id = original.id; else template.id = `temp_${Date.now()}`;
@@ -12623,16 +12362,25 @@ const app = {
                     }
                 });
 
+                const previousLibrary = [...app.data.libraryQuestions];
+                const oldQuestionIds = mode === 'overwrite' ? previousLibrary.map(q => q.id).filter(Boolean) : [];
                 if (mode === 'overwrite') {
-                    if (window.supabase) {
-                        const error = await app.data.deleteConfirmedRows('game_questions', app.data.libraryQuestions.map(q => q.id).filter(Boolean));
-                        if (error) throw error;
-                    }
-                    app.data.libraryQuestions = [];
+                    app.data.libraryQuestions = [...uniqueQuestions];
+                } else {
+                    app.data.libraryQuestions.push(...uniqueQuestions);
                 }
-                app.data.libraryQuestions.push(...uniqueQuestions);
                 const saveError = await app.data.saveLibrary();
-                if (saveError) throw saveError;
+                if (saveError) {
+                    app.data.libraryQuestions = previousLibrary;
+                    app.safeStorage.setItem('game_libraryQuestions', JSON.stringify(previousLibrary));
+                    throw saveError;
+                }
+                if (mode === 'overwrite' && window.supabase && oldQuestionIds.length) {
+                    const keptIds = new Set(app.data.libraryQuestions.map(q => String(q.id || '')));
+                    const idsToDelete = oldQuestionIds.filter(id => !keptIds.has(String(id)));
+                    const deleteError = await app.data.deleteConfirmedRows('game_questions', idsToDelete);
+                    if (deleteError) app.logger?.warn('questions', 'overwrite_cleanup_old_questions_failed', deleteError);
+                }
                 alert(`Đã nhập ${uniqueQuestions.length} câu hỏi.${duplicateCount ? ` Đã tự bỏ ${duplicateCount} câu trùng.` : ''}`);
                 this.renderQSubTab('lib');
             } catch (error) {
@@ -13273,10 +13021,16 @@ const app = {
                 return this.showExamComposerError(isW ? 'Phiếu học tập phải có đúng 10 câu có đầy đủ nội dung và đáp án.' : 'Đề kiểm tra phải có đúng 10 câu có đủ nội dung và đáp án để chấm theo thang điểm 10.', firstIncompleteQuestion === null ? '' : `add-${mId}-q-q-${firstIncompleteQuestion}`);
             }
 
+            let librarySyncError = null;
             if (!isW && newQuestionsCount > 0 && !window.AuthoringPlan.isPlanned(eObj)) {
+                const prevLibLength = app.data.libraryQuestions.length;
                 app.data.libraryQuestions.push(...newLibraryQuestions);
-                const libraryError = await app.data.saveLibrary();
-                if (libraryError) alert('Kho Câu hỏi chưa đồng bộ hoàn tất: ' + (libraryError.message || libraryError));
+                librarySyncError = await app.data.saveLibrary();
+                if (librarySyncError) {
+                    app.data.libraryQuestions.length = prevLibLength;
+                    app.safeStorage.setItem('game_libraryQuestions', JSON.stringify(app.data.libraryQuestions));
+                    app.logger?.error('exams', 'saveExam_library_sync_failed', librarySyncError);
+                }
             }
 
             let saveError = null;
@@ -13293,6 +13047,13 @@ const app = {
                 const duplicateIndex = (isW ? app.data.worksheets : app.data.exams).findIndex(exam => app.data.getExamContentKey(exam) === contentKey);
                 if (duplicateIndex > -1) duplicateExam = true;
                 else (isW ? app.data.worksheets : app.data.exams).push(eObj);
+            }
+            if (librarySyncError) {
+                app.data.saveLocalExams();
+                this.examComposerDraft = eObj;
+                const nameInput = document.getElementById(`add-${mId}-name`);
+                if (nameInput && eObj.id) nameInput.dataset.savedRecordId = eObj.id;
+                return alert('Chưa thể lưu câu hỏi mới vào Kho Câu hỏi nên đề chưa được lưu lên máy chủ: ' + (librarySyncError.message || librarySyncError));
             }
             saveError = await (isW ? app.data.saveWorksheets() : app.data.saveExams());
             if (saveError) {
@@ -13318,10 +13079,17 @@ const app = {
             this.composerMutationPending ||= new WeakSet();
             if (this.composerMutationPending.has(record)) return false;
             this.composerMutationPending.add(record);
+            const backupQuestions = Array.isArray(record?.questions) ? JSON.parse(JSON.stringify(record.questions)) : [];
             try {
                 if (mutate() === false) return false;
                 const error = await (isW ? app.data.saveWorksheets() : app.data.saveExams());
-                if (error) alert(this.getExamSyncErrorMessage(error, isW));
+                if (error) {
+                    record.questions = backupQuestions;
+                    if (isW) app.data.saveLocalWorksheets?.(); else app.data.saveLocalExams?.();
+                    app.logger?.error(isW ? 'worksheets' : 'exams', 'applyComposerMutation_failed', error);
+                    alert(this.getExamSyncErrorMessage(error, isW));
+                    return false;
+                }
                 return true;
             } finally {
                 this.composerMutationPending.delete(record);
@@ -13375,16 +13143,31 @@ const app = {
                     alert('File không có phiếu hợp lệ. Cần Tên phiếu, Môn (Toán hoặc Tiếng Việt) và Cấp lớp (Lớp 1–5). Kho Phiếu hiện có được giữ nguyên.');
                     return;
                 }
+                const previousWorksheets = [...app.data.worksheets];
+                const oldWorksheetIds = mode === 'overwrite' ? previousWorksheets.map(w => w.id).filter(Boolean) : [];
                 if (mode === 'overwrite') {
-                    app.data.worksheets.forEach(worksheet => app.data.queueWorksheetDeletion(worksheet));
-                    app.data.worksheets = [];
+                    app.data.worksheets = [...importedWorksheets];
+                } else {
+                    app.data.worksheets.push(...importedWorksheets);
                 }
-                app.data.worksheets.push(...importedWorksheets);
                 const count = importedWorksheets.length;
                 const saveError = await app.data.saveWorksheets();
-                alert(saveError
-                    ? `Đã nhập ${count} phiếu học tập trên thiết bị. ${this.getExamSyncErrorMessage(saveError, true)}`
-                    : `Đã nhập thành công ${count} phiếu học tập (vỏ)!`);
+                if (saveError) {
+                    app.data.worksheets = previousWorksheets;
+                    app.data.saveLocalWorksheets?.();
+                    alert(this.getExamSyncErrorMessage(saveError, true));
+                    this.renderWSubTab('lib');
+                    return;
+                }
+                if (mode === 'overwrite' && oldWorksheetIds.length) {
+                    const keptIds = new Set(app.data.worksheets.map(w => String(w.id || '')));
+                    const idsToDelete = oldWorksheetIds.filter(id => !keptIds.has(String(id)));
+                    if (window.supabase && idsToDelete.length) {
+                        const delErr = await app.data.deleteConfirmedRows('game_worksheets', idsToDelete, true);
+                        if (delErr) app.logger?.warn('worksheets', 'overwrite_cleanup_old_worksheets_failed', delErr);
+                    }
+                }
+                alert(`Đã nhập thành công ${count} phiếu học tập (vỏ)${window.supabase ? '' : ' trên thiết bị'}!`);
                 this.renderWSubTab('lib');
             });
         },
@@ -13402,15 +13185,29 @@ const app = {
                         period: this.normalizeComposerPeriod(row['Thời gian'] || row['Kỳ kiểm tra'] || 'Học Kỳ 1'), questions: [] }];
                 });
                 if (!imported.length) return alert('File không có đề hợp lệ. Kho Đề hiện có được giữ nguyên.');
+                const previousExams = [...app.data.exams];
+                const oldExamIds = mode === 'overwrite' ? previousExams.map(exam => exam.id).filter(Boolean) : [];
                 if (mode === 'overwrite') {
                     if (!confirm('Ghi đè sẽ thay toàn bộ Kho Đề hiện có. Bạn có chắc chắn muốn tiếp tục?')) return;
-                    const error = await app.data.deleteConfirmedRows('game_exams', app.data.exams.map(exam => exam.id).filter(Boolean));
-                    if (error) return alert('Chưa ghi đè Kho Đề: ' + (error.message || error));
-                    app.data.exams = [];
+                    app.data.exams = [...imported];
+                } else {
+                    app.data.exams.push(...imported);
                 }
-                app.data.exams.push(...imported);
                 const error = await app.data.saveExams();
-                alert(error ? this.getExamSyncErrorMessage(error) : `Đã nhập ${imported.length} đề kiểm tra (vỏ)${window.supabase ? '' : ' trên thiết bị'}!`);
+                if (error) {
+                    app.data.exams = previousExams;
+                    app.data.saveLocalExams();
+                    alert(this.getExamSyncErrorMessage(error));
+                    this.renderESubTab('lib');
+                    return;
+                }
+                if (mode === 'overwrite' && window.supabase && oldExamIds.length) {
+                    const keptIds = new Set(app.data.exams.map(e => String(e.id || '')));
+                    const idsToDelete = oldExamIds.filter(id => !keptIds.has(String(id)));
+                    const deleteError = await app.data.deleteConfirmedRows('game_exams', idsToDelete);
+                    if (deleteError) app.logger?.warn('exams', 'overwrite_cleanup_old_exams_failed', deleteError);
+                }
+                alert(`Đã nhập ${imported.length} đề kiểm tra (vỏ)${window.supabase ? '' : ' trên thiết bị'}!`);
                 this.renderESubTab('lib');
             });
         },
@@ -13874,6 +13671,7 @@ const app = {
             const allStudents = (app.data.users || []).filter(u => u.role?.toLowerCase() !== 'admin');
             const approvedStudents = allStudents.filter(u => u.approved !== false);
             const pendingStudents = allStudents.filter(u => u.approved === false);
+            const unlinkedStudents = window.supabase ? allStudents.filter(u => !u.auth_user_id) : [];
             const classCount = new Set(allStudents.map(u => app.data.normalizeClassName(u.class_name)).filter(Boolean)).size;
             const baseUsers = isPending
                 ? pendingStudents
@@ -13882,9 +13680,10 @@ const app = {
                 search: String(this.studentRosterFilters?.search || '').trim(),
                 classlevel: String(this.studentRosterFilters?.classlevel || '').trim(),
                 className: this.studentRosterFilters?.className === '__unassigned__' ? '__unassigned__' : app.data.normalizeClassName(this.studentRosterFilters?.className),
-                gender: String(this.studentRosterFilters?.gender || '').trim()
+                gender: String(this.studentRosterFilters?.gender || '').trim(),
+                unlinkedOnly: Boolean(this.studentRosterFilters?.unlinkedOnly)
             };
-            const filteredUsers = baseUsers.filter(user => this.matchesStudentRosterFilters(user, filters));
+            const filteredUsers = baseUsers.filter(user => this.matchesStudentRosterFilters(user, filters) && (!filters.unlinkedOnly || !user.auth_user_id));
             const users = app.data.sortUsersByVietnameseName(filteredUsers);
             const classLevels = Array.from(new Set(baseUsers.map(user => app.data.normalizeClassLevel(user.classlevel)).filter(Boolean)))
                 .sort((left, right) => Number(left) - Number(right) || left.localeCompare(right, 'vi'));
@@ -13944,7 +13743,9 @@ const app = {
                         <div><span>Giới tính</span><strong>${esc(genderText)}</strong></div>
                         <div><span>Tên đăng nhập</span><strong>${esc(this.studentLogin(u))}</strong></div>
                     </div>
-                    <div class="admin-student-card__security"><span aria-hidden="true">▣</span> Mật khẩu được bảo mật · có thể đặt lại</div>
+                    <div class="admin-student-card__security">${window.supabase && !u.auth_user_id
+                        ? `<span class="admin-student-card__unlinked" style="color:#fbbf24;font-weight:700;">⚠ Chưa liên kết Auth · Bấm Sửa để đặt mật khẩu hoặc <button type="button" class="btn-opt" style="padding:2px 8px;font-size:0.76rem;margin-left:4px;" onclick="app.admin.relinkStudentAuth(decodeURIComponent('${encodedUsername}'))">Liên kết tự động</button></span>`
+                        : `<span aria-hidden="true">▣</span> Mật khẩu được bảo mật · có thể đặt lại`}</div>
                     <footer class="admin-student-card__actions">${actionBtns}</footer>
                 </article>`;
             }).join('');
@@ -13970,6 +13771,10 @@ const app = {
                     <div class="admin-roster-stat admin-roster-stat--green"><span>Đã duyệt</span><strong>${approvedStudents.length}</strong><small>Có thể tham gia học tập</small></div>
                     <div class="admin-roster-stat admin-roster-stat--amber"><span>Chờ xử lý</span><strong>${pendingStudents.length}</strong><small>${classCount} lớp đang có dữ liệu</small></div>
                 </div>
+                ${unlinkedStudents.length ? `<div class="admin-unlinked-banner" role="status" style="margin:12px 0;padding:12px 16px;border-radius:14px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <div><strong style="color:#fbbf24;">⚠ Phát hiện ${unlinkedStudents.length} hồ sơ chưa liên kết tài khoản đăng nhập (thiếu auth_user_id)</strong><p style="margin:4px 0 0;font-size:0.88rem;color:#e2e8f0;">Bấm “Liên kết tự động” trên thẻ học sinh nếu tài khoản Auth đã tồn tại, hoặc bấm “Sửa” → đặt mật khẩu mới để cấp lại tài khoản đăng nhập mà vẫn giữ nguyên điểm số và lịch sử.</p></div>
+                    <button type="button" class="btn-opt" onclick="app.admin.toggleUnlinkedStudentFilter()">${filters.unlinkedOnly ? 'Hiển thị tất cả hồ sơ' : `Lọc ${unlinkedStudents.length} hồ sơ chưa liên kết`}</button>
+                </div>` : ''}
                 <div class="admin-roster-list-heading"><div><span class="admin-roster-list-heading__kicker">${isPending ? 'Hộp duyệt hồ sơ' : 'Danh sách đang hoạt động'}</span><h4>${isPending ? 'Học sinh chờ phê duyệt' : 'Học sinh đã sẵn sàng'}</h4><p>${isPending ? 'Kiểm tra thông tin trước khi cho phép học sinh đăng nhập.' : 'Chọn một hồ sơ để chỉnh sửa hoặc đặt lại thông tin an toàn.'}</p></div><span class="admin-roster-list-heading__count">${users.length} hồ sơ</span></div>
                 <div class="admin-student-grid">${cards || `<div class="admin-roster-empty admin-empty-state"><span class="admin-roster-empty__icon" aria-hidden="true">✓</span><div><h4>${baseUsers.length ? 'Không có hồ sơ khớp bộ lọc' : (isPending ? 'Không có hồ sơ chờ duyệt' : 'Chưa có học sinh nào')}</h4><p>${baseUsers.length ? 'Thử đổi điều kiện lọc để xem thêm hồ sơ.' : (isPending ? 'Các hồ sơ mới sẽ xuất hiện tại đây để cô kiểm tra.' : 'Thêm học sinh đầu tiên để bắt đầu quản lý lớp học.')}</p></div></div>`}</div>
             </div>`;
@@ -13987,12 +13792,35 @@ const app = {
                     }
                 }
                 user.approved = true;
-                user.history = [];
-                user.totalscore = 0;
-                user.stars = 0;
+                if (!Array.isArray(user.history)) user.history = [];
                 if (!window.supabase) await app.data.saveUsers();
                 this.renderPlayersList(true);
             }
+        },
+        toggleUnlinkedStudentFilter() {
+            this.studentRosterFilters = {
+                ...(this.studentRosterFilters || {}),
+                unlinkedOnly: !this.studentRosterFilters?.unlinkedOnly
+            };
+            this.refreshStudentRosterView();
+        },
+        async relinkStudentAuth(username) {
+            const user = (app.data.users || []).find(u => u.username === username);
+            if (!user) return alert('Không tìm thấy hồ sơ học sinh.');
+            if (!window.supabase) return alert('Chức năng liên kết Auth yêu cầu kết nối Supabase.');
+            try {
+                const response = await app.auth.manageStudentAccount({ action: 'relink_profile', username: user.username });
+                if (response?.user) {
+                    Object.assign(user, response.user);
+                    alert(`Đã liên kết thành công hồ sơ "${user.fullname || user.username}" với tài khoản đăng nhập!`);
+                    this.refreshStudentRosterView();
+                    return;
+                }
+            } catch (error) {
+                app.logger?.warn('admin_users', 'relinkStudentAuth_fallback_to_password', error, { username });
+            }
+            alert('Hồ sơ này chưa có tài khoản Auth trùng khớp trên máy chủ. Hệ thống sẽ mở biểu mẫu Sửa hồ sơ — hãy nhập mật khẩu mới và bấm Lưu chỉnh sửa để cấp tài khoản đăng nhập cho học sinh.');
+            this.showAddPlayerForm(user.username);
         },
         showAddPlayerForm(editUsername) {
             const subBox = document.getElementById('admin-subcontent-area');
@@ -14221,13 +14049,30 @@ const app = {
             this.renderWSubTab('add', idx);
         },
         async deleteWorksheet(idx) {
-            if (confirm('Xác nhận xóa phiếu học tập này?')) {
-                app.data.queueWorksheetDeletion(app.data.worksheets[idx]);
-                app.data.worksheets.splice(idx, 1);
-                const saveError = await app.data.saveWorksheets();
+            const worksheet = app.data.worksheets[idx];
+            if (!worksheet || !confirm('Xác nhận xóa phiếu học tập này?')) return;
+            if (window.supabase && worksheet.id) {
+                const error = await app.data.deleteConfirmedRows('game_worksheets', [worksheet.id], true);
+                if (error) {
+                    app.logger?.error('worksheets', 'deleteWorksheet_failed', error, { id: worksheet.id });
+                    return alert('Chưa xóa được phiếu học tập: ' + this.getExamSyncErrorMessage(error, true));
+                }
+                app.data.worksheets = app.data.worksheets.filter(item => item !== worksheet);
+                app.data.saveLocalWorksheets?.();
                 this.renderWSubTab('lib');
-                if (saveError) alert(this.getExamSyncErrorMessage(saveError, true));
+                return;
             }
+            const previousDeleted = app.data.loadWorksheetDeletedIds();
+            app.data.queueWorksheetDeletion(worksheet);
+            app.data.worksheets.splice(idx, 1);
+            const saveError = await app.data.saveWorksheets();
+            if (saveError) {
+                app.data.worksheets.splice(idx, 0, worksheet);
+                app.safeStorage.setItem('game_worksheets_deleted_ids', JSON.stringify(previousDeleted));
+                app.data.saveLocalWorksheets?.();
+                alert(this.getExamSyncErrorMessage(saveError, true));
+            }
+            this.renderWSubTab('lib');
         },
         editExam(idx) {
             this.renderESubTab('add', idx);
@@ -14268,1386 +14113,7 @@ const app = {
         }
     },
 
-    treasure: {
-        studentProfileDetails: {},
-        open() {
-            const modal = document.getElementById('treasure-modal');
-            const u = app.data.currentUser;
-            const isAdmin = u?.role?.toLowerCase() === 'admin';
-            if (isAdmin) {
-                app.admin.currentContext = 'admin-treasure';
-                app.admin?.syncManagementHeader('treasure');
-                modal.dataset.uiContext = 'admin';
-                modal.dataset.adminMode = 'treasure';
-            } else {
-                app.admin?.syncManagementHeader();
-                modal.dataset.uiContext = 'student';
-                delete modal.dataset.adminMode;
-            delete modal.dataset.managementWorkspace;
-            }
-            modal.style.display = 'flex';
-            modal.classList.add('active');
-            app.modal?.open(modal, {
-                initialFocus: isAdmin ? '#admin-management-back' : '.utility-close-button',
-                onEscape: () => this.close()
-            });
-            document.getElementById('treasure-title').textContent = isAdmin ? 'Quản lý Kho báu' : 'Kho Báu';
-            document.getElementById('treasure-close-button')?.setAttribute('aria-label', isAdmin ? 'Đóng Quản lý Kho báu' : 'Đóng Kho báu');
-            const adminTabs = document.getElementById('admin-tabs');
-            if (adminTabs) adminTabs.style.display = 'flex';
-
-            if (!u) return;
-
-            if (isAdmin) {
-                this.activeAdminTreasureTab = 'leaderboard';
-                this.switchTab('leaderboard');
-                if (window.supabase && !app.data.adminDataLoaded) {
-                    void app.data.ensureAdminDataLoaded().then(loaded => {
-                        if (loaded && modal.classList.contains('active') && app.admin?.currentContext === 'admin-treasure') {
-                            this.switchTab(this.activeAdminTreasureTab || 'leaderboard');
-                            app.admin?.renderAdminHomeDashboard?.();
-                        }
-                    });
-                }
-            } else {
-                this.switchTab('my_treasure');
-            }
-        },
-        close() {
-            if (app.admin) {
-                app.admin.currentContext = null;
-                app.admin.renderAdminHomeDashboard?.();
-            }
-            const modal = document.getElementById('treasure-modal');
-            if (!modal) return;
-            app.modal?.close(modal);
-            modal.style.display = 'none';
-            modal.classList.remove('active');
-            modal.classList.remove('team-board-fullscreen');
-            delete modal.dataset.adminMode;
-        },
-        switchTab(tab) {
-            const u = app.data.currentUser;
-            const box = document.getElementById('treasure-content-area');
-
-            if (u.role?.toLowerCase() === 'admin') {
-                this.activeAdminTreasureTab = tab;
-                const adminTabs = document.getElementById('admin-tabs');
-                if (adminTabs) adminTabs.style.display = 'flex';
-                const tabs = [
-                    { id: 'leaderboard', label: 'Bảng thành tích' },
-                    { id: 'history', label: 'Lịch sử làm bài' },
-                    { id: 'student-profile', label: 'Hồ sơ học sinh' }
-                ];
-                app.ui.renderTabs(tabs, tab, 'app.treasure.switchTab');
-
-                if (tab === 'leaderboard') this.renderAdminLeaderboard(box);
-                else if (tab === 'history') this.renderAdminHistory(box);
-                else if (tab === 'student-profile') this.renderStudentProfile(box);
-            } else {
-                const tabs = [
-                    { id: 'my_treasure', label: 'Thành tích' },
-                    { id: 'history', label: 'Lịch sử làm bài' }
-                ];
-                app.ui.renderTabs(tabs, tab, 'app.treasure.switchTab');
-
-                if (tab === 'my_treasure') this.renderStudentTreasure(box, u);
-                else if (tab === 'history') this.renderStudentHistory(box, u);
-            }
-        },
-        applyFilters(type, updateTableOnly = false) {
-            const box = document.getElementById('treasure-content-area');
-            if (type === 'leaderboard') {
-                const cls = document.getElementById('admin-lb-class').value;
-                const lim = document.getElementById('admin-lb-limit').value;
-                const from = document.getElementById('admin-lb-from').value;
-                const to = document.getElementById('admin-lb-to').value;
-                this.renderAdminLeaderboard(box, cls, lim, from, to, updateTableOnly);
-            } else {
-                const cls = document.getElementById('admin-hist-class').value;
-                const stu = document.getElementById('admin-hist-student').value;
-                const from = document.getElementById('admin-hist-from').value;
-                const to = document.getElementById('admin-hist-to').value;
-                this.renderAdminHistory(box, cls, stu, from, to, updateTableOnly);
-            }
-        },
-        showPrintModal(type) {
-            window.printContext = type; // Save context for the buttons
-            const modal = document.getElementById('print-modal');
-            modal.style.display = 'flex';
-            modal.classList.add('active');
-            app.modal?.open(modal, {
-                initialFocus: 'input[name="print_mode"]:checked',
-                onEscape: () => this.closePrintModal()
-            });
-        },
-        closePrintModal() {
-            const modal = document.getElementById('print-modal');
-            if (!modal) return;
-            app.modal?.close(modal);
-            modal.style.display = 'none';
-            modal.classList.remove('active');
-        },
-        async executePrint() {
-            const mode = document.querySelector('input[name="print_mode"]:checked').value;
-            this.exportToImage(mode);
-        },
-        renderAdminLeaderboard(box, classFilter = 'Tất cả', limitFilter = 'Tất cả theo cấp lớp', fromDate = '', toDate = '', updateTableOnly = false) {
-            const cols = [
-                { label: 'Hạng', filterable: false },
-                { label: 'Học sinh', filterable: false },
-                { label: 'Số bài đã làm', filterable: false },
-                { label: 'Điểm', filterable: false },
-                { label: 'Sao', filterable: false }
-            ];
-            let students = app.data.users.filter(u => u.role?.toLowerCase() !== 'admin' && u.approved === true);
-
-            if (classFilter !== 'Tất cả') {
-                const cls = classFilter.replace('Lớp ', '');
-                students = students.filter(u => String(u.classlevel) === cls);
-            }
-
-            let fromTime = fromDate ? new Date(fromDate).getTime() : 0;
-            let toTime = toDate ? new Date(toDate).getTime() + 86400000 - 1 : Infinity;
-
-            let lbData = students.map(s => {
-                let hist = s.history || [];
-                if (fromDate || toDate) {
-                    hist = hist.filter(h => {
-                        let ht = new Date(h.date).getTime();
-                        return ht >= fromTime && ht <= toTime;
-                    });
-                }
-                let totalscore = hist.reduce((sum, h) => sum + parseFloat(h.score || 0), 0);
-                return { ...s, filteredHistory: hist, filteredScore: totalscore };
-            });
-
-            if (fromDate || toDate) {
-                lbData = lbData.filter(s => s.filteredHistory.length > 0);
-            }
-
-            lbData.sort((a, b) => b.filteredScore - a.filteredScore);
-
-            if (limitFilter === 'Top 10') lbData = lbData.slice(0, 10);
-            else if (limitFilter === 'Top 20') lbData = lbData.slice(0, 20);
-
-            if (!updateTableOnly) {
-                let html = `<div class="admin-control-panel">
-             <button class="acp-btn" onclick="app.treasure.renderAdminLeaderboard(document.getElementById('treasure-content-area'))">Tất cả</button>
-             <div class="acp-center">
-                 <div class="acp-row">
-                     <input type="hidden" id="admin-lb-class" value="${classFilter}">
-                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-class').value='${c}'; app.treasure.applyFilters('leaderboard', false)">${c}</button>`).join('')}
-                 </div>
-                 <div class="acp-row">
-                     <input type="hidden" id="admin-lb-limit" value="${limitFilter}">
-                     ${['Top 10', 'Top 20', 'Tất cả theo cấp lớp'].map(l => `<button class="${l === limitFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-limit').value='${l}'; app.treasure.applyFilters('leaderboard', false)">${l}</button>`).join('')}
-                 </div>
-                 <div class="acp-row" style="margin-top:5px;">
-                     <label>Từ ngày:</label><input type="date" id="admin-lb-from" value="${fromDate}" class="form-input" style="padding:5px;" onchange="app.treasure.applyFilters('leaderboard', true)">
-                     <label>Đến ngày:</label><input type="date" id="admin-lb-to" value="${toDate}" class="form-input" style="padding:5px;" onchange="app.treasure.applyFilters('leaderboard', true)">
-                 </div>
-             </div>
-             <button class="acp-btn btn-success" onclick="app.treasure.showPrintModal('leaderboard')">In danh sách</button>
-          </div>
-          <div id="admin-lb-table-container"></div>`;
-                box.innerHTML = html;
-            }
-
-            const tableHtml = app.ui.renderTable(cols, lbData, (s, i) => {
-                const totalExams = s.filteredHistory.length;
-                const maxScore = totalExams * 10;
-                const scoreDisplay = `${s.filteredScore}/${maxScore}`;
-                return `<tr><td>${i + 1}</td><td>${app.data.sanitizeHTML(s.fullname)}</td><td>${totalExams}</td><td>${scoreDisplay}</td><td>${s.stars || 0}</td></tr>`;
-            });
-
-            const container = document.getElementById('admin-lb-table-container');
-            if (container) container.innerHTML = tableHtml;
-        },
-        renderAdminHistory(box, classFilter = 'Tất cả', studentFilter = '', fromDate = '', toDate = '', updateTableOnly = false) {
-            const cols = [
-                { label: 'Cấp lớp', filterable: false },
-                { label: 'Học sinh', filterable: false },
-                { label: 'Bài làm', filterable: false },
-                { label: 'Chủ đề', filterable: false },
-                { label: 'Độ khó', filterable: false },
-                { label: 'Số câu', filterable: false },
-                { label: 'Điểm', filterable: false },
-                { label: 'Ngày', filterable: false },
-                { label: 'Chi tiết', filterable: false }
-            ];
-            let allHist = [];
-            app.data.users.filter(u => u.role?.toLowerCase() !== 'admin' && u.approved === true).forEach(u => {
-                (u.history || []).forEach(h => {
-                    allHist.push({ ...h, studentName: app.data.sanitizeHTML(u.fullname), username: u.username, classlevel: u.classlevel || '' });
-                });
-            });
-            allHist.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            let classFilteredUsers = app.data.users.filter(u => u.role?.toLowerCase() !== 'admin' && u.approved === true);
-
-            if (classFilter !== 'Tất cả') {
-                const cls = classFilter.replace('Lớp ', '');
-                allHist = allHist.filter(h => String(h.classlevel) === cls);
-                classFilteredUsers = classFilteredUsers.filter(u => String(u.classlevel) === cls);
-            }
-
-            let searchStr = studentFilter.trim().toLowerCase();
-            if (searchStr) {
-                allHist = allHist.filter(h =>
-                    h.studentName && h.studentName.toLowerCase().includes(searchStr)
-                );
-            }
-
-            if (fromDate) {
-                const fromTime = new Date(fromDate).getTime();
-                allHist = allHist.filter(h => new Date(h.date).getTime() >= fromTime);
-            }
-            if (toDate) {
-                const toTime = new Date(toDate).getTime() + 86400000 - 1; // End of the day
-                allHist = allHist.filter(h => new Date(h.date).getTime() <= toTime);
-            }
-
-            const studentOptions = classFilteredUsers.map(u =>
-                `<option value="${u.fullname}"></option>`
-            ).join('');
-
-            if (!updateTableOnly) {
-                let html = `<div class="admin-control-panel">
-             <button class="acp-btn" onclick="app.treasure.renderAdminHistory(document.getElementById('treasure-content-area'))">Tất cả</button>
-             <div class="acp-center">
-                 <div class="acp-row">
-                     <input type="hidden" id="admin-hist-class" value="${classFilter}">
-                     ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-hist-class').value='${c}'; document.getElementById('admin-hist-student').value=''; app.treasure.applyFilters('history', false)">${c}</button>`).join('')}
-                 </div>
-                 <div class="acp-row">
-                     <input list="admin-hist-student-list" id="admin-hist-student" class="form-input" placeholder="🔍 Nhập tìm kiếm học sinh..." value="${studentFilter}" style="width:100%; max-width:300px; padding:5px;" oninput="app.treasure.applyFilters('history', true)">
-                     <datalist id="admin-hist-student-list">
-                         ${studentOptions}
-                     </datalist>
-                 </div>
-                 <div class="acp-row" style="margin-top:5px;">
-                     <label>Từ ngày:</label><input type="date" id="admin-hist-from" value="${fromDate}" class="form-input" style="padding:5px;" onchange="app.treasure.applyFilters('history', true)">
-                     <label>Đến ngày:</label><input type="date" id="admin-hist-to" value="${toDate}" class="form-input" style="padding:5px;" onchange="app.treasure.applyFilters('history', true)">
-                 </div>
-             </div>
-             <button class="acp-btn btn-success" onclick="app.treasure.showPrintModal('history')">In danh sách</button>
-          </div>
-          <div id="admin-hist-table-container"></div>`;
-                box.innerHTML = html;
-            }
-
-            const tableHtml = app.ui.renderTable(cols, allHist, (h, i) => {
-                const encoded = encodeURIComponent(JSON.stringify(h));
-                const s = parseFloat(h.score || 0);
-                let scoreColor = '#fff';
-                let scoreStyle = '';
-                let star = '';
-
-                if (s < 5) scoreColor = '#ef4444'; // Red
-                else if (s >= 5 && s < 8) scoreColor = '#facc15'; // Yellow
-                else if (s >= 8 && s < 10) scoreColor = '#4ade80'; // Green
-                else if (s === 10) {
-                    scoreColor = '#22c55e'; // Bold Green
-                    scoreStyle = 'font-weight:bold; font-size:1.1em;';
-                    star = ' ⭐';
-                }
-
-                const scoreHtml = `<span style="color: ${scoreColor}; ${scoreStyle}">${s}/10${star}</span>`;
-                const clsDisplay = h.classlevel ? (String(h.classlevel).includes('Lớp') ? h.classlevel : 'Lớp ' + h.classlevel) : '';
-
-                return `<tr><td>${clsDisplay}</td><td>${h.studentName}</td><td>${h.title || h.module || 'Bài tập'}</td><td>${h.topic || '---'}</td><td>${h.difficulty || '---'}</td><td>${h.questionCount || h.details?.length || 10}</td><td>${scoreHtml}</td><td>${h.date}</td>
-         <td><button class="btn-success action-btn" data-record="${encoded}" onclick="app.ui.showHistoryDetails(this)">Xem</button></td></tr>`;
-            });
-
-            const container = document.getElementById('admin-hist-table-container');
-            if (container) container.innerHTML = tableHtml;
-        },
-        renderStudentProfile(box) {
-            const students = app.data.sortUsersByVietnameseName(app.data.users.filter(user => user.role?.toLowerCase() !== 'admin'));
-            const options = students.map(user => `<option value="${app.data.sanitizeHTML(user.username)}">${app.data.sanitizeHTML(`${user.fullname} — ${app.data.getStudentClassLabel(user)} (${user.username})`)}</option>`).join('');
-            box.innerHTML = `
-                <div class="admin-control-panel" style="align-items:center;">
-                    <div class="acp-center" style="max-width:620px; width:100%;">
-                        <label for="student-profile-select" style="font-weight:bold;">Chọn học sinh:</label>
-                        <select id="student-profile-select" class="form-input" style="width:100%; margin-top:8px;" onchange="app.treasure.loadStudentProfile(this.value)">
-                            <option value="">-- Chọn học sinh để xem hồ sơ --</option>
-                            ${options}
-                        </select>
-                    </div>
-                </div>
-                <div id="student-profile-detail" style="margin-top:15px;"><p style="text-align:center; padding:25px;">Chọn một học sinh để xem toàn bộ hồ sơ và xuất Excel riêng.</p></div>`;
-        },
-        async getStudentProfileData(username) {
-            const student = app.data.users.find(user => user.username === username && user.role?.toLowerCase() !== 'admin');
-            if (!student) return null;
-            if (!window.supabase) {
-                return {
-                    student,
-                    pets: (app.data.userPets || []).filter(item => item.user_username === username),
-                    quests: (app.data.userQuests || []).filter(item => item.user_username === username),
-                    seenQuestions: []
-                };
-            }
-            const [petsResult, questsResult, seenResult] = await Promise.all([
-                supabaseClient.from('user_pets').select(SUPABASE_LIST_PROJECTIONS.user_pets).eq('user_username', username),
-                supabaseClient.from('user_quests').select(SUPABASE_LIST_PROJECTIONS.user_quests).eq('user_username', username),
-                supabaseClient.from('user_question_history').select('question_key,last_seen_at').eq('user_username', username)
-            ]);
-            const failures = [petsResult, questsResult, seenResult].filter(result => result.error);
-            if (failures.length) console.error('Không thể tải đủ dữ liệu hồ sơ học sinh:', failures.map(result => result.error));
-            return {
-                student,
-                pets: petsResult.data || [],
-                quests: questsResult.data || [],
-                seenQuestions: seenResult.data || []
-            };
-        },
-        getStudentLearningSummary(history) {
-            const attempts = history || [];
-            const totalScore = attempts.reduce((sum, item) => sum + Number(item.score || 0), 0);
-            const weakTopics = {};
-            attempts.forEach(item => {
-                if (Number(item.score || 0) < 8) {
-                    const topic = item.topic || 'Đề kiểm tra/Tổng hợp';
-                    weakTopics[topic] = (weakTopics[topic] || 0) + 1;
-                }
-            });
-            return {
-                attempts: attempts.length,
-                average: attempts.length ? (totalScore / attempts.length).toFixed(1) : '0',
-                lastAttempt: attempts[0]?.date || 'Chưa có',
-                weakTopics: Object.entries(weakTopics).sort((left, right) => right[1] - left[1]).slice(0, 5)
-            };
-        },
-        async loadStudentProfile(username) {
-            const detail = document.getElementById('student-profile-detail');
-            if (!username) {
-                if (detail) detail.innerHTML = '<p style="text-align:center; padding:25px;">Chọn một học sinh để xem hồ sơ.</p>';
-                return;
-            }
-            if (detail) detail.innerHTML = '<p style="text-align:center; padding:25px;">Đang tải hồ sơ học sinh...</p>';
-            const profile = await this.getStudentProfileData(username);
-            if (!profile || !detail) return;
-            this.studentProfileDetails[username] = profile;
-            const { student, pets, quests, seenQuestions } = profile;
-            const history = [...(student.history || [])].sort((left, right) => new Date(right.date) - new Date(left.date));
-            const summary = this.getStudentLearningSummary(history);
-            const questRows = quests.map(progress => {
-                const quest = (app.data.quests || []).find(item => item.id === progress.quest_id);
-                return `<li>${app.data.sanitizeHTML(quest?.title || 'Nhiệm vụ đã xóa')}: ${progress.progress || 0}/${quest?.target_count || '?'}${progress.is_completed ? ' — Đã nhận thưởng' : ''}</li>`;
-            }).join('') || '<li>Chưa có tiến độ nhiệm vụ.</li>';
-            const petRows = pets.map(pet => app.data.sanitizeHTML(pet.pet_name || pet.name || 'Thú cưng')).join(', ') || 'Chưa có';
-            const historyRows = history.map((item, index) => `<tr><td>${index + 1}</td><td>${app.data.sanitizeHTML(item.title || item.module || 'Bài tập')}</td><td>${app.data.sanitizeHTML(item.topic || '---')}</td><td>${item.questionCount || item.details?.length || 0}</td><td>${item.score || 0}/10</td><td>${app.data.sanitizeHTML(item.date || '')}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;">Chưa có lịch sử làm bài.</td></tr>';
-            const encodedUsername = encodeURIComponent(student.username);
-            detail.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap; margin-bottom:15px;">
-                    <h3 style="margin:0;">Hồ sơ: ${app.data.sanitizeHTML(student.fullname)}</h3>
-                    ${app.ui.compactAction('Xuất Excel hồ sơ này', `app.treasure.exportStudentProfile(decodeURIComponent('${encodedUsername}'))`, 'compact-admin-action--save')}
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
-                    <div class="glass-container" style="padding:14px;"><h4>Thông tin tài khoản</h4><p>Username: <b>${app.data.sanitizeHTML(student.username)}</b><br>Mật khẩu: <b>Không hiển thị (có thể đặt lại)</b><br>Phân lớp: <b>${app.data.sanitizeHTML(app.data.getStudentClassLabel(student))}</b><br>Giới tính: <b>${app.data.sanitizeHTML(app.data.genderLabel(student.gender))}</b><br>Trạng thái: <b>${student.approved ? 'Đã duyệt' : 'Chờ duyệt'}</b></p></div>
-                    <div class="glass-container" style="padding:14px;"><h4>Học tập</h4><p>Số bài: <b>${summary.attempts}</b><br>Điểm trung bình: <b>${summary.average}/10</b><br>Lần gần nhất: <b>${app.data.sanitizeHTML(summary.lastAttempt)}</b><br>Câu đã gặp: <b>${seenQuestions.length}</b></p></div>
-                    <div class="glass-container" style="padding:14px;"><h4>Phần thưởng</h4><p>Sao hiện có: <b>${student.stars || 0}</b><br>Thú cưng: ${petRows}</p></div>
-                    <div class="glass-container" style="padding:14px;"><h4>Nội dung cần bồi dưỡng</h4><p>${summary.weakTopics.length ? summary.weakTopics.map(([topic, count]) => `${app.data.sanitizeHTML(topic)} (${count} lượt dưới 8 điểm)`).join('<br>') : 'Chưa có dữ liệu cần bồi dưỡng.'}</p></div>
-                </div>
-                <div class="glass-container" style="padding:14px; margin-top:15px;"><h4>Tiến độ nhiệm vụ</h4><ul style="margin:0; padding-left:20px;">${questRows}</ul></div>
-                <div style="overflow:auto; margin-top:15px;"><table class="data-table"><thead><tr><th>#</th><th>Bài làm</th><th>Chủ đề</th><th>Số câu</th><th>Điểm</th><th>Ngày</th></tr></thead><tbody>${historyRows}</tbody></table></div>`;
-        },
-        async exportStudentProfile(username) {
-            const profile = this.studentProfileDetails[username] || await this.getStudentProfileData(username);
-            if (!profile) return alert('Không tìm thấy hồ sơ học sinh.');
-            this.studentProfileDetails[username] = profile;
-            const { student, pets, quests, seenQuestions } = profile;
-            const rows = [
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Họ tên', 'Giá trị': student.fullname || '' },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Username', 'Giá trị': student.username || '' },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Mật khẩu', 'Giá trị': 'Không xuất vì mật khẩu được bảo mật' },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Lớp', 'Giá trị': student.classlevel || '' },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Lớp con', 'Giá trị': student.class_name || '' },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Giới tính', 'Giá trị': app.data.genderLabel(student.gender) },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Sao hiện có', 'Giá trị': student.stars || 0 },
-                { 'Nhóm dữ liệu': 'Thông tin', 'Nội dung': 'Câu đã gặp', 'Giá trị': seenQuestions.length }
-            ];
-            (student.history || []).forEach(item => {
-                rows.push({ 'Nhóm dữ liệu': 'Lịch sử làm bài', 'Nội dung': item.title || item.module || 'Bài tập', 'Chủ đề': item.topic || '', 'Điểm': item.score || 0, 'Số câu': item.questionCount || item.details?.length || 0, 'Ngày': item.date || '' });
-                (item.details || []).filter(detail => !detail.isCorrect).forEach(detail => rows.push({ 'Nhóm dữ liệu': 'Câu cần bồi dưỡng', 'Nội dung': detail.q || '', 'Đã chọn': detail.selected ?? detail.userAns ?? '', 'Đáp án đúng': detail.correct ?? detail.correctAns ?? '', 'Ngày': item.date || '' }));
-            });
-            pets.forEach(pet => rows.push({ 'Nhóm dữ liệu': 'Thú cưng', 'Nội dung': pet.pet_name || pet.name || '', 'Ngày': pet.obtained_at || '' }));
-            quests.forEach(progress => {
-                const quest = (app.data.quests || []).find(item => item.id === progress.quest_id);
-                rows.push({ 'Nhóm dữ liệu': 'Nhiệm vụ', 'Nội dung': quest?.title || 'Nhiệm vụ đã xóa', 'Tiến độ': `${progress.progress || 0}/${quest?.target_count || '?'}`, 'Trạng thái': progress.is_completed ? 'Đã nhận thưởng' : 'Đang thực hiện' });
-            });
-            const safeName = String(student.fullname || student.username || 'hoc_sinh').replace(/[\\/:*?"<>|]/g, '_');
-            await app.ui.exportToExcel(rows, `Ho_so_${safeName}.xlsx`);
-        },
-        renderStudentTreasure(box, u) {
-            const stars = u.stars || 0;
-            let html = `<section class="student-treasure-overview">
-         <div class="student-treasure-overview__heading">
-           <span class="station-kicker">Kho báu cá nhân</span>
-           <h3>Kho báu của ${app.data.sanitizeHTML(u.fullname)}</h3>
-           <p>Tổng điểm: <strong>${u.totalscore || 0}</strong></p>
-         </div>
-         <div class="student-treasure-stars" aria-label="${stars} sao đã tích lũy">`;
-            if (stars === 0) html += `<p class="student-treasure-stars__empty">Bạn chưa có sao nào. Hãy hoàn thành bài để nhận sao nhé!</p>`;
-            for (let i = 0; i < stars; i++) html += '<img src="./public/star-gold-3d.svg" style="width:50px; margin:2px;" class="bounce">';
-            html += '</div></section>';
-            box.innerHTML = html;
-        },
-        renderStudentHistory(box, u) {
-            const cols = [
-                { label: 'Bài làm', filterable: true },
-                { label: 'Chủ đề', filterable: true },
-                { label: 'Độ khó', filterable: true },
-                { label: 'Số câu', filterable: false },
-                { label: 'Điểm', filterable: false },
-                { label: 'Ngày', filterable: true },
-                { label: 'Chi tiết', filterable: false }
-            ];
-            let myHist = [...(u.history || [])];
-            myHist.sort((a, b) => new Date(b.date) - new Date(a.date));
-            box.innerHTML = app.ui.renderTable(cols, myHist, (h, i) => {
-                const encoded = encodeURIComponent(JSON.stringify(h));
-                const s = parseFloat(h.score || 0);
-                let scoreColor = '#fff';
-                let scoreStyle = '';
-                let star = '';
-                if (s < 5) scoreColor = '#ef4444';
-                else if (s >= 5 && s < 8) scoreColor = '#facc15';
-                else if (s >= 8 && s < 10) scoreColor = '#4ade80';
-                else if (s === 10) { scoreColor = '#22c55e'; scoreStyle = 'font-weight:bold; font-size:1.1em;'; star = ' ⭐'; }
-                const scoreHtml = `<span style="color: ${scoreColor}; ${scoreStyle}">${s}/10${star}</span>`;
-                return `<tr><td>${h.title || h.module || 'Bài tập'}</td><td>${h.topic || '---'}</td><td>${h.difficulty || '---'}</td><td>${h.questionCount || h.details?.length || 10}</td><td>${scoreHtml}</td><td>${h.date}</td>
-         <td><button class="btn-success action-btn" data-record="${encoded}" onclick="app.ui.showHistoryDetails(this)">Xem</button></td></tr>`;
-            }, "Chưa có dữ liệu lịch sử");
-        },
-        async exportToImage(mode) {
-            this.closePrintModal();
-            const type = window.printContext; // 'leaderboard' or 'history'
-
-            let fromDate = '', toDate = '', classFilter = 'Tất cả';
-            let studentNameStr = '';
-
-            if (type === 'leaderboard') {
-                classFilter = document.getElementById('admin-lb-class').value;
-                fromDate = document.getElementById('admin-lb-from').value;
-                toDate = document.getElementById('admin-lb-to').value;
-            } else {
-                classFilter = document.getElementById('admin-hist-class').value;
-                fromDate = document.getElementById('admin-hist-from').value;
-                toDate = document.getElementById('admin-hist-to').value;
-                const stu = document.getElementById('admin-hist-student').value;
-                if (stu) {
-                    studentNameStr = stu;
-                    if (stu.includes(' - ')) {
-                        studentNameStr = stu.split(' - ')[0]; // Extract fullname
-                    }
-                }
-            }
-
-            const dateStr = (fromDate || toDate) ? `Từ ngày ${fromDate || '...'} đến ngày ${toDate || '...'}` : 'Tất cả thời gian';
-            const classStr = classFilter !== 'Tất cả' ? `Cấp ${classFilter}` : 'Tất cả cấp lớp';
-
-            // Setup simple print vs graphic print
-            if (mode === 'simple') {
-                const tableHTML = document.querySelector('#treasure-content-area .data-table').outerHTML;
-                const printWin = window.open('', '_blank');
-                printWin.document.write(`
-                <html><head><title>In danh sách</title>
-                <style>
-                    body { font-family: sans-serif; padding: 20px; }
-                    h2, h3 { text-align: center; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
-                    th { background-color: #f2f2f2; }
-                </style>
-                </head><body>
-                <h2>${type === 'leaderboard' ? 'BẢNG THÀNH TÍCH' : 'LỊCH SỬ LÀM BÀI'}</h2>
-                <h3>${dateStr}</h3>
-                <h3>${classStr}</h3>
-                ${studentNameStr ? `<h3>Họ tên: ${studentNameStr}</h3>` : ''}
-                ${tableHTML}
-                </body></html>
-            `);
-                printWin.document.close();
-                setTimeout(() => { printWin.print(); }, 500);
-                return;
-            }
-
-            // Graphic print (2K)
-            const container = document.getElementById('print-2k-container');
-            const content = document.getElementById('print-2k-content');
-            const dateEl = document.getElementById('print-2k-date');
-            const classEl = document.getElementById('print-2k-class');
-            const studentEl = document.getElementById('print-2k-student');
-            const tableArea = document.getElementById('print-2k-table-area');
-
-            if (type === 'leaderboard') {
-                container.style.background = 'url("./public/leaderboard_bg.webp") no-repeat center center';
-                content.style.paddingTop = '600px';
-            } else {
-                container.style.background = 'url("./public/history_bg.webp") no-repeat center center';
-                content.style.paddingTop = '400px';
-            }
-            container.style.backgroundSize = 'cover';
-
-            dateEl.textContent = dateStr;
-            classEl.textContent = classStr;
-            if (studentNameStr) {
-                studentEl.style.display = 'block';
-                studentEl.textContent = `Họ tên: ${studentNameStr}`;
-            } else {
-                studentEl.style.display = 'none';
-            }
-
-            // Clone table and apply huge font styling for 2K
-            const sourceTable = document.querySelector('#treasure-content-area .data-table');
-            if (!sourceTable) return alert("Không có dữ liệu để in.");
-
-            const clonedTable = sourceTable.cloneNode(true);
-            clonedTable.style.width = '100%';
-            clonedTable.style.background = 'transparent';
-            clonedTable.style.color = '#fff';
-            clonedTable.style.fontSize = '2rem';
-            clonedTable.style.borderCollapse = 'collapse';
-
-            // Remove Action column (Chi tiết / Xem) if exists
-            const headerRow = clonedTable.querySelector('thead tr');
-            if (headerRow && headerRow.children.length > 0) {
-                const lastHeader = headerRow.children[headerRow.children.length - 1];
-                if (lastHeader.textContent.includes('Chi tiết') || lastHeader.textContent.includes('Hành động')) {
-                    lastHeader.remove();
-                    clonedTable.querySelectorAll('tbody tr').forEach(row => {
-                        if (row.children.length > 0) row.children[row.children.length - 1].remove();
-                    });
-                }
-            }
-
-            // Style cells
-            clonedTable.querySelectorAll('th, td').forEach(cell => {
-                cell.style.padding = '15px';
-                cell.style.borderBottom = '1px solid rgba(255,255,255,0.2)';
-                cell.style.textAlign = 'center';
-                if (cell.tagName === 'TH') {
-                    cell.style.color = '#ffd700';
-                    cell.style.fontWeight = 'bold';
-                    cell.style.borderBottom = '3px solid rgba(255,215,0,0.5)';
-                }
-            });
-
-            tableArea.innerHTML = '';
-            tableArea.appendChild(clonedTable);
-
-            // Render canvas
-            if (!window.html2canvas) {
-                alert("Đang tải thư viện xuất ảnh, vui lòng chờ...");
-                const loaded = await app.utils.loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
-                if (!loaded) return alert("Lỗi: Không tìm thấy thư viện html2canvas. Hãy kiểm tra kết nối mạng.");
-            }
-
-            alert("Hệ thống đang trích xuất ảnh 2K, vui lòng chờ trong giây lát...");
-
-            html2canvas(container, {
-                scale: 1,
-                useCORS: true,
-                backgroundColor: null
-            }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = `${type}_${new Date().getTime()}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            }).catch(err => {
-                console.error("Lỗi xuất ảnh:", err);
-                alert("Đã xảy ra lỗi khi tạo ảnh.");
-            });
-        }
-    },
-
-    quest: {
-        init() { },
-        matchesAssignment(quest, user) {
-            if (!quest || !user) return false;
-            const classlevel = app.data.normalizeClassLevel(user.classlevel);
-            const targetClasslevel = app.data.normalizeClassLevel(quest.target_classlevel);
-            if (targetClasslevel && targetClasslevel !== classlevel) return false;
-
-            if (quest.assign_type === 'all') return true;
-            if (quest.assign_type === 'user') return String(quest.assign_target || '').trim() === String(user.username || '').trim();
-            if (quest.assign_type === 'class') {
-                const className = app.data.normalizeClassName(user.class_name);
-                const target = app.data.normalizeClassName(quest.assign_target);
-                return Boolean(target) && (target === className || target === classlevel);
-            }
-            return false;
-        },
-        isWithinSchedule(quest, now = Date.now()) {
-            const start = Date.parse(String(quest?.start_at || ''));
-            const end = Date.parse(String(quest?.end_at || ''));
-            if (Number.isFinite(start) && now < start) return false;
-            if (Number.isFinite(end) && now >= end) return false;
-            return true;
-        },
-        isQuestAvailableForUser(quest, user, now = Date.now()) {
-            return Boolean(quest) && quest.is_active !== false && this.isWithinSchedule(quest, now) && this.matchesAssignment(quest, user);
-        },
-        open() {
-            const modal = document.getElementById('quest-modal');
-            modal.dataset.uiContext = 'student';
-            modal.style.display = 'flex';
-            modal.classList.add('active');
-            app.modal?.open(modal, {
-                initialFocus: '.utility-close-button',
-                onEscape: () => this.close()
-            });
-            this.render();
-        },
-        close() {
-            const modal = document.getElementById('quest-modal');
-            if (!modal) return;
-            app.modal?.close(modal);
-            modal.style.display = 'none';
-            modal.classList.remove('active');
-        },
-        render() {
-            const container = document.getElementById('quest-list-container');
-            const user = app.data.currentUser;
-            if (!user || user.role === 'admin') return;
-
-            const activeQuests = (app.data.quests || []).filter(q => this.isQuestAvailableForUser(q, user));
-
-            const activeTeamMatches = app.teamCompetition?.getActiveForUser?.(user.username) || [];
-            let teamCompetitionHtml = '';
-            activeTeamMatches.forEach(match => {
-                const team = app.teamCompetition.getTeamsForUser(match, user.username)[0];
-                if (!team) return;
-                const attempt = app.teamCompetition.attemptStore.get(match.id, team.id);
-                const isLeader = String(team.leaderUsername) === String(user.username);
-                let action = '<span class="team-student-status">Theo dõi kết quả nhóm</span>';
-                if (isLeader && !attempt) action = `<button type="button" class="btn-success" onclick="app.teamCompetition.openLeaderAttempt(decodeURIComponent('${encodeURIComponent(String(match.id))}'))">Vào lượt trưởng nhóm</button>`;
-                else if (isLeader && attempt?.status === app.teamCompetition.ATTEMPT_STATUS.ACTIVE) action = `<button type="button" class="btn-primary" onclick="app.teamCompetition.openLeaderAttempt(decodeURIComponent('${encodeURIComponent(String(match.id))}'))">Tiếp tục lượt nhóm</button>`;
-                else if (isLeader && attempt) action = `<span class="team-student-status">${attempt.status === app.teamCompetition.ATTEMPT_STATUS.LOCKED ? 'Lượt đã khóa' : 'Đã hoàn thành'}</span>`;
-                const rank = app.teamCompetition.getTeamRank(match, team.id);
-                const score = Number(team.score || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-                teamCompetitionHtml += `<article class="student-team-competition-card"><div><p class="student-team-competition-kicker">Thi đua theo nhóm · ${app.teamCompetition.STATUS_LABELS[match.status]}</p><h4>${app.data.sanitizeHTML(match.name)}</h4><p>Nhóm của bạn: <strong>${app.data.sanitizeHTML(team.name)}</strong> · ${team.memberUsernames.length} thành viên · ${isLeader ? 'Bạn là trưởng nhóm' : 'Bạn tham gia cùng nhóm'}</p><p class="student-team-competition-score">Điểm nhóm: <strong>${score}/10</strong> · Hạng: <strong>${rank}</strong></p></div><div>${action}</div></article>`;
-            });
-
-            // Hộp quà hằng ngày hiển thị trong trạm Nhiệm vụ
-            let giftBoxHtml = '';
-            if (!app.daily.giftClaimedToday(user)) {
-                giftBoxHtml = `
-                    <div class="quest-gift-box">
-                        <img src="./public/star-gold-3d.svg" alt="Sao vàng" class="quest-gift-star">
-                        <div class="quest-gift-info">
-                            <h4>Hộp Quà Hằng Ngày 🎁</h4>
-                            <p>Vào và làm ít nhất 1 lượt luyện tập hôm nay để nhận 1 Sao. Mở hộp quà để nhận phần quà hôm nay!</p>
-                        </div>
-                        <button class="btn-claim-star" onclick="app.daily.claimDailyGift()">Nhận Quà 🎁</button>
-                    </div>`;
-            }
-
-            if (activeQuests.length === 0) {
-                container.innerHTML = giftBoxHtml + teamCompetitionHtml + (teamCompetitionHtml ? '' : '<p style="text-align:center; padding: 20px;">Hiện tại chưa có nhiệm vụ nào.</p>');
-                return;
-            }
-
-            let html = '';
-            activeQuests.forEach(q => {
-                let uq = (app.data.userQuests || []).find(x => x.quest_id === q.id);
-                let progress = uq ? uq.progress : 0;
-                let isCompleted = uq ? uq.is_completed : false;
-
-                let btnHtml = '';
-                if (isCompleted) {
-                    btnHtml = `<button class="btn-success" style="opacity:0.5; cursor:not-allowed;" disabled>Đã nhận</button>`;
-                } else if (progress >= q.target_count) {
-                    btnHtml = `<button class="btn-claim-star" onclick="app.quest.claimReward('${q.id}')" aria-label="Nhận ${q.reward_stars} sao">Nhận ${q.reward_stars} Sao ⭐</button>`;
-                } else {
-                    btnHtml = q.exam_id
-                        ? `<button class="asset-button asset-button--pet" onclick="app.quest.startExam('${q.id}')" aria-label="Làm đề, tiến độ ${progress}/${q.target_count}">
-                            <img src="./public/ui/buttons/group2/start-mission-exam.png" alt="" aria-hidden="true">
-                        </button>`
-                        : `<button class="btn-primary" style="opacity:0.5; cursor:not-allowed;" disabled>${progress}/${q.target_count}</button>`;
-                }
-
-                const questExam = q.exam_id ? app.data.exams.find(exam => exam.id === q.exam_id) : null;
-                const requirement = questExam
-                    ? `Làm đề: ${app.data.sanitizeHTML(questExam?.name || 'Đề đã bị xóa')} đạt >= ${q.target_score} điểm`
-                    : `Yêu cầu: ${q.target_subject === 'any' ? 'Môn bất kỳ' : (q.target_subject === 'math' ? 'Môn Toán' : 'Môn Tiếng Việt')} đạt >= ${q.target_score} điểm`;
-
-                html += `<article class="quest-item-card">
-                <div class="quest-item-card__copy">
-                    <h4 class="quest-item-card__title">${app.data.sanitizeHTML(q.title)}</h4>
-                    <p class="quest-item-card__requirement">${requirement}</p>
-                </div>
-                <div class="quest-item-card__actions">
-                    ${btnHtml}
-                </div>
-            </article>`;
-            });
-            container.innerHTML = giftBoxHtml + teamCompetitionHtml + html;
-        },
-        startExam(questId) {
-            const quest = app.data.quests.find(item => item.id === questId);
-            const exam = quest?.exam_id && app.data.exams.find(item => item.id === quest.exam_id);
-            if (!quest || !exam) return alert('Không tìm thấy đề kiểm tra của nhiệm vụ này.');
-            this.close();
-            app.exam.filters.subject = exam.subject === 'Toán' ? 'math' : 'vietnamese';
-            app.exam.filters.period = exam.period;
-            app.exam.start(exam.id, quest.id);
-        },
-        async claimReward(questId) {
-            const user = app.data.currentUser;
-            if (!user) return;
-
-            const q = app.data.quests.find(x => x.id === questId);
-            if (!q) return;
-            if (!this.isQuestAvailableForUser(q, user)) return;
-
-            let uq = app.data.userQuests.find(x => x.quest_id === questId);
-            if (!uq || uq.is_completed || uq.progress < q.target_count) return;
-
-            if (window.supabase && user.id) {
-                const result = await app.data.claimQuestReward(questId);
-                if (result.error) {
-                    console.error('Không thể nhận thưởng nhiệm vụ:', result.error);
-                    alert('Không thể nhận thưởng nhiệm vụ. Vui lòng thử lại.');
-                    return;
-                }
-                if (!result.data?.claimed) {
-                    this.render();
-                    return;
-                }
-                uq.is_completed = true;
-            } else {
-                uq.is_completed = true;
-                app.daily.addStars(user, q.reward_stars);
-            }
-            app.auth.updateHeader();
-
-            // Hiệu ứng pháo hoa
-            if (!window.confetti) {
-                app.utils.loadScript('https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js', 'confetti').then(() => {
-                    if (window.confetti) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-                });
-            } else {
-                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-            }
-
-            this.render();
-            if (!window.supabase) await app.data.saveUsers();
-        },
-        async updateProgress(subject, score, examId = null, questId = null, context = {}) {
-            const user = app.data.currentUser;
-            if (!user || user.role === 'admin') return;
-            // A completed online round updates quest progress in the same
-            // transaction as history/stars. Keep this method for offline mode.
-            if (window.supabase) return;
-
-            const clLvl = String(user.classlevel || app.scope?.defaultClass || '4').replace('Lớp ', '').trim();
-            const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
-            const playedTopics = Array.isArray(context.topics) ? context.topics : [];
-            const playedLessons = Array.isArray(context.lessons) ? context.lessons : [];
-            const activeQuests = (app.data.quests || []).filter(q => {
-                if (!this.isQuestAvailableForUser(q, user)) return false;
-                if (q.exam_id && (q.id !== questId || q.exam_id !== examId)) return false;
-                if (!q.exam_id && questId) return false;
-                if (q.target_subject === 'any' || q.target_subject === subject) {
-                    const curriculum = q.curriculum || {};
-                    if (curriculum.classlevel && app.curriculum?.normalizeClassNumber(curriculum.classlevel) !== clLvl) return false;
-                    if (curriculum.topic && !playedTopics.some(topic => same(topic, curriculum.topic))) return false;
-                    if (curriculum.lesson && !playedLessons.some(lesson => same(lesson, curriculum.lesson))) return false;
-                    if (score >= q.target_score) return true;
-                }
-                return false;
-            });
-
-            for (const q of activeQuests) {
-                let uq = app.data.userQuests.find(x => x.quest_id === q.id);
-                if (uq && uq.is_completed) continue;
-
-                if (uq) {
-                    uq.progress += 1;
-                } else {
-                    uq = { user_username: user.username, quest_id: q.id, progress: 1, is_completed: false };
-                    uq.id = 'temp_' + new Date().getTime();
-                    app.data.userQuests.push(uq);
-                }
-            }
-            await app.data.saveUsers();
-        }
-    },
-
-    shop: {
-        // Đưa Cửa hàng, Thú cưng và Vòng quay May mắn vào bảo quản tạm thời (không xóa dữ liệu đã có).
-        vaulted: true,
-        studentAccessEnabled: false,
-        canAccess(user = app.data.currentUser) {
-            if (this.vaulted) return false;
-            return Boolean(user && (user.role?.toLowerCase() === 'admin' || this.studentAccessEnabled));
-        },
-        init() { },
-        open() {
-            if (!this.canAccess()) return;
-            const modal = document.getElementById('shop-modal');
-            app.router?.prepareAssets?.('shop-modal');
-            modal.dataset.uiContext = 'student';
-            modal.style.display = 'flex';
-            modal.classList.add('active');
-            app.modal?.open(modal, {
-                initialFocus: '.utility-close-button',
-                onEscape: () => this.close()
-            });
-            this.switchTab('pets', document.querySelector('#shop-modal .notebook-tab.active') || document.querySelector('#shop-modal .notebook-tab'));
-        },
-        close() {
-            const modal = document.getElementById('shop-modal');
-            if (!modal) return;
-            app.modal?.close(modal);
-            modal.style.display = 'none';
-            modal.classList.remove('active');
-        },
-        switchTab(tab, btnEl) {
-            if (!this.canAccess()) return;
-            const activeButton = btnEl || document.querySelector(`#shop-modal .notebook-tab[data-shop-tab="${tab}"]`);
-            if (activeButton) {
-                document.querySelectorAll('#shop-modal .notebook-tab').forEach(b => b.classList.remove('active'));
-                activeButton.classList.add('active');
-            }
-            const box = document.getElementById('shop-content-area');
-            box.classList.toggle('shop-content--lucky', tab === 'lucky');
-            const user = app.data.currentUser;
-            if (!user) return;
-
-            if (tab === 'lucky') {
-                this.renderLuckyStation(box, user);
-            } else if (tab === 'pets') {
-                this.renderPetStation(box, user);
-            } else if (tab === 'mypets') {
-                this.renderMyPets(box, user);
-            }
-        },
-        getLuckySpinDay() {
-            return new Intl.DateTimeFormat('en-CA', {
-                timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
-            }).format(new Date()).split('/').reverse().join('-');
-        },
-        getLuckySpinsToday(user) {
-            return user.lucky_spin_date === this.getLuckySpinDay() ? Number(user.lucky_spin_count || 0) : 0;
-        },
-        renderLuckyStation(box, user) {
-            if (!this.canAccess()) return;
-            if (app.safeStorage.getItem(`free_spin_available_${user.username}`) === 'true') this.freeSpin = true;
-            let isSpinning = this.isSpinning || false;
-            const spinsToday = this.getLuckySpinsToday(user);
-            const remainingSpins = Math.max(0, 3 - spinsToday);
-            const cannotSpin = isSpinning || remainingSpins === 0;
-
-            let html = `
-        <div class="lucky-station-layout">
-            <div class="lucky-wheel-pane">
-                <div class="lucky-wheel-wrap">
-                    <!-- Vùng chứa tỉ lệ chuẩn, khóa chặt 3 ảnh lại với nhau -->
-                    <div class="lucky-wheel-stage">
-                        <div style="position:relative; width: 100%;">
-                            <!-- Wheel Stand (Giữ khung tỉ lệ) -->
-                            <img src="./public/wheel_stand.webp" style="width:100%; height:auto; display:block; z-index:1; pointer-events:none; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6));">
-                            
-                            <!-- The Wheel -->
-                            <div id="lucky-wheel-circle" style="position:absolute; width: 70%; aspect-ratio: 1 / 1; top: 30%; left: 50%; z-index:2; 
-                                        transform: translate(-50%, -50%) rotate(${this.currentRotation || 0}deg); 
-                                        transform-origin: center center;">
-                                <img src="./public/wheel_circle.webp" style="width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 0px 20px rgba(147,51,234,0.6));">
-                            </div>
-                            
-                            <!-- Side Pointer/Pin -->
-                            <img src="./public/wheel_pointer.webp" style="position:absolute; top: 30%; right: 7%; transform: translateY(-50%); z-index:3; width: 22%; height: auto; object-fit:contain; filter: drop-shadow(-5px 0 10px rgba(0,0,0,0.6));">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="lucky-info-pane">
-                <div class="lucky-info-card">
-                    <h2 class="lucky-station-title">Trạm May Mắn</h2>
-                    
-                    <div class="lucky-star-row">
-                        <div class="lucky-star-count">
-                            Bạn đang có: <span id="lucky-star-balance" style="font-size:2rem; color:#f59e0b;">${user.stars || 0}</span> ⭐
-                        </div>
-                    </div>
-                    <p class="lucky-spin-count" style="color:${remainingSpins ? '#475569' : '#dc2626'};">Lượt quay hôm nay: ${remainingSpins}/3</p>
-                    
-                    <div class="lucky-rules">
-                        <h3 style="margin-top:0; color: #475569;">Thể lệ Vòng Quay:</h3>
-                        <ul style="padding-left: 20px; margin-bottom:0;">
-                            <li><b style="color:#ef4444;">May mắn lần sau</b></li>
-                            <li><b style="color:#22c55e;">Tặng 5 sao</b></li>
-                            <li><b style="color:#3b82f6;">Tặng 2 sao</b></li>
-                            <li><b style="color:#a855f7;">Tặng 1 sao</b></li>
-                            <li><b style="color:#eab308;">Tặng 1 thú cưng</b> (không gồm Rồng, tùy tồn kho chung)</li>
-                            <li><b style="color:#0ea5e9;">Quay lại</b> (Miễn phí 1 lần quay tới)</li>
-                            <li>Tối đa <b>3 lượt/ngày</b>; lượt chưa dùng sẽ không cộng dồn.</li>
-                        </ul>
-                    </div>
-                    
-                    <button id="btn-spin-lucky" class="asset-button asset-button--wide lucky-spin-button"
-                        onclick="app.shop.spinWheel()"
-                        ${cannotSpin ? 'disabled' : ''} aria-label="${remainingSpins === 0 ? 'Đã hết lượt quay hôm nay' : 'Quay may mắn, giá 2 sao'}">
-                        <img src="./public/ui/buttons/group2/spin-lucky.png" alt="" aria-hidden="true">
-                    </button>
-                </div>
-            </div>
-        </div>`;
-            box.innerHTML = html;
-        },
-
-        async spinWheelOnline(user) {
-            if (!this.canAccess()) return;
-            const wasFreeSpin = Boolean(this.freeSpin);
-            this.isSpinning = true;
-            this.freeSpin = false;
-            const spinBtn = document.getElementById('btn-spin-lucky');
-            const starSpan = document.getElementById('lucky-star-balance');
-            if (spinBtn) {
-                spinBtn.disabled = true;
-                spinBtn.style.opacity = '0.5';
-                spinBtn.style.cursor = 'not-allowed';
-            }
-
-            const result = await app.data.spinLuckyWheel({ freeSpin: wasFreeSpin });
-            if (result.error || !result.data) {
-                this.isSpinning = false;
-                this.freeSpin = wasFreeSpin;
-                if (spinBtn) {
-                    spinBtn.disabled = false;
-                    spinBtn.style.opacity = '1';
-                    spinBtn.style.cursor = 'pointer';
-                }
-                alert('Không thể lưu kết quả vòng quay. Vui lòng thử lại.');
-                return;
-            }
-
-            const data = result.data;
-            const segment = Number.isInteger(Number(data.segment)) ? Number(data.segment) : 3;
-            const segmentTextAngle = segment * 36 + 35;
-            const currentTotalRotation = this.currentRotation || 0;
-            const currentBase = currentTotalRotation % 360;
-            const extraDegreesToTarget = (90 - segmentTextAngle) - currentBase;
-            const targetRotation = currentTotalRotation + (360 * 6) + extraDegreesToTarget;
-            this.currentRotation = targetRotation;
-
-            const wheelEl = document.getElementById('lucky-wheel-circle');
-            if (wheelEl) {
-                wheelEl.style.transition = 'transform 5s cubic-bezier(0.2, 0.8, 0.2, 1)';
-                wheelEl.style.transform = `translate(-50%, -50%) rotate(${targetRotation}deg)`;
-            }
-
-            const rewardText = data.reward_code === 'pet'
-                ? `Tuyệt vời! Bạn nhận được Thú cưng: ${data.pet?.pet_name || 'một bé mới'}!`
-                : ({
-                    star_1: 'Hoan hô! Bạn nhận được 1 sao ⭐.',
-                    star_2: 'Chúc mừng! Bạn nhận được 2 sao ⭐.',
-                    star_5: 'Chúc mừng! Bạn nhận được 5 sao ⭐.',
-                    free_spin: 'Hay quá! Bạn được thưởng 1 lượt Quay lại Miễn phí.',
-                    none: 'Rất tiếc! May mắn lần sau nhé.'
-                }[data.reward_code] || 'Vòng quay đã hoàn tất.');
-
-            setTimeout(() => {
-                this.freeSpin = Boolean(data.free_spin_awarded);
-                this.isSpinning = false;
-                app.auth.updateHeader();
-                if (starSpan) starSpan.innerText = user.stars || 0;
-                alert(rewardText);
-                if (spinBtn) {
-                    spinBtn.disabled = false;
-                    spinBtn.style.opacity = '1';
-                    spinBtn.style.cursor = 'pointer';
-                }
-                const box = document.getElementById('shop-content-area');
-                if (box) this.renderLuckyStation(box, user);
-            }, 5100);
-        },
-        async spinWheel() {
-            if (!this.canAccess()) return;
-            if (this.isSpinning) return;
-
-            const user = app.data.currentUser;
-            if (!user) return;
-            if (window.supabase && user.id) return this.spinWheelOnline(user);
-
-            const today = this.getLuckySpinDay();
-            const spinsToday = this.getLuckySpinsToday(user);
-            if (spinsToday >= 3) {
-                return alert('Bạn đã dùng hết 3 lượt quay hôm nay. Hãy quay lại vào ngày mai nhé!');
-            }
-            const nextSpinCount = spinsToday + 1;
-
-            let freeSpin = this.freeSpin || false;
-            if (!freeSpin && (user.stars || 0) < 2) {
-                return alert("Bạn không đủ Sao để quay!");
-            }
-
-            if (!freeSpin) {
-                user.stars -= 2;
-                app.auth.updateHeader();
-            }
-            this.freeSpin = false;
-            this.isSpinning = true;
-
-            const starSpan = document.getElementById('lucky-star-balance');
-            if (starSpan) starSpan.innerText = user.stars || 0;
-
-            const spinBtn = document.getElementById('btn-spin-lucky');
-            if (spinBtn) {
-                spinBtn.disabled = true;
-                spinBtn.style.opacity = '0.5';
-                spinBtn.style.cursor = 'not-allowed';
-            }
-
-            let segment = 0;
-            let rewardText = "";
-            let wonPet = null;
-
-            // Thú cưng chỉ có xác suất 0,001 = 0,1% (1/1000 lượt quay).
-            // Rồng chỉ đổi trong cửa hàng bằng sao, không nằm trong phần thưởng vòng quay.
-            if (Math.random() < 0.001) {
-                segment = 2;
-                const myPets = (app.data.userPets || []).filter(x => x.user_username === user.username);
-                if (myPets.length >= 3) {
-                    rewardText = 'Bạn đã có đủ 3 thú cưng nên không thể nhận thêm từ vòng quay.';
-                } else {
-                    const ownedImages = myPets.map(pet => pet.pet_image);
-                    const eligiblePets = this.shopData.filter(pet =>
-                        pet.id !== 'pet_dragon' &&
-                        !ownedImages.includes(pet.image) &&
-                        app.data.getPetStock(pet.id, 8) > 0
-                    );
-                    if (eligiblePets.length === 0) {
-                        rewardText = 'Kho thú cưng dùng chung đã hết hoặc bạn đã sở hữu các bé có thể nhận. May mắn lần sau nhé!';
-                    } else {
-                        const randomPet = eligiblePets[Math.floor(Math.random() * eligiblePets.length)];
-                        const reserved = await app.data.changePetStock(randomPet.id, -1, 8);
-                        if (reserved) {
-                            wonPet = {
-                                user_username: user.username,
-                                pet_name: randomPet.name,
-                                pet_image: randomPet.image,
-                                rarity: 'common'
-                            };
-                            rewardText = `Tuyệt vời! Bạn nhận được Thú cưng: ${randomPet.name}!`;
-                        } else {
-                            rewardText = 'Thú cưng vừa hết trong kho dùng chung. May mắn lần sau nhé!';
-                        }
-                    }
-                }
-            } else {
-                // Phân bố các phần thưởng còn lại, giữ nguyên tỉ lệ tương đối cũ.
-                const rand = Math.random() * 97;
-                if (rand < 12) {
-                segment = 0;
-                rewardText = "Hoan hô! Bạn nhận được 1 sao ⭐.";
-                app.daily.addStars(user, 1);
-            } else if (rand < 20) {
-                segment = 1;
-                rewardText = "Chúc mừng! Bạn nhận được 2 sao ⭐.";
-                app.daily.addStars(user, 2);
-            } else if (rand < 33.33) {
-                segment = 3;
-                rewardText = "Rất tiếc! May mắn lần sau nhé.";
-            } else if (rand < 43.33) {
-                segment = 4;
-                rewardText = "Hay quá! Bạn được thưởng 1 lượt Quay lại Miễn phí.";
-                this.freeSpin = true;
-            } else if (rand < 48.33) {
-                segment = 5;
-                rewardText = "Chúc mừng! Bạn nhận được 5 sao ⭐.";
-                app.daily.addStars(user, 5);
-            } else if (rand < 61.66) {
-                segment = 6;
-                rewardText = "Rất tiếc! May mắn lần sau nhé.";
-            } else if (rand < 73.66) {
-                segment = 7;
-                rewardText = "Hoan hô! Bạn nhận được 1 sao ⭐.";
-                app.daily.addStars(user, 1);
-            } else if (rand < 87) {
-                segment = 8;
-                rewardText = "Rất tiếc! May mắn lần sau nhé.";
-            } else {
-                segment = 9;
-                rewardText = "Hay quá! Bạn được thưởng 1 lượt Quay lại Miễn phí.";
-                this.freeSpin = true;
-            }
-            }
-
-            // Pointer is at 3 o'clock (90 degrees).
-            // Text is drawn at i*36 + 18 + OFFSET_DEG (offset is 17) -> i*36 + 35 degrees clockwise from top.
-            // Rotation needed to place this text at 90 degrees: 90 - (i*36 + 35) = 55 - i*36
-            const segmentTextAngle = segment * 36 + 35;
-            const currentTotalRotation = this.currentRotation || 0;
-            const currentBase = currentTotalRotation % 360;
-
-            const extraDegreesToTarget = (90 - segmentTextAngle) - currentBase;
-            // Add full spins + align to target
-            const targetRotation = currentTotalRotation + (360 * 6) + extraDegreesToTarget;
-
-            this.currentRotation = targetRotation;
-
-            const wheelEl = document.getElementById('lucky-wheel-circle');
-            if (wheelEl) {
-                wheelEl.style.transition = 'transform 5s cubic-bezier(0.2, 0.8, 0.2, 1)';
-                wheelEl.style.transform = `translate(-50%, -50%) rotate(${targetRotation}deg)`;
-            }
-
-            setTimeout(async () => {
-                user.lucky_spin_date = today;
-                user.lucky_spin_count = nextSpinCount;
-                await app.data.saveUsers();
-                if (wonPet) {
-                    wonPet.id = 'temp_' + new Date().getTime();
-                    app.data.userPets.push(wonPet);
-                }
-                app.auth.updateHeader();
-                if (starSpan) starSpan.innerText = user.stars || 0;
-                alert(rewardText);
-                this.isSpinning = false;
-
-                if (spinBtn) {
-                    spinBtn.disabled = false;
-                    spinBtn.style.opacity = '1';
-                    spinBtn.style.cursor = 'pointer';
-                }
-            }, 5100);
-        },
-        shopData: [
-            { id: 'pet_1', name: 'Thỏ Hồng Không Gian', image: 'pet_1.png', description: 'Thỏ Hồng Không Gian là phi thuyền mini luôn mang năng lượng tích cực! Sở hữu tốc độ cực nhanh, cậu ấy sẵn sàng giúp bạn vượt qua mọi thử thách. Kỹ năng "Ngưng Đọng Thời Không" sẽ đóng băng toàn bộ hệ thống đếm ngược, giúp bạn có thêm thời gian để phân tích và chốt đáp án!', skills: [{id: 'freeze_time', name: 'Ngưng Đọng Thời Không'}] },
-            { id: 'pet_2', name: 'Gấu Trúc Siêu Chip', image: 'pet_2.png', description: 'Trông có vẻ hiền lành, nhưng Gấu Trúc Siêu Chip sở hữu hệ điều hành thiên tài và cực kỳ bình tĩnh. Cậu ấy luôn tính toán kỹ lưỡng trước mọi câu hỏi. Kỹ năng "Tia Laser Thanh Trừng" sẽ phát ra một luồng sáng cường độ cao, quét sạch một nửa số đáp án nhiễu để bạn dễ dàng lựa chọn!', skills: [{id: 'fifty_fifty', name: 'Tia Laser Thanh Trừng'}] },
-            { id: 'pet_3', name: 'Ong Vệ Tinh Nhí', image: 'pet_3.png', description: 'Hoạt động bền bỉ như một vệ tinh vi mô, Ong Vệ Tinh Nhí không ngừng bay khắp vũ trụ để thu thập dữ liệu học thuật. Cậu ấy là nguồn động lực tuyệt vời. Kỹ năng "Tầm Nhìn Đa Chiều" sẽ kích hoạt con mắt sinh cơ học, hé lộ ngay lập tức lời giải chi tiết ẩn giấu đằng sau câu hỏi!', skills: [{id: 'show_hint', name: 'Tầm Nhìn Đa Chiều'}] },
-            { id: 'pet_4', name: 'Cú Radar Tinh Anh', image: 'pet_4.png', description: 'Bậc thầy phân tích dữ liệu với đôi mắt hồng ngoại và lõi phép thuật lượng tử! Cú Radar Tinh Anh luôn nhìn thấu mọi bí ẩn của trò chơi. Khi gặp bế tắc, kỹ năng "Lõi Phân Tích AI" sẽ kích hoạt siêu máy tính, giải mã thẳng vào hệ thống để cung cấp ngay đáp án đúng cho bạn!', skills: [{id: 'show_answer', name: 'Lõi Phân Tích AI'}] },
-            { id: 'pet_5', name: 'Chuột Capybara Từ Tính', image: 'pet_5.png', description: 'Dù không mang vũ khí tối tân, Chuột Capybara Từ Tính lại là chuyên gia tâm lý học, biến mọi giờ học thành cuộc phiêu lưu xả stress! Kỹ năng "Lá Chắn Năng Lượng" sẽ tạo ra một trường lực bảo vệ. Nếu bạn lỡ chọn sai, lá chắn sẽ hấp thụ sát thương, giúp bạn bảo toàn nguyên vẹn điểm số!', skills: [{id: 'shield', name: 'Lá Chắn Năng Lượng'}] },
-            { id: 'pet_6', name: 'Cún Nâu Ngân Hà', image: 'pet_6.png', description: 'Người bạn đồng hành trung thành được trang bị trí tuệ nhân tạo cực đỉnh! Cún Nâu Ngân Hà không bao giờ chùn bước trước mọi thử thách. Kỹ năng "Bước Nhảy Lượng Tử" sẽ mở ra cổng không gian, hô biến câu hỏi khó nhằn hiện tại thành một câu hỏi hoàn toàn mới cùng chủ đề!', skills: [{id: 'swap_question', name: 'Bước Nhảy Lượng Tử'}] },
-            { id: 'pet_7', name: 'Gà Vàng Lõi Quang', image: 'pet_7.png', description: 'Thiết bị báo thức sinh học lanh lợi nhất đội hình! Gà Vàng Lõi Quang luôn sạc đầy năng lượng để cùng bạn vượt qua các nhiệm vụ. Kỹ năng "Tia Laser Thanh Trừng" sẽ khởi động vũ khí quang học, bắn bay phân nửa số đáp án sai lừa tình, thu hẹp phạm vi để bạn tự tin chốt hạ!', skills: [{id: 'fifty_fifty', name: 'Tia Laser Thanh Trừng'}] },
-            { id: 'pet_8', name: 'Chúa Tể Plasma', image: 'pet_8.png', description: 'Vị vua dũng mãnh của dải ngân hà, luôn tiên phong trong mọi cuộc chinh phục tri thức! Chúa Tể Plasma sẽ truyền cho bạn nguồn sức mạnh vô song. Kỹ năng "Lõi Phân Tích AI" sẽ truy cập vào máy chủ tối cao, bẻ khóa toàn bộ hàng rào bảo mật để đem về đáp án chính xác tuyệt đối!', skills: [{id: 'show_answer', name: 'Lõi Phân Tích AI'}] },
-            { id: 'pet_9', name: 'Voi Siêu Bộ Nhớ', image: 'pet_9.png', description: 'Sở hữu ổ cứng siêu dung lượng cùng chiếc vòi đa cảm biến, Voi Siêu Bộ Nhớ lưu trữ mọi chiến thuật học tập hiệu quả. Cậu ấy luôn khuyên bạn giữ cái đầu lạnh. Kỹ năng "Tia Laser Thanh Trừng" sẽ dùng sóng âm quét sạch 50% các đáp án sai, dọn đường cho chiến thắng của bạn!', skills: [{id: 'fifty_fifty', name: 'Tia Laser Thanh Trừng'}] },
-            { id: 'pet_10', name: 'Trâu Giáp Titan', image: 'pet_10.png', description: 'Cỗ xe tăng bọc thép không bao giờ lùi bước! Trâu Giáp Titan sở hữu động cơ bền bỉ, liên tục động viên bạn từng bước phá đảo trò chơi. Khi đối mặt với áp lực, kỹ năng "Ngưng Đọng Thời Không" sẽ can thiệp vào dòng chảy thời gian, cho bạn khoảng lặng hoàn hảo để suy nghĩ thấu đáo!', skills: [{id: 'freeze_time', name: 'Ngưng Đọng Thời Không'}] },
-            { id: 'pet_dragon', name: 'Rồng Plasma Viễn Cổ', image: 'Pet_Dragon.png', description: 'Thần thú tối thượng của vũ trụ ảo, lao đi với tốc độ siêu thanh! Mang trong mình nguồn sức mạnh vô tận có thể thiêu rụi mọi chướng ngại. Sở hữu 2 kỹ năng độc quyền: "Hơi Thở Plasma" đốt cháy câu hỏi khó để đổi sang câu hỏi dễ hơn; và "Hào Quang Chân Lý" hiển thị tức thời đáp án đúng!', skills: [{id: 'swap_question', name: 'Hơi Thở Plasma'}, {id: 'show_answer', name: 'Hào Quang Chân Lý'}] }
-        ],
-        currentTrainIndex: 0,
-        trainAnimationDir: 0,
-        nextTrainCar(dir) {
-            if (!this.canAccess()) return;
-            this.trainAnimationDir = dir;
-            this.currentTrainIndex += dir;
-            if (this.currentTrainIndex < 0) this.currentTrainIndex = this.shopData.length - 1;
-            if (this.currentTrainIndex >= this.shopData.length) this.currentTrainIndex = 0;
-            this.switchTab('pets');
-        },
-        renderPetStation(box, user) {
-            if (!this.canAccess()) return;
-            let isAdmin = (user.role === 'admin');
-            let myPets = (app.data.userPets || []).filter(x => x.user_username === user.username);
-
-            let currentPet = this.shopData[this.currentTrainIndex];
-            if (!currentPet) {
-                this.currentTrainIndex = 0;
-                currentPet = this.shopData[0];
-            }
-
-            const defaultStock = currentPet.id === 'pet_dragon' ? 5 : 8;
-            const remaining = app.data.getPetStock(currentPet.id, defaultStock);
-            const hasPet = myPets.some(p => p.pet_image === currentPet.image);
-            const description = currentPet.description || "Chưa có dữ liệu.";
-
-            let html = `
-        <div class="pet-station-layout" style="height: 75vh; min-height: 500px; max-height: 800px; display:flex; flex-direction:row; gap: 20px;">
-            <!-- Left Side: Machine (60%) -->
-            <div class="pet-station-machine" style="flex: 1.5; min-width: 0; display:flex; flex-direction:column; justify-content:center; align-items:center; position:relative;">
-                ${isAdmin ? `
-                <div style="position:absolute; top: 0; left: 50%; transform: translateX(-50%); z-index:10;">
-                    <div style="font-size: 1.2rem; font-weight: bold; color: #ef4444; background: #fee2e2; padding: 10px 20px; border-radius: 20px;">
-                        Chế độ Admin
-                    </div>
-                </div>
-                ` : ''}
-                
-                <div style="display:flex; justify-content:center; align-items:center; position:relative; width:100%; height: 100%;">
-                    <style>
-                        @keyframes wipeDown { 
-                            0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); opacity: 0; transform: translate(-50%, -60%); }
-                            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); opacity: 1; transform: translate(-50%, -50%); }
-                        }
-                    </style>
-                    <button class="btn-primary shop-carousel-button shop-carousel-button--prev" onclick="app.shop.nextTrainCar(-1)" style="position:absolute; left:0; z-index:10; border-radius:50%; width:70px; height:70px; font-size:2rem; display:flex; justify-content:center; align-items:center; padding:0; box-shadow:0 4px 10px rgba(0,0,0,0.3); transition: transform 0.2s;">◀</button>
-                    
-                    <!-- Vùng chứa tỉ lệ chuẩn khóa cứng máy biến hình và pet -->
-                    <div style="position:relative; width: 100%; max-width: 550px; margin: 0 auto; display: flex; justify-content: center; align-items: center;">
-                        <div style="position:relative; width: 100%;">
-                            <!-- Sci-Fi Machine Background -->
-                            <img src="./public/scifi_machine.webp" style="width:100%; height:auto; display:block; z-index:2; pointer-events:none; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6));">
-                            
-                            <!-- Pet Inside Window -->
-                            <div style="position:absolute; width: 35%; height: 45%; top: 55%; left: 50%; transform: translate(-50%, -50%); z-index:3; display:flex; justify-content:center; align-items:center; animation: wipeDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;">
-                                <img src="./public/${currentPet.image}" style="max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 0px 15px rgba(56,189,248,0.9)); animation: heartbeat 2s infinite;">
-                            </div>
-                            
-                            ${hasPet && !isAdmin ? `<div style="position:absolute; top:15%; right:20%; background:#22c55e; color:white; font-size:1.2rem; font-weight:bold; padding:8px 15px; border-radius:15px; z-index:4; box-shadow:0 4px 8px rgba(0,0,0,0.3); transform: rotate(15deg);">Đã sở hữu</div>` : ''}
-                        </div>
-                    </div>
-                    
-                    <button class="btn-primary shop-carousel-button shop-carousel-button--next" onclick="app.shop.nextTrainCar(1)" style="position:absolute; right:0; z-index:10; border-radius:50%; width:70px; height:70px; font-size:2rem; display:flex; justify-content:center; align-items:center; padding:0; box-shadow:0 4px 10px rgba(0,0,0,0.3); transition: transform 0.2s;">▶</button>
-                </div>
-            </div>
-
-            <!-- Right Side: Details (40%) -->
-            <div class="pet-station-details" style="flex: 1; min-width: 0; display:flex; flex-direction:column; justify-content:center; padding: 20px;">
-                <div class="pet-details-card" style="background: rgba(255,255,255,0.85); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 2px solid rgba(147, 51, 234, 0.3); backdrop-filter: blur(10px);">
-                    <h2 class="pet-station-title" title="${currentPet.name}">${currentPet.name}</h2>
-                    
-                    <div class="pet-details-description" style="font-size: 1rem; color: #1e293b; font-weight: bold; line-height: 1.6; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 2px dashed #cbd5e1;">
-                        <strong style="color: #64748b; font-size: 1.1rem;">Mô tả:</strong><br/>
-                        ${description}
-                    </div>
-                    
-                    ${isAdmin ? `
-                        <div style="display:flex; flex-direction:column; gap:15px;">
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-size:1.2rem; font-weight:bold; color: #475569;">Còn tồn:</span>
-                                <input type="number" id="admin_edit_${currentPet.id}" value="${remaining}" style="width:100px; text-align:center; padding:10px; font-size:1.2rem; border:2px solid #94a3b8; border-radius:10px;">
-                            </div>
-                            <button class="btn-primary" style="padding:12px 30px; font-size:1.2rem; border-radius: 15px;" onclick="app.shop.adminSavePet('${currentPet.id}')">Lưu Thay Đổi</button>
-                        </div>
-                    ` : `
-                        <div style="display:flex; flex-direction:column; gap:8px; align-items:center; width: 100%; text-align:center;">
-                            <div style="font-size: 1rem; color: #64748b; font-weight:bold; background: #f1f5f9; padding: 12px 15px; border-radius: 12px; border: 2px dashed #94a3b8;">
-                                Chức năng đổi thú cưng sẽ sớm ra mắt!
-                            </div>
-                        </div>
-                    `}
-                </div>
-            </div>
-        </div>`;
-            box.innerHTML = html;
-        },
-        renderMyPets(box, user) {
-            if (!this.canAccess()) return;
-            let isAdmin = (user.role === 'admin');
-            let myPets = (app.data.userPets || []).filter(x => x.user_username === user.username);
-            let equippedPet = app.getEquippedPet(user);
-
-            let html = `
-        <div class="my-pets-layout" style="height: 75vh; min-height: 500px; max-height: 800px; display:flex; flex-direction:column; justify-content:center;">
-            
-
-            <div class="my-pets-slots" style="display:flex; justify-content:space-around; align-items:center; gap: 15px; padding: 20px; flex-wrap: nowrap; overflow-x: auto;">
-        `;
-
-            if (isAdmin) {
-                const previewPets = this.shopData.slice(0, 3);
-                html += `<section class="admin-pet-preview" aria-label="Bộ sưu tập thú cưng minh hoạ">
-                    <h3>Bộ sưu tập minh hoạ cho Giáo viên</h3>
-                    <p>Giáo viên không trang bị thú cưng. Các mẫu dưới đây chỉ để kiểm tra giao diện.</p>
-                    <div class="admin-pet-preview__grid">
-                        ${previewPets.map(pet => `<article class="admin-pet-preview-card">
-                            <img src="./public/${pet.image}" alt="${app.data.sanitizeHTML(pet.name)}">
-                            <strong>${app.data.sanitizeHTML(pet.name)}</strong>
-                            <span>Chỉ xem minh hoạ</span>
-                        </article>`).join('')}
-                    </div>
-                </section>`;
-            } else {
-                for (let i = 0; i < 3; i++) {
-                    const p = myPets[i];
-                    if (p) {
-                        const isEquipped = (equippedPet === p.pet_image);
-                        const shopInfo = this.shopData.find(x => x.image === p.pet_image) || {};
-
-                        html += `
-                    <div style="flex: 0 0 280px; position:relative; transition: all 0.3s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;">
-                        <!-- Khung tỉ lệ chuẩn cho Khoang và Pet -->
-                        <div style="position:relative; width: 100%; filter: ${isEquipped ? 'drop-shadow(0 0 20px #10b981)' : 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))'};">
-                            <!-- Hình nền Khoang -->
-                            <img src="./public/${isEquipped ? 'incubator_open.webp' : 'incubator_closed.webp'}" style="width:100%; height:auto; display:block; position:relative; z-index:1;">
-                            
-                            <!-- Thú cưng bên trong khoang -->
-                            <div style="position:absolute; width:45%; height:45%; top:50%; left:50%; transform:translate(-50%, -50%); z-index:2; display:flex; justify-content:center; align-items:center; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.8)); opacity: ${isEquipped ? '1' : '0.7'}; transition: all 0.3s ease;">
-                                <img src="./public/${p.pet_image}" style="max-width:100%; max-height:100%; object-fit:contain; ${isEquipped ? 'animation: heartbeat 2s infinite;' : 'filter: brightness(0.6);'}">
-                            </div>
-                            
-                            <!-- Lớp đè thông tin và nút bấm -->
-                            <div style="position:absolute; z-index:3; display:flex; flex-direction:column; justify-content:space-between; align-items:center; width:100%; height:100%; padding:25px 10px; top:0; left:0;">
-                                <div style="font-weight:900; font-size:1.1rem; color:#fff; text-shadow: 0 0 10px #10b981; background: rgba(15, 23, 42, 0.8); padding: 5px 15px; border-radius: 15px; border: 1px solid #10b981; white-space:nowrap; text-align:center;">${p.pet_name}</div>
-                                
-                                <div style="display:flex; flex-direction:column; gap:10px; width: 100%; align-items:center;">
-                                    <div style="display:flex; gap:10px; width: 100%; justify-content:center;">
-                                        <button class="asset-button asset-button--pet" style="width:60%;" onclick="app.shop.equipPet('${p.pet_image}')" aria-label="${isEquipped ? 'Tắt khoang' : 'Kích hoạt'}">
-                                            <img src="./public/ui/buttons/group2/${isEquipped ? 'deactivate-pet.png' : 'activate-pet.png'}" alt="" aria-hidden="true">
-                                        </button>
-                                    </div>
-                                    ${(() => {
-                                        if(!shopInfo.skills || shopInfo.skills.length === 0) return '';
-                                        let cd = 0;
-                                        if (app.game && app.game.skills) {
-                                            cd = Math.max(...shopInfo.skills.map(s => app.game.skills.getCooldown(user.username, s.id)));
-                                        }
-                                        if (cd > 0) {
-                                            return `<div style="font-size:0.8rem; font-weight:bold; color:#fca5a5; background:rgba(127,29,29,0.9); padding:5px 10px; border-radius:10px; box-shadow: 0 0 10px rgba(220,38,38,0.5); text-align:center;">Đang nạp<br>(${cd} lượt)</div>`;
-                                        } else {
-                                            return `<div style="font-size:0.8rem; font-weight:bold; color:#86efac; background:rgba(20,83,45,0.9); padding:5px 10px; border-radius:10px; box-shadow: 0 0 10px rgba(34,197,94,0.5);">Skill Sẵn sàng</div>`;
-                                        }
-                                    })()}
-                                </div>
-                            </div>
-                            
-                            ${isEquipped ? `<div style="position:absolute; top:-10px; right:-10px; font-size:2.5rem; z-index:4; text-shadow: 0 0 15px #10b981;" class="heartbeat">⭐</div>` : ''}
-                        </div>
-                    </div>
-                    `;
-                    } else {
-                        html += `
-                    <div style="flex: 0 0 280px; position:relative; transition: all 0.3s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;">
-                        <div style="position:relative; width: 100%; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5)) grayscale(100%); opacity: 0.5;">
-                            <img src="./public/incubator_closed.webp" style="width:100%; height:auto; display:block; position:relative; z-index:1;">
-                            <div style="position:absolute; z-index:3; top:0; left:0; width:100%; height:100%; display:flex; justify-content:center; align-items:center; color:#94a3b8; font-weight:bold; font-size:1.5rem; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">
-                                Khoang Trống
-                            </div>
-                        </div>
-                    </div>
-                    `;
-                    }
-                }
-            }
-
-            html += `
-            </div>
-        </div>`;
-
-            box.innerHTML = html;
-        },
-        equipPet(petImage) {
-            if (!this.canAccess()) return;
-            const user = app.data.currentUser;
-            if (!user) return;
-            let currentlyEquipped = localStorage.getItem('equipped_pet_' + user.username);
-            if (currentlyEquipped === petImage) {
-                localStorage.removeItem('equipped_pet_' + user.username); // Unequip
-            } else {
-                localStorage.setItem('equipped_pet_' + user.username, petImage);
-            }
-            this.switchTab('mypets');
-        },
-        async adminSavePet(petId) {
-            if (!this.canAccess()) return;
-            const val = Number.parseInt(document.getElementById('admin_edit_' + petId).value, 10);
-            if (!Number.isInteger(val) || val < 0) {
-                return alert('Số lượng tồn kho phải là số nguyên từ 0 trở lên.');
-            }
-            const saved = await app.data.setPetStock(petId, val);
-            if (!saved) return alert('Không thể lưu số lượng tồn kho. Vui lòng thử lại.');
-            alert('Đã cập nhật số lượng tồn kho dùng chung!');
-            this.switchTab('pets');
-        }
-
-    },
+    // app.treasure, app.quest, app.shop đã được tách sang src/modules/{treasure-view,quest-runtime,shop-vault}.js (Giai đoạn 4.1)
 
 };
 
@@ -15677,6 +14143,7 @@ supabaseClientReady = Promise.resolve(window.__gameDependencies?.supabase || {
 // layer initializes after its bounded SDK load attempt has settled.
 window.addEventListener('DOMContentLoaded', () => {
     try {
+        app.logger?.installGlobalHandlers?.();
         if (app.ui?.initTheme) app.ui.initTheme();
         app.auth.init();
         app.game.init();

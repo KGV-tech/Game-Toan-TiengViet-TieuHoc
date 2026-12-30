@@ -13,7 +13,8 @@
     "test:browser": "playwright test",
     "vault:status": "node scripts/curriculum-vault.cjs status",
     "vault:restore": "node scripts/curriculum-vault.cjs restore",
-    "test:vault": "node scripts/curriculum-vault.cjs test"
+    "test:vault": "node scripts/curriculum-vault.cjs test",
+    "ci:gate": "node scripts/predeploy-gate.cjs"
   },
   "repository": {
     "type": "git",

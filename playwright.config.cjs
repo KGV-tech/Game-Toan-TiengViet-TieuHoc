@@ -1,4 +1,4 @@
-const { defineConfig } = require('@playwright/test');
+const { defineConfig, devices } = require('@playwright/test');
 
 const port = Number(process.env.TEST_PORT || 4173);
 
@@ -17,7 +17,26 @@ module.exports = defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { browserName: 'chromium' },
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: 'ipad-webkit',
+      use: {
+        ...devices['iPad (gen 7) landscape'],
+        browserName: 'webkit',
+      },
+    },
+    {
+      name: 'ipad-air-chromium',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1180, height: 820 },
+        hasTouch: true,
+        isMobile: true,
+      },
     },
   ],
   webServer: {

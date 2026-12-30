@@ -45,6 +45,19 @@ const classNameForLevelExists = async (admin: ReturnType<typeof createClient>, c
     && normalizeClassName(profile.class_name) === className)
 }
 
+const findAuthUserByEmail = async (admin: ReturnType<typeof createClient>, targetEmail: string) => {
+  const wanted = targetEmail.toLowerCase()
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+    if (error) return { user: null, error }
+    const users = Array.isArray(data?.users) ? data.users : []
+    const found = users.find((user) => user.email?.toLowerCase() === wanted)
+    if (found) return { user: found, error: null }
+    if (!data?.nextPage || !users.length) break
+  }
+  return { user: null, error: null }
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('Origin')
   const allowedOrigin = Deno.env.get('APP_ORIGIN') || ''
@@ -86,6 +99,15 @@ Deno.serve(async (request) => {
     }
     return json({logins}, 200, origin)
   }
+
+  if (action === 'list_unlinked') {
+    const { data, error } = await admin.from('game_users')
+      .select('id, username, fullname, role, classlevel, class_name, approved, auth_user_id')
+      .is('auth_user_id', null)
+    if (error) return json({ error: 'profile_lookup_failed' }, 500, origin)
+    return json({ unlinked: data || [] }, 200, origin)
+  }
+
   const username = normalizeUsername(body?.username)
   if (!validUsername(username)) return json({ error: 'invalid_username' }, 422, origin)
 
@@ -122,8 +144,9 @@ Deno.serve(async (request) => {
     if (String(profile.role || '').toLowerCase() === 'admin') return json({ error: 'invalid_student_data' }, 422, origin)
 
     if (action === 'approve') {
+      // Preserve existing history, totalscore, stars, and total_stars_earned on approval!
       const { data: approvedProfile, error: approveError } = await admin.from('game_users')
-        .update({ approved: true, history: [], totalscore: 0, stars: 0 })
+        .update({ approved: true })
         .eq('id', profile.id).select().single()
       return approveError ? json({ error: 'profile_update_failed' }, 500, origin) : json({ profile: approvedProfile }, 200, origin)
     }
@@ -166,18 +189,17 @@ Deno.serve(async (request) => {
     return json({ok:true,login},200,origin)
   }
 
-  if (action === 'reset_password') {
+  if (action === 'reset_password' || action === 'relink_profile') {
     if (typeof password !== 'string' || password.length < 8) return json({ error: 'invalid_password' }, 422, origin)
     const { data: profile } = await admin.from('game_users').select('auth_user_id,role').eq('username', username).maybeSingle()
     if (profile?.role?.toLowerCase() !== 'student') return json({ error: 'student_not_found' }, 404, origin)
 
-    // Legacy profiles existed before Supabase Auth. The first teacher password reset
-    // safely creates (or reconnects) that student's Auth account.
+    // Legacy profiles existed before Supabase Auth. The first teacher password reset (or explicit relink)
+    // safely creates or reconnects that student's Auth account across paginated user lists.
     if (!profile.auth_user_id) {
       const email = internalEmail(username)
-      const { data: authUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+      const { user: existingAuth, error: listError } = await findAuthUserByEmail(admin, email)
       if (listError) return json({ error: 'auth_lookup_failed' }, 500, origin)
-      const existingAuth = authUsers.users.find((user) => user.email?.toLowerCase() === email)
       let authUserId = existingAuth?.id
       if (authUserId) {
         const { data: owner, error: check } = await admin.from('game_users')
@@ -200,9 +222,17 @@ Deno.serve(async (request) => {
   }
 
   if (action === 'delete') {
-    const { data: profile } = await admin.from('game_users').select('auth_user_id').eq('username', username).single()
-    if (profile?.auth_user_id) await admin.auth.admin.deleteUser(profile.auth_user_id)
-    await admin.from('game_users').delete().eq('username', username)
+    const { data: profile, error: lookupError } = await admin.from('game_users').select('auth_user_id,role').eq('username', username).maybeSingle()
+    if (lookupError || !profile) return json({ error: 'student_not_found' }, 404, origin)
+    if (String(profile.role || '').toLowerCase() === 'admin') return json({ error: 'forbidden' }, 403, origin)
+    if (profile.auth_user_id) {
+      const { error: authDelError } = await admin.auth.admin.deleteUser(profile.auth_user_id)
+      if (authDelError && authDelError.code !== 'user_not_found') {
+        return json({ error: 'auth_delete_failed' }, 500, origin)
+      }
+    }
+    const { error: dbDelError } = await admin.from('game_users').delete().eq('username', username)
+    if (dbDelError) return json({ error: 'profile_delete_failed' }, 500, origin)
     return json({ ok: true }, 200, origin)
   }
 

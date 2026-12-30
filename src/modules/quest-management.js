@@ -120,6 +120,10 @@ Object.assign(app.admin, {
         if (!box) return;
         if (this.weeklyUI?.drawing) { this.weeklyUI.drawToken = (this.weeklyUI.drawToken || 0) + 1; this.weeklyUI.drawing = false; }
         const modal = document.getElementById('treasure-modal');
+        if (modal) {
+            modal.dataset.managementWorkspace = 'quests';
+            modal.classList.remove('team-board-fullscreen', 'team-board-fullscreen-mode');
+        }
         const scopedEntries = this.getScopedQuestModeEntries();
         const allowedKeys = scopedEntries.map(([key]) => key);
         const fallbackKey = allowedKeys[0] || 'personal';

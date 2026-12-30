@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const source = fs.readFileSync('src/main.js', 'utf8');
+const source = require('./scripts/read-app-source.cjs')(__dirname);
 const migration = fs.readFileSync('supabase_pet_inventory.sql', 'utf8');
 
 assert.match(migration, /CREATE TABLE IF NOT EXISTS pet_inventory/,

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const source = fs.readFileSync('src/main.js', 'utf8');
+const source = require('./scripts/read-app-source.cjs')(__dirname);
 const migration = fs.readFileSync('supabase_admin_demo_profile.sql', 'utf8');
 
 assert.match(source, /'teacher-female': \{ label: 'Giáo viên nữ', image: '\.\/public\/avatar-teacher-female\.png' \}/, 'The teacher avatar must be an explicit valid avatar choice.');

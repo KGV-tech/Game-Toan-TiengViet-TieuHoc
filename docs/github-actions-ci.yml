@@ -1,0 +1,79 @@
+name: Quality Gate & Multi-Device CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts-and-vault:
+    name: Contract, Supabase Schema & Vault Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check all runtime JS modules
+        run: |
+          node --check src/main.js
+          for f in src/modules/*.js; do node --check "$f"; done
+
+      - name: Run all contract & Supabase schema compatibility tests
+        run: node scripts/run-contract-tests.cjs
+
+      - name: Run archived curriculum vault preservation tests
+        run: node scripts/curriculum-vault.cjs test
+
+  e2e-laptop-and-ipad:
+    name: E2E Laptop (Chromium) & iPad (WebKit)
+    runs-on: ubuntu-latest
+    needs: contracts-and-vault
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium & WebKit browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run critical E2E suites on Laptop (1440x900)
+        run: >
+          npx playwright test --project=chromium
+          tests/e2e/settings-persistence.spec.cjs
+          tests/e2e/authoring-persistence-audit.spec.cjs
+          tests/e2e/gameplay-resilience.spec.cjs
+          tests/e2e/practice-completion.spec.cjs
+          tests/e2e/exam-library.spec.cjs
+          tests/e2e/worksheet-library.spec.cjs
+
+      - name: Run responsive & touch E2E checks on iPad Safari (WebKit 1024x768)
+        run: >
+          npx playwright test --project=ipad-webkit
+          tests/e2e/gameplay-resilience.spec.cjs
+          tests/e2e/settings-persistence.spec.cjs
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

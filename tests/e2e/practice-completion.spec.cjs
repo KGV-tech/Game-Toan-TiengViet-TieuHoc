@@ -182,15 +182,15 @@ test('pending passing round unlocks topic paths; catalog practice cannot start a
   const dialogs=[];
   page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.accept();});
   const result=await page.evaluate(async()=>{
-    app.data.currentUser={id:'pending-topic',username:'pending-topic',role:'student',classlevel:'5',history:[]};
-    app.data.settings={};
+    app.data.currentUser={id:'pending-topic',username:'pending-topic',role:'student',classlevel:'4',history:[]};
+    app.data.settings={lessonReleaseByClass:{'4':{math:'g4-math-hk1-b03'}}};
     app.game.openConfig('math');
     const first=app.game.getLearningPlan().entries[0];
-    app.game.savePendingResult({entry:{attempt_id:'pending-eight',subject:'math',classlevel:'5',topic:first.topic,score:8,questionCount:10,details:Array(10).fill({}),difficulty:'Dễ'}});
+    app.game.savePendingResult({entry:{attempt_id:'pending-eight',subject:'math',classlevel:'4',lesson:first.id,topic:first.topic,score:8,questionCount:10,details:Array(10).fill({lesson:first.id}),difficulty:'Dễ'}});
     const next=app.game.getLearningPlan().states[1].state;
     app.data.currentUser={id:'missing-lesson',username:'missing-lesson',role:'student',classlevel:'4',history:[]};
-    app.data.settings={lessonReleaseByClass:{'4':{vietnamese:'g4-vietnamese-hk1-b01'}}};
-    app.game.openConfig('vietnamese');
+    app.data.settings={lessonReleaseByClass:{'4':{math:'g4-math-hk1-b03'}}};
+    app.game.openConfig('math');
     app.game.state.questions=[];
     app.game.state.selectedTopics=[app.game.getLearningPlan().entries[0].topic];
     app.game.state.selectedLessons=[];
