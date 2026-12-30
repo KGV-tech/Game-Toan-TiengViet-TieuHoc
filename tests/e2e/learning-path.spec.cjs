@@ -42,11 +42,11 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(titleLogo).toHaveAttribute('src', './public/student-learning-title-math.png');
   await expect(titleLogo).toHaveAttribute('alt', 'Vui học Toán');
   await expect(page.locator('.student-learning-hud__brand')).toBeHidden();
-  const profileLeft = await page.locator('.student-learning-hud__profile').evaluate(profile => {
+  const profileGapRight = await page.locator('.student-learning-hud__profile').evaluate(profile => {
     const box = profile.getBoundingClientRect();
-    return Math.round(box.left);
+    return Math.round(window.innerWidth - box.right);
   });
-  expect(profileLeft).toBeLessThanOrEqual(48);
+  expect(profileGapRight).toBeLessThanOrEqual(64);
   await expect(page.locator('.student-learning-hud__brand small')).toHaveCount(0);
   await expect(page.locator('.student-learning-hud').getByRole('button', { name: 'Về bản đồ' })).toBeVisible();
   const mapButtonPosition = await page.locator('[data-learning-back-map]').evaluate(button => {
@@ -78,7 +78,11 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(page.locator('.student-learning-lesson-sign')).toBeHidden();
   await expect(page.locator('.student-learning-continue')).toHaveAttribute('aria-label', 'Vào luyện tập nào!');
   await expect(page.locator('.student-learning-continue__art')).toHaveAttribute('src', './public/student-learning-practice-button.png');
+  await expect(page.locator('[data-achievements-modal]')).toBeHidden();
+  await page.getByRole('button', { name: 'Thành tích hôm nay' }).click();
+  await expect(page.locator('[data-achievements-modal]')).toBeVisible();
   const achievements = page.locator('.student-learning-achievements');
+  await expect(achievements).toBeVisible();
   await expect(achievements).toContainText('THÀNH TÍCH HÔM NAY');
   await expect(achievements.locator('li').nth(0)).toContainText('Hoàn thành bài làm');
   await expect(achievements.locator('li').nth(0).locator('strong')).toHaveText('0');
@@ -86,53 +90,52 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(achievements.locator('li').nth(1).locator('strong')).toHaveText('0');
   await expect(achievements.locator('li').nth(2)).toContainText('Thời gian Luyện tập');
   await expect(achievements.locator('li').nth(2).locator('strong')).toHaveText('0 phút');
-  await expect(achievements).toHaveCSS('position', 'fixed');
-  const twoSideBounds = await page.evaluate(() => {
+  await page.getByRole('button', { name: 'Đóng Thành tích hôm nay' }).click();
+  await expect(page.locator('[data-achievements-modal]')).toBeHidden();
+
+  const sandLayout = await page.evaluate(() => {
     const bounds = selector => {
       const box = document.querySelector(selector).getBoundingClientRect();
-      const style = getComputedStyle(document.querySelector(selector));
       return {
-        left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom),
-        borderRadius: style.borderRadius, backgroundImage: style.backgroundImage, fontSize: parseFloat(style.fontSize), boxShadow: style.boxShadow
+        left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom)
       };
     };
     return {
       vw: window.innerWidth,
       profile: bounds('.student-learning-hud__profile'),
+      robot: bounds('.student-learning-practice-robot'),
       cta: bounds('.student-learning-continue'),
-      route: bounds('.student-learning-path-toggle--right-rail'),
-      achievements: bounds('.student-learning-achievements')
+      signLeft: bounds('[data-achievements-toggle]'),
+      route: bounds('.student-learning-path-toggle--right-rail')
     };
   });
-  expect(twoSideBounds.profile.right).toBeLessThan(twoSideBounds.cta.left);
-  expect(twoSideBounds.cta.right).toBeLessThan(twoSideBounds.route.left);
-  expect(Math.abs((twoSideBounds.cta.left + twoSideBounds.cta.right) / 2 - twoSideBounds.vw / 2)).toBeLessThanOrEqual(4);
-  expect(twoSideBounds.achievements.left).toBe(twoSideBounds.route.left);
-  expect(twoSideBounds.achievements.right).toBe(twoSideBounds.route.right);
-  expect(twoSideBounds.route.top).toBeGreaterThan(twoSideBounds.achievements.bottom);
-  expect(twoSideBounds.route.backgroundImage).toContain('linear-gradient');
-  expect(twoSideBounds.achievements.backgroundImage).toContain('linear-gradient');
-  expect(twoSideBounds.profile.top).toBeGreaterThanOrEqual(0);
-  expect(twoSideBounds.route.bottom).toBeLessThanOrEqual(900);
-  await expect(page.locator('.student-learning-path-toggle__icon')).toBeVisible();
-  await expect(page.locator('.student-learning-path-toggle__icon img')).toHaveAttribute('src', './public/student-learning-route-icon.svg');
+  expect(sandLayout.signLeft.right).toBeLessThan(sandLayout.cta.left);
+  expect(sandLayout.cta.right).toBeLessThan(sandLayout.route.left);
+  expect(Math.abs((sandLayout.cta.left + sandLayout.cta.right) / 2 - sandLayout.vw / 2)).toBeLessThanOrEqual(4);
+  expect(Math.abs((sandLayout.robot.left + sandLayout.robot.right) / 2 - sandLayout.vw / 2)).toBeLessThanOrEqual(4);
+  expect(sandLayout.robot.bottom).toBeLessThan(sandLayout.cta.top);
+  expect(sandLayout.profile.top).toBeGreaterThanOrEqual(0);
+  expect(sandLayout.route.bottom).toBeLessThanOrEqual(900);
+  await expect(page.locator('[data-achievements-toggle] img')).toHaveAttribute('src', './public/practice_sign_achievements.webp');
+  await expect(page.locator('[data-learning-path-toggle] img')).toHaveAttribute('src', './public/practice_sign_route.webp');
   await expect(page.locator('.student-learning-continue__art')).toHaveCSS('filter', /22px/);
   await expect(page.locator('.topic-mode-toggle')).toBeHidden();
   await expect(page.locator('#game-start-btn')).toBeHidden();
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  const laptopRailFits = await page.evaluate(() => {
+  const laptopSandFits = await page.evaluate(() => {
     const bounds = selector => document.querySelector(selector).getBoundingClientRect();
     const profile = bounds('.student-learning-hud__profile');
-    const achievements = bounds('.student-learning-achievements');
+    const signLeft = bounds('[data-achievements-toggle]');
+    const cta = bounds('.student-learning-continue');
     const route = bounds('.student-learning-path-toggle--right-rail');
     return {
-      inViewport: profile.top >= 0 && achievements.top >= 0 && route.bottom <= window.innerHeight,
-      ordered: route.top > achievements.bottom,
+      inViewport: profile.top >= 0 && signLeft.bottom <= window.innerHeight && route.bottom <= window.innerHeight,
+      ordered: signLeft.right < cta.left && cta.right < route.left,
       noVerticalScroll: document.documentElement.scrollHeight <= document.documentElement.clientHeight
     };
   });
-  expect(laptopRailFits).toEqual({ inViewport: true, ordered: true, noVerticalScroll: true });
+  expect(laptopSandFits).toEqual({ inViewport: true, ordered: true, noVerticalScroll: true });
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator('#game-config-view')).toBeVisible();

@@ -123,3 +123,22 @@ assert.doesNotMatch(weeklyPointsJs, /index % 6/);
 assert.doesNotMatch(weeklyWorkspaceJs, /index % 6/);
 assert.match(weeklyPointsJs, /this\.classroomCardToneAttrs\(index\)/);
 assert.match(questMgmtJs, /classroomUniquePalettes:\s*\[/);
+
+// 9. Unified 3D Aztec Login Frame + Practice Sand Signboards, Mèo Máy Between 2 Stairs & Top-Right Profile Contracts
+const studentLearningCss = fs.readFileSync('src/student-learning.css', 'utf8');
+for (const p of [
+  'public/login_frame.webp',
+  'public/student-practice-space.png',
+  'public/practice_sign_achievements.webp',
+  'public/practice_sign_route.webp',
+]) {
+  assert.ok(fs.existsSync(p), `Missing 3D UI asset: ${p}`);
+}
+assert.match(phase1Css, /#login-screen \.login-panel-frame\s*\{[\s\S]*?transform:\s*none\s*!important;[\s\S]*?opacity:\s*1\s*!important;/);
+assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-hud__profile\s*\{[\s\S]*?right:\s*clamp\(20px,\s*2\.6vw,\s*44px\)\s*!important;[\s\S]*?left:\s*auto\s*!important;/);
+assert.match(studentLearningCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-practice-robot\s*\{[\s\S]*?left:\s*50%\s*!important;[\s\S]*?bottom:\s*28\.2%\s*!important;/);
+assert.match(main, /data-achievements-toggle/);
+assert.match(main, /id="student-learning-achievements-modal"/);
+assert.match(main, /data-achievements-close/);
+assert.match(main, /practice_sign_achievements\.webp/);
+assert.match(main, /practice_sign_route\.webp/);

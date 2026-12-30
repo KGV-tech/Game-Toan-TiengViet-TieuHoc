@@ -106,11 +106,16 @@ for (const width of [1280, 1440, 1024]) test(`separate subject settings, saved g
   });
   expect(await page.evaluate(() => app.game.getLearningPlan().states.slice(0,4).map(x => x.state))).toEqual(['current','available','available','locked']);
   await expect(page.locator('[data-practice-eligible]')).toHaveText('Đạt');
+  await page.getByRole('button', { name: 'Thành tích hôm nay' }).click();
+  await expect(page.locator('.student-learning-achievements')).toBeVisible();
   await expect(page.locator('.student-learning-achievements')).toContainText('Giáo viên đã mở đến: Bài 3');
+  await page.getByRole('button', { name: 'Đóng Thành tích hôm nay' }).click();
+  await expect(page.locator('[data-achievements-modal]')).toBeHidden();
   const bounds = await page.evaluate(() => {
-    const achievements=document.querySelector('.student-learning-achievements').getBoundingClientRect();
-    const route=document.querySelector('.student-learning-path-toggle--right-rail').getBoundingClientRect();
-    return { overlap:achievements.bottom > route.top, outside:route.bottom > innerHeight, overflow:document.documentElement.scrollWidth > innerWidth };
+    const signLeft = document.querySelector('[data-achievements-toggle]').getBoundingClientRect();
+    const cta = document.querySelector('.student-learning-continue').getBoundingClientRect();
+    const route = document.querySelector('.student-learning-path-toggle--right-rail').getBoundingClientRect();
+    return { overlap: signLeft.right > cta.left || cta.right > route.left, outside: route.bottom > innerHeight || signLeft.bottom > innerHeight, overflow: document.documentElement.scrollWidth > innerWidth };
   });
   expect(bounds).toEqual({overlap:false,outside:false,overflow:false});
   await page.screenshot({path:testInfo.outputPath(`practice-summary-${width}.png`)});
