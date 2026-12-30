@@ -85,14 +85,14 @@
 }
 
 #login-screen .login-artwork-anchor .login-logo {
-  /* Inner cyan-bordered plaque is 1020px inside 1100px canvas (40px gear overhang each side) ->
-     107.8431% makes the cyan border 100% equal in width to .login-panel below it! */
-  width: calc(100% * 1100 / 1020) !important;
+  /* Sculpted stone temple frame is 1308px inside 1430px canvas (61px crystal/gear overhang each side) ->
+     matches .login-panel width 1:1 while crystals & gears overhang symmetrically */
+  width: calc(100% * 1430 / 1308) !important;
   max-width: none !important;
   height: auto !important;
-  margin: 0 calc(100% * -40 / 1020) clamp(8px, 1.2vh, 12px) !important;
+  margin: 0 calc(100% * -61 / 1308) clamp(6px, 1vh, 10px) !important;
   transform: none !important;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.58));
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.62));
 }
 
 #login-screen .login-panel-frame,

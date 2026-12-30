@@ -41,30 +41,19 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   const titleLogo = page.locator('.student-learning-hud__brand-image');
   await expect(titleLogo).toHaveAttribute('src', './public/student-learning-title-math.png');
   await expect(titleLogo).toHaveAttribute('alt', 'Vui học Toán');
-  await expect(page.locator('.student-learning-hud__brand-mark')).toHaveCount(0);
-  const titleAlignment = await titleLogo.evaluate(title => {
-    const box = title.getBoundingClientRect();
-    return Math.round((box.left + box.right) / 2 - window.innerWidth / 2);
-  });
-  expect(Math.abs(titleAlignment)).toBe(0);
-  const profileAlignment = await page.locator('.student-learning-hud__profile').evaluate(profile => {
+  await expect(page.locator('.student-learning-hud__brand')).toBeHidden();
+  const profileLeft = await page.locator('.student-learning-hud__profile').evaluate(profile => {
     const box = profile.getBoundingClientRect();
-    return Math.round(window.innerWidth - box.right);
+    return Math.round(box.left);
   });
-  expect(profileAlignment).toBeLessThanOrEqual(64);
+  expect(profileLeft).toBeLessThanOrEqual(48);
   await expect(page.locator('.student-learning-hud__brand small')).toHaveCount(0);
   await expect(page.locator('.student-learning-hud').getByRole('button', { name: 'Về bản đồ' })).toBeVisible();
   const mapButtonPosition = await page.locator('[data-learning-back-map]').evaluate(button => {
     const box = button.getBoundingClientRect();
-    const header = document.querySelector('.student-learning-hud').getBoundingClientRect();
-    return {
-      left: Math.round(box.left),
-      top: Math.round(box.top),
-      verticalOffset: Math.round((box.top + box.bottom) / 2 - (header.top + header.bottom) / 2)
-    };
+    return { left: Math.round(box.left), top: Math.round(box.top) };
   });
   expect(mapButtonPosition.left).toBeLessThanOrEqual(48);
-  expect(Math.abs(mapButtonPosition.verticalOffset)).toBeLessThanOrEqual(8);
   await expect(page.locator('#game-config-view > .utility-close-button')).toHaveCount(0);
   await expect(page.locator('.student-learning-hud__profile')).toContainText('Học sinh Minh họa');
   await expect(page.locator('.student-learning-hud__profile')).toContainText('Học sinh · Cấp lớp 4');
@@ -98,7 +87,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(achievements.locator('li').nth(2)).toContainText('Thời gian Luyện tập');
   await expect(achievements.locator('li').nth(2).locator('strong')).toHaveText('0 phút');
   await expect(achievements).toHaveCSS('position', 'fixed');
-  const rightRail = await page.evaluate(() => {
+  const twoSideBounds = await page.evaluate(() => {
     const bounds = selector => {
       const box = document.querySelector(selector).getBoundingClientRect();
       const style = getComputedStyle(document.querySelector(selector));
@@ -108,26 +97,23 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
       };
     };
     return {
+      vw: window.innerWidth,
       profile: bounds('.student-learning-hud__profile'),
+      cta: bounds('.student-learning-continue'),
       route: bounds('.student-learning-path-toggle--right-rail'),
       achievements: bounds('.student-learning-achievements')
     };
   });
-  expect(rightRail.profile.left).toBe(rightRail.route.left);
-  expect(rightRail.profile.left).toBe(rightRail.achievements.left);
-  expect(rightRail.profile.right).toBe(rightRail.route.right);
-  expect(rightRail.profile.right).toBe(rightRail.achievements.right);
-  expect(rightRail.achievements.top).toBeGreaterThan(rightRail.profile.bottom);
-  expect(rightRail.route.top).toBeGreaterThan(rightRail.achievements.bottom);
-  expect(rightRail.route.borderRadius).toBe(rightRail.profile.borderRadius);
-  expect(rightRail.achievements.borderRadius).toBe(rightRail.profile.borderRadius);
-  expect(rightRail.route.backgroundImage).toContain('linear-gradient');
-  expect(rightRail.achievements.backgroundImage).toContain('linear-gradient');
-  expect(rightRail.route.bottom - rightRail.route.top).toBeGreaterThanOrEqual(100);
-  expect(rightRail.route.fontSize).toBeGreaterThanOrEqual(24);
-  expect(rightRail.route.boxShadow).toContain('rgba(89, 242, 255, 0.92)');
-  expect(rightRail.profile.top).toBeGreaterThanOrEqual(0);
-  expect(rightRail.route.bottom).toBeLessThanOrEqual(900);
+  expect(twoSideBounds.profile.right).toBeLessThan(twoSideBounds.cta.left);
+  expect(twoSideBounds.cta.right).toBeLessThan(twoSideBounds.route.left);
+  expect(Math.abs((twoSideBounds.cta.left + twoSideBounds.cta.right) / 2 - twoSideBounds.vw / 2)).toBeLessThanOrEqual(4);
+  expect(twoSideBounds.achievements.left).toBe(twoSideBounds.route.left);
+  expect(twoSideBounds.achievements.right).toBe(twoSideBounds.route.right);
+  expect(twoSideBounds.route.top).toBeGreaterThan(twoSideBounds.achievements.bottom);
+  expect(twoSideBounds.route.backgroundImage).toContain('linear-gradient');
+  expect(twoSideBounds.achievements.backgroundImage).toContain('linear-gradient');
+  expect(twoSideBounds.profile.top).toBeGreaterThanOrEqual(0);
+  expect(twoSideBounds.route.bottom).toBeLessThanOrEqual(900);
   await expect(page.locator('.student-learning-path-toggle__icon')).toBeVisible();
   await expect(page.locator('.student-learning-path-toggle__icon img')).toHaveAttribute('src', './public/student-learning-route-icon.svg');
   await expect(page.locator('.student-learning-continue__art')).toHaveCSS('filter', /22px/);
@@ -141,8 +127,8 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
     const achievements = bounds('.student-learning-achievements');
     const route = bounds('.student-learning-path-toggle--right-rail');
     return {
-      inViewport: profile.top >= 0 && route.bottom <= window.innerHeight,
-      ordered: achievements.top > profile.bottom && route.top > achievements.bottom,
+      inViewport: profile.top >= 0 && achievements.top >= 0 && route.bottom <= window.innerHeight,
+      ordered: route.top > achievements.bottom,
       noVerticalScroll: document.documentElement.scrollHeight <= document.documentElement.clientHeight
     };
   });

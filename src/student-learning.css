@@ -5601,3 +5601,113 @@ html[data-theme="light"] #game-play-view .angle-drag-row .drag-slot:not(.answer-
 #game-play-view .drag-inventory[hidden] { display: none !important; }
 #game-play-view .drag-inventory .drag-item { color: #422006; text-shadow: none; }
 html[data-theme="light"] #game-play-view .angle-count-title { color: #026084; }
+
+/* === Two-Side Pyramid Staircase Layout (Center Clear for Stairs & Top Portal) === */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-hud__brand {
+    /* Hide center-top giant wordmark so the pyramid summit gears & top swirling portal stay 100% unobstructed */
+    display: none !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-hud .student-learning-back-map {
+    position: fixed !important;
+    top: clamp(18px, 2.5vh, 26px) !important;
+    left: clamp(18px, 2.2vw, 36px) !important;
+    transform: none !important;
+    z-index: 14 !important;
+}
+
+/* LEFT SIDE: Student Profile Card + Compact Notice + Mèo Máy */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-hud__profile {
+    --student-learning-left-width: min(296px, 23.5vw);
+    position: fixed !important;
+    top: clamp(74px, 10.6vh, 92px) !important;
+    left: clamp(18px, 2.2vw, 36px) !important;
+    right: auto !important;
+    width: var(--student-learning-left-width) !important;
+    margin: 0 !important;
+    z-index: 11 !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-notice {
+    position: fixed !important;
+    top: clamp(188px, 26.2vh, 218px) !important;
+    left: clamp(18px, 2.2vw, 36px) !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: min(296px, 23.5vw) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    border: 1.8px solid rgba(88, 233, 255, 0.72) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(145deg, rgba(4, 34, 64, 0.93), rgba(6, 58, 94, 0.90)) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36) !important;
+    font-size: 0.78rem !important;
+    line-height: 1.38 !important;
+    z-index: 10 !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-practice-robot {
+    position: fixed !important;
+    left: clamp(26px, 3.2vw, 56px) !important;
+    right: auto !important;
+    bottom: clamp(12px, 2vh, 22px) !important;
+    width: clamp(148px, 14.5vw, 196px) !important;
+    z-index: 11 !important;
+}
+
+/* RIGHT SIDE: Thành tích hôm nay (top-right) + Xem lộ trình đầy đủ (bottom-right) */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-achievements,
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-path-toggle--right-rail {
+    --student-learning-rail-width: min(308px, 24.5vw);
+    right: clamp(18px, 2.2vw, 36px) !important;
+    left: auto !important;
+    width: var(--student-learning-rail-width) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-achievements {
+    top: clamp(18px, 2.5vh, 28px) !important;
+    padding: 15px 16px !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-path-toggle--right-rail {
+    top: auto !important;
+    bottom: clamp(18px, 3vh, 30px) !important;
+    min-height: 92px !important;
+    padding: 14px 18px !important;
+    font-size: clamp(1.25rem, 1.52vw, 1.56rem) !important;
+}
+
+/* CENTER: Only "VÀO LUYỆN TẬP NÀO!" centered at the foot of the beach stairs */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-continue {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: clamp(18px, 3vh, 30px) !important;
+    transform: translateX(-50%) !important;
+    width: min(308px, 24.5vw) !important;
+    z-index: 13 !important;
+}
+
+@media (max-width: 1120px) {
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-hud__profile,
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-notice {
+        width: min(256px, 25.5vw) !important;
+    }
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-achievements,
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-path-toggle--right-rail {
+        --student-learning-rail-width: min(268px, 26.5vw);
+    }
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-continue {
+        width: min(268px, 26vw) !important;
+    }
+}
+
+#game-config-view:has(.student-learning-shell--mockup[data-view="daily"]) > .station-shell,
+#game-config-view:has(.student-learning-shell--mockup[data-view="daily"]) > .station-shell::before {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
