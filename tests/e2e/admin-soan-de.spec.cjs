@@ -34,7 +34,7 @@ test('Admin mở Soạn Đề với quick start, thẻ thống kê và ngữ c�
     document.querySelector('[data-admin-home-card="assessments"]')?.click();
   });
   await expect.poll(() => page.locator('#admin-compose-screen').evaluate(element => element.classList.contains('active'))).toBe(true);
-  await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Đề và Phiếu Học Tập');
+  await expect(page.locator('#admin-compose-title')).toHaveText('Soạn Đề · Phiếu Học Tập');
   await expect(page.locator('.admin-compose-card')).toHaveCount(2);
   await page.evaluate(() => app.admin.openComposer());
 

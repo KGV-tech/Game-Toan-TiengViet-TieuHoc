@@ -6585,11 +6585,11 @@ const app = {
             const countBadge = document.querySelector('#admin-compose-screen .admin-compose-section-count');
             const introEl = document.querySelector('#admin-compose-screen .admin-compose-intro');
             if (category === 'question-bank') {
-                if (titleEl) titleEl.textContent = 'Soạn Câu hỏi và cấu hình Câu hỏi';
+                if (titleEl) titleEl.textContent = 'Soạn câu hỏi · Cấu hình câu hỏi';
                 if (brandStrong) brandStrong.textContent = 'CÂU HỎI & CẤU HÌNH';
                 if (introEl) introEl.textContent = 'Quản lý mẫu cấu hình sinh câu hỏi tự động và ngân hàng câu hỏi theo từng bài học.';
             } else if (category === 'assessments') {
-                if (titleEl) titleEl.textContent = 'Soạn Đề và Phiếu Học Tập';
+                if (titleEl) titleEl.textContent = 'Soạn Đề · Phiếu Học Tập';
                 if (brandStrong) brandStrong.textContent = 'ĐỀ & PHIẾU HỌC TẬP';
                 if (introEl) introEl.textContent = 'Biên soạn bộ đề kiểm tra định kỳ và thiết kế, căn chỉnh, in ấn Phiếu học tập A4.';
             } else {
@@ -6628,7 +6628,7 @@ const app = {
                     <h3>${esc(meta.title)}</h3>
                     <p>${esc(meta.description)}</p>
                     <span class="admin-compose-card__metrics">${moduleStats.metrics.map(([label, value]) => `<span class="admin-compose-card__metric"><span>${esc(label)}</span><strong>${esc(value)}</strong></span>`).join('')}</span>
-                    <span class="admin-compose-card__footer"><span class="admin-compose-card__count"><strong>${esc(moduleStats.count)}</strong><span>${esc(moduleStats.countLabel)}</span></span><span class="admin-compose-card__open">Mở kho →</span></span>
+                    <span class="admin-compose-card__footer"><span class="admin-compose-card__count"><strong>${esc(moduleStats.count)}</strong><span>${esc(moduleStats.countLabel)}</span></span></span>
                 </button>`;
             }).join('');
         },
@@ -14075,6 +14075,7 @@ const app = {
                 app.admin?.syncManagementHeader();
                 modal.dataset.uiContext = 'student';
                 delete modal.dataset.adminMode;
+            delete modal.dataset.managementWorkspace;
             }
             modal.style.display = 'flex';
             modal.classList.add('active');

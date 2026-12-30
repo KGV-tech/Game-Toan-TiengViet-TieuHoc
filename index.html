@@ -302,7 +302,7 @@
                 <h1 id="admin-home-title">Trang chủ Quản lý</h1>
                 <span class="admin-compose-badge">ADMIN</span>
               </div>
-              <p class="admin-home-subtitle">Chọn trực tiếp phân mục cần làm việc. Giao diện lược bỏ hoàn toàn video và ảnh bản đồ để phản hồi tức thì.</p>
+              <p class="admin-home-subtitle">Chọn trực tiếp phân mục cần làm việc.</p>
             </div>
           </div>
           <div class="admin-home-toolbar">
@@ -319,7 +319,6 @@
               <h2>Hướng dẫn</h2>
             </div>
             <p>Xem hướng dẫn vận hành lớp học, quy trình biên soạn nội dung, giao nhiệm vụ và tổ chức thi đua.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở hướng dẫn <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="guide">Tài liệu</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--blue" data-admin-home-card="settings" onclick="app.admin.openAdmin('settings')">
@@ -328,7 +327,6 @@
               <h2>Cài đặt hệ thống</h2>
             </div>
             <p>Điều chỉnh thời gian mức độ Khó, thời lượng làm đề kiểm tra và mức điểm tối thiểu để qua bài.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở cài đặt <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="settings">Hệ thống</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--rose" data-admin-home-card="players" onclick="app.admin.openAdmin('players')">
@@ -337,7 +335,6 @@
               <h2>Quản lý Học sinh</h2>
             </div>
             <p>Duyệt tài khoản chờ, phân lớp cụ thể, thêm hoặc cập nhật hồ sơ, đặt lại mật khẩu và xuất danh sách.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Quản lý học sinh <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="players">Học sinh</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--emerald" data-admin-home-card="learning-path" onclick="app.admin.openLearningPath('math')">
@@ -346,25 +343,22 @@
               <h2>Quản Lý Lộ trình học</h2>
             </div>
             <p>Theo dõi 73 bài Toán Lớp 4 cả năm và đặt mốc bài mở cho học sinh theo đúng tuần học trên lớp.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở lộ trình học <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="learning-path">Lộ trình</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--violet" data-admin-home-card="question-bank" onclick="app.admin.openComposerCategory('question-bank')">
             <div class="admin-home-card__head">
               <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 9h8M8 13h5"/><circle cx="16.5" cy="14.5" r="2"/></svg></span>
-              <h2>Soạn Câu hỏi và cấu hình Câu hỏi</h2>
+              <h2><span class="admin-home-card__title-line">Soạn câu hỏi</span><span class="admin-home-card__title-line">Cấu hình câu hỏi</span></h2>
             </div>
             <p>Thiết lập cấu hình sinh câu hỏi tự động theo tham số và biên tập ngân hàng câu hỏi theo từng bài.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Vào kho câu hỏi <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="question-bank">Câu hỏi</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--indigo" data-admin-home-card="assessments" onclick="app.admin.openComposerCategory('assessments')">
             <div class="admin-home-card__head">
               <span class="admin-home-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/><path d="M9 12h6M9 16h6"/></svg></span>
-              <h2>Soạn Đề và Phiếu Học Tập</h2>
+              <h2><span class="admin-home-card__title-line">Soạn Đề</span><span class="admin-home-card__title-line">Phiếu Học Tập</span></h2>
             </div>
             <p>Biên soạn bộ đề kiểm tra định kỳ và thiết kế, căn chỉnh, xem trước bản in Phiếu học tập A4.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Vào soạn đề &amp; phiếu <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="assessments">Đề &amp; Phiếu</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--amber" data-admin-home-card="competitions" onclick="app.admin.openAdmin('competitions')">
@@ -373,7 +367,6 @@
               <h2>Quản lý Thi đua</h2>
             </div>
             <p>Tổ chức trận thi đua nhóm trực tiếp trên máy tính bảng và chấm điểm, trình chiếu bảng thi đua tuần.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở quản lý thi đua <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="competitions">Thi đua</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--teal" data-admin-home-card="personal-quests" onclick="app.admin.openAdmin('personal-quests')">
@@ -382,7 +375,6 @@
               <h2>Quản lý Nhiệm Vụ</h2>
             </div>
             <p>Giao nhiệm vụ luyện tập hoặc làm đề theo lớp/học sinh kèm thưởng Sao và theo dõi trạng thái thực hiện.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở quản lý nhiệm vụ <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="personal-quests">Nhiệm vụ</span></div>
           </button>
 
           <button type="button" class="admin-home-card admin-home-card--gold" data-admin-home-card="treasure" onclick="app.admin.openTreasureManagement()">
@@ -391,7 +383,6 @@
               <h2>Quản lý Kho báu</h2>
             </div>
             <p>Xem bảng thành tích xếp hạng Sao, tra cứu lịch sử chi tiết từng lượt làm bài và hồ sơ thành tích học sinh.</p>
-            <div class="admin-home-card__footer"><span class="admin-home-card__cta">Mở quản lý kho báu <span aria-hidden="true">→</span></span><span class="admin-home-card__badge" data-admin-stat="treasure">Kho báu</span></div>
           </button>
         </div>
       </section>

@@ -66,6 +66,17 @@ for (const p of [
   assert.ok(fs.existsSync(p), `Missing Phase 1 asset: ${p}`);
 }
 
+
+// Admin UI cleanup & competition gradient contracts:
+assert.doesNotMatch(html, /Giao diện lược bỏ hoàn toàn video và ảnh bản đồ để phản hồi tức thì/);
+assert.doesNotMatch(html, /admin-home-card__cta|admin-home-card__footer/);
+assert.match(html, /<span class="admin-home-card__title-line">Soạn câu hỏi<\/span><span class="admin-home-card__title-line">Cấu hình câu hỏi<\/span>/);
+assert.match(html, /<span class="admin-home-card__title-line">Soạn Đề<\/span><span class="admin-home-card__title-line">Phiếu Học Tập<\/span>/);
+assert.match(phase1Css, /#treasure-modal\[data-ui-context="admin"\]\[data-management-workspace="treasure"\] #admin-tabs/);
+assert.match(phase1Css, /#treasure-modal \.quest-management-launch--team/);
+assert.match(phase1Css, /#treasure-modal \.quest-management-launch--weekly/);
+assert.match(phase1Css, /#treasure-modal \.classroom-team-card\[data-tone="5"\]/);
+
 console.log('Phase 1 Deep-Cyan Neon-Model Map & Hotfix v8 layout/pedestal/auth contract verified.');
 
 // 7. Post-login full-screen 16:9 gear-portal video transition into World Map
@@ -83,17 +94,17 @@ const routerJs = fs.readFileSync('src/modules/router.js', 'utf8');
 const questMgmtJs = fs.readFileSync('src/modules/quest-management.js', 'utf8');
 assert.match(html, /id="admin-home-dashboard"/);
 for (const cardTitle of [
-  'Hướng dẫn',
-  'Cài đặt hệ thống',
-  'Quản lý Học sinh',
-  'Quản Lý Lộ trình học',
-  'Soạn Câu hỏi và cấu hình Câu hỏi',
-  'Soạn Đề và Phiếu Học Tập',
-  'Quản lý Thi đua',
-  'Quản lý Nhiệm Vụ',
-  'Quản lý Kho báu',
+  '<h2>Hướng dẫn</h2>',
+  '<h2>Cài đặt hệ thống</h2>',
+  '<h2>Quản lý Học sinh</h2>',
+  '<h2>Quản Lý Lộ trình học</h2>',
+  '<h2><span class="admin-home-card__title-line">Soạn câu hỏi</span><span class="admin-home-card__title-line">Cấu hình câu hỏi</span></h2>',
+  '<h2><span class="admin-home-card__title-line">Soạn Đề</span><span class="admin-home-card__title-line">Phiếu Học Tập</span></h2>',
+  '<h2>Quản lý Thi đua</h2>',
+  '<h2>Quản lý Nhiệm Vụ</h2>',
+  '<h2>Quản lý Kho báu</h2>',
 ]) {
-  assert.ok(html.includes(`<h2>${cardTitle}</h2>`), `Missing Admin Trang chủ card: ${cardTitle}`);
+  assert.ok(html.includes(cardTitle), `Missing Admin Trang chủ card: ${cardTitle}`);
 }
 assert.match(main, /if \(app\.admin\?\.isAdminUser\?\.\(\)\) \{[\s\S]*?portalVideo\.preload = 'none';[\s\S]*?app\.router\.open\('map-screen'\);/);
 assert.match(routerJs, /routeId === 'map-screen' && app\.data\?\.currentUser\?\.role\?\.toLowerCase\(\) === 'admin'/);
@@ -104,3 +115,11 @@ assert.match(questMgmtJs, /this\.questScope === 'personal-quests'/);
 
 assert.doesNotMatch(html, /admin-home-card__index|01 · SỔ TAY GIÁO VIÊN/);
 assert.match(phase1Css, /\.admin-home-card h2\s*\{[\s\S]*?font-size:\s*clamp\(1\.48rem,\s*2\.02vw,\s*2\.22rem\)/);
+
+// Non-repeating unique gradient palette per student/team card (zero index % 6 wrap-around):
+const weeklyPointsJs = fs.readFileSync('src/modules/weekly-points.js', 'utf8');
+const weeklyWorkspaceJs = fs.readFileSync('src/modules/weekly-workspace.js', 'utf8');
+assert.doesNotMatch(weeklyPointsJs, /index % 6/);
+assert.doesNotMatch(weeklyWorkspaceJs, /index % 6/);
+assert.match(weeklyPointsJs, /this\.classroomCardToneAttrs\(index\)/);
+assert.match(questMgmtJs, /classroomUniquePalettes:\s*\[/);

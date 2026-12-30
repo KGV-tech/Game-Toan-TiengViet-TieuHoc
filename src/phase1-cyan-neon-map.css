@@ -1022,9 +1022,9 @@ html[data-theme="light"] .admin-home-logout {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: space-between;
-  gap: clamp(5px, 0.75vh, 8px);
-  padding: clamp(10px, 1.35vh, 15px) clamp(13px, 1.35vw, 18px);
+  justify-content: center;
+  gap: clamp(8px, 1.15vh, 13px);
+  padding: clamp(12px, 1.65vh, 18px) clamp(15px, 1.45vw, 20px);
   border-radius: 18px;
   border: 1.8px solid var(--card-border);
   border-bottom-width: 3.5px;
@@ -1309,4 +1309,435 @@ html[data-theme="light"] .admin-home-card__badge {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: auto;
   }
+}
+
+/* Two-line titles on Cards 5 & 6 ("Soạn câu hỏi" / "Cấu hình câu hỏi", "Soạn Đề" / "Phiếu Học Tập") */
+.admin-home-card__title-line {
+  display: block;
+}
+
+/* ==========================================================================
+   FIX: Quản lý Kho báu (#treasure-modal[data-management-workspace="treasure"])
+   Prevent #admin-tabs from colliding with .station-shell__title-row
+   ========================================================================== */
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .admin-panel {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  column-gap: 20px !important;
+  row-gap: 12px !important;
+  align-items: center !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .station-shell__title-row {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 10px 18px !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+
+#treasure-modal[data-management-workspace="treasure"] #admin-management-icon {
+  border-color: #fde68a;
+  background: linear-gradient(145deg, #fef08a, #d97706);
+  color: #451a03;
+  box-shadow: 0 0 18px rgba(217, 119, 6, 0.26);
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #admin-tabs {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-self: center !important;
+  justify-self: end !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-bottom: 0 !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #treasure-content-area {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] #admin-tabs .tab-btn {
+  border-color: #82b1ce;
+  background: linear-gradient(145deg, #e7f6fc, #cce8f6);
+  color: #18344e;
+  box-shadow: 0 4px 10px rgba(15, 41, 66, 0.08);
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] #admin-tabs .tab-btn.active {
+  border-color: #0284c7;
+  background: linear-gradient(145deg, #0284c7, #1d4ed8);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+}
+
+@media (max-width: 1060px) {
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .admin-panel {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) !important;
+  }
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .station-shell__title-row {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+  }
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #admin-tabs {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+  }
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #treasure-content-area {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+  }
+}
+
+/* ==========================================================================
+   Quản lý Thi đua — 2 Khung Chọn Chế Độ (Thi đua Nhóm & Thi đua tuần)
+   Glossy Trang-chủ-style gradients using NEW jewel colors NOT on Trang chủ
+   ========================================================================== */
+#treasure-modal .quest-management-launch {
+  --quest-accent: #d9f99d;
+  --quest-border: rgba(190, 242, 100, 0.76);
+  --quest-glow: rgba(132, 204, 22, 0.42);
+  --quest-bg: linear-gradient(142deg, #4d7c0f 0%, #365908 52%, #1b2e04 100%);
+  --quest-light-bg: linear-gradient(142deg, #f0fdd8 0%, #d9f99d 100%);
+  --quest-light-border: #65a30d;
+  --quest-light-ink: #1a2e05;
+  --quest-light-sub: #365314;
+  border: 1.8px solid var(--quest-border) !important;
+  border-bottom-width: 3.5px !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.19), transparent 44%),
+    var(--quest-bg) !important;
+  color: #ffffff !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    0 12px 26px rgba(0, 0, 0, 0.36) !important;
+  transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease, filter 170ms ease;
+}
+
+/* 1 · Thi đua Nhóm — Đỏ Hồng Ngọc (Scarlet Garnet, ΔE=19 vs Home) */
+#treasure-modal .quest-management-launch--team {
+  --quest-accent: #fecaca;
+  --quest-border: rgba(252, 165, 165, 0.78);
+  --quest-glow: rgba(239, 68, 68, 0.44);
+  --quest-bg: linear-gradient(142deg, #b91c1c 0%, #7f1022 52%, #3f0713 100%);
+  --quest-light-bg: linear-gradient(142deg, #ffe8e8 0%, #fecaca 100%);
+  --quest-light-border: #dc2626;
+  --quest-light-ink: #450a0a;
+  --quest-light-sub: #7f1d1d;
+}
+
+/* 2 · Thi đua tuần — Chàm Tím Sao Đêm (Electric Indigo-Grape, ΔE=15.4 vs Home) */
+#treasure-modal .quest-management-launch--weekly {
+  --quest-accent: #c7d2fe;
+  --quest-border: rgba(199, 210, 254, 0.78);
+  --quest-glow: rgba(99, 102, 241, 0.44);
+  --quest-bg: linear-gradient(142deg, #4f46e5 0%, #432371 52%, #231142 100%);
+  --quest-light-bg: linear-gradient(142deg, #e8ebff 0%, #cbd3ff 100%);
+  --quest-light-border: #4f46e5;
+  --quest-light-ink: #1e1b4b;
+  --quest-light-sub: #312e81;
+}
+
+#treasure-modal .quest-management-launch--personal .quest-management-mark {
+  background: linear-gradient(135deg, #ecfccb, #84cc16) !important;
+  border-color: #d9f99d !important;
+  color: #1a2e05 !important;
+}
+
+#treasure-modal .quest-management-launch--team .quest-management-mark {
+  background: linear-gradient(135deg, #ffe4e6, #f87171) !important;
+  border-color: #fecaca !important;
+  color: #450a0a !important;
+}
+
+#treasure-modal .quest-management-launch--weekly .quest-management-mark {
+  background: linear-gradient(135deg, #e0e7ff, #818cf8) !important;
+  border-color: #c7d2fe !important;
+  color: #1e1b4b !important;
+}
+
+#treasure-modal .quest-management-launch strong {
+  color: #ffffff !important;
+  font-size: clamp(1.5rem, 2.05vw, 2.18rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+}
+
+#treasure-modal .quest-management-launch > span:not([class]) {
+  color: rgba(244, 248, 255, 0.92) !important;
+  font-size: clamp(0.86rem, 1vw, 0.98rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+}
+
+#treasure-modal .quest-management-launch:hover,
+#treasure-modal .quest-management-launch:focus-visible {
+  transform: translateY(-3px);
+  border-color: #ffffff !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 0 24px var(--quest-glow),
+    0 14px 28px rgba(0, 0, 0, 0.46) !important;
+  filter: brightness(1.08);
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .quest-management-launch {
+  border-color: var(--quest-light-border) !important;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.68), transparent 46%),
+    var(--quest-light-bg) !important;
+  color: var(--quest-light-ink) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
+    0 8px 20px rgba(15, 41, 66, 0.10) !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .quest-management-launch strong {
+  color: var(--quest-light-ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .quest-management-launch > span:not([class]) {
+  color: var(--quest-light-sub) !important;
+}
+
+/* ==========================================================================
+   Thi đua tuần — Các Khung Tên Học Sinh (.weekly-student-card / .classroom-team-card)
+   6 Vivid Non-Muddy Gradients Using Brand-New Hues (Zero Overlap With Trang chủ)
+   ========================================================================== */
+#treasure-modal .weekly-body {
+  padding-top: 6px;
+}
+
+#treasure-modal .classroom-team-card {
+  /* Tone 0 (default) — Xanh Cốm Chanh (Citron Lime) */
+  --team-accent: #d9f99d;
+  --team-border: rgba(190, 242, 100, 0.74);
+  --team-glow: rgba(132, 204, 22, 0.36);
+  --team-grad: linear-gradient(142deg, #4d7c0f 0%, #365908 52%, #1b2e04 100%);
+  --team-light-grad: linear-gradient(142deg, #f0fdd8 0%, #d9f99d 100%);
+  --team-light-border: #65a30d;
+  --team-light-ink: #1a2e05;
+  --team-light-accent: #3f6212;
+  border: 1.8px solid var(--team-border);
+  border-bottom-width: 3.5px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.17), transparent 45%),
+    var(--team-grad);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+    0 8px 18px rgba(0, 0, 0, 0.30);
+}
+
+/* Tone 1 — Xanh Lam Thép Đại Dương (Cerulean Steel-Lagoon) */
+#treasure-modal .classroom-team-card[data-tone="1"] {
+  --team-accent: #bae6fd;
+  --team-border: rgba(125, 211, 252, 0.74);
+  --team-glow: rgba(14, 165, 233, 0.36);
+  --team-grad: linear-gradient(142deg, #135d8a 0%, #163b6e 52%, #0b1f3f 100%);
+  --team-light-grad: linear-gradient(142deg, #e3f1ff 0%, #c4e0ff 100%);
+  --team-light-border: #1d6fa5;
+  --team-light-ink: #0c2847;
+  --team-light-accent: #075985;
+}
+
+/* Tone 2 — Hồng Mận Anh Đào (Cerise Mulberry) */
+#treasure-modal .classroom-team-card[data-tone="2"] {
+  --team-accent: #fbcfe8;
+  --team-border: rgba(249, 168, 212, 0.74);
+  --team-glow: rgba(219, 39, 119, 0.36);
+  --team-grad: linear-gradient(142deg, #a61b78 0%, #6b1159 52%, #380730 100%);
+  --team-light-grad: linear-gradient(142deg, #fde8f5 0%, #f9c8e7 100%);
+  --team-light-border: #be1884;
+  --team-light-ink: #420731;
+  --team-light-accent: #831843;
+}
+
+/* Tone 3 — Xanh Lá Táo Non (Apple Leaf Green) */
+#treasure-modal .classroom-team-card[data-tone="3"] {
+  --team-accent: #bbf7d0;
+  --team-border: rgba(134, 239, 172, 0.74);
+  --team-glow: rgba(34, 197, 94, 0.36);
+  --team-grad: linear-gradient(142deg, #287a1c 0%, #1b5716 52%, #0d2e0b 100%);
+  --team-light-grad: linear-gradient(142deg, #e6fbe3 0%, #c4f4be 100%);
+  --team-light-border: #228b18;
+  --team-light-ink: #0a2e07;
+  --team-light-accent: #166534;
+}
+
+/* Tone 4 — Vàng Chanh Hoàng Kim (Citrine Gold) */
+#treasure-modal .classroom-team-card[data-tone="4"] {
+  --team-accent: #fef08a;
+  --team-border: rgba(253, 224, 71, 0.76);
+  --team-glow: rgba(234, 179, 8, 0.36);
+  --team-grad: linear-gradient(142deg, #9a7406 0%, #694e04 52%, #382902 100%);
+  --team-light-grad: linear-gradient(142deg, #fefce4 0%, #fef08a 100%);
+  --team-light-border: #b8860b;
+  --team-light-ink: #3b2a03;
+  --team-light-accent: #713f12;
+}
+
+/* Tone 5 — Đỏ Rượu Vang (Ruby Claret) */
+#treasure-modal .classroom-team-card[data-tone="5"] {
+  --team-accent: #fecaca;
+  --team-border: rgba(252, 165, 165, 0.74);
+  --team-glow: rgba(220, 38, 38, 0.36);
+  --team-grad: linear-gradient(142deg, #a8201a 0%, #70131d 52%, #3b0810 100%);
+  --team-light-grad: linear-gradient(142deg, #ffe9e7 0%, #fecbc7 100%);
+  --team-light-border: #c82820;
+  --team-light-ink: #450a0c;
+  --team-light-accent: #991b1b;
+}
+
+#treasure-modal .weekly-student-card {
+  border: 1.8px solid var(--team-border);
+  border-bottom-width: 3.5px;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+    0 8px 18px rgba(0, 0, 0, 0.30);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+#treasure-modal .weekly-student-card::after {
+  content: none !important;
+}
+
+#treasure-modal .weekly-student-card .weekly-student-name {
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 850;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+#treasure-modal .weekly-student-card .weekly-point-value {
+  color: var(--team-accent);
+  font-weight: 900;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+
+#treasure-modal .weekly-student-card .weekly-score small {
+  color: rgba(245, 250, 255, 0.88);
+  font-weight: 700;
+}
+
+#treasure-modal .weekly-student-card:hover,
+#treasure-modal .weekly-student-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    0 0 20px var(--team-glow),
+    0 12px 22px rgba(0, 0, 0, 0.42);
+  filter: brightness(1.09);
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .classroom-team-card,
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .weekly-student-card {
+  border-color: var(--team-light-border) !important;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.68), transparent 46%),
+    var(--team-light-grad) !important;
+  color: var(--team-light-ink) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
+    0 5px 14px rgba(15, 41, 66, 0.08) !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .weekly-student-card .weekly-student-name {
+  color: var(--team-light-ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .weekly-student-card .weekly-point-value {
+  color: var(--team-light-accent) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"] .weekly-student-card .weekly-score small {
+  color: var(--team-light-ink) !important;
+  opacity: 0.82;
+}
+
+/* Light Mode fix for Quản lý Kho báu (.admin-control-panel + .data-table) */
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .admin-control-panel {
+  background: linear-gradient(145deg, #e7f6fc, #d3ecf8) !important;
+  border-color: #8ab8d4 !important;
+  box-shadow: 0 6px 16px rgba(15, 41, 66, 0.08) !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .acp-btn {
+  background: linear-gradient(145deg, #ffffff, #dff2fb) !important;
+  border-color: #6ea8cb !important;
+  color: #0c3556 !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table {
+  background: #ffffff !important;
+  border: 1px solid #9ec2da !important;
+  box-shadow: 0 6px 18px rgba(15, 41, 66, 0.06) !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table th {
+  background: linear-gradient(180deg, #e6f5fd, #d0ebfa) !important;
+  color: #073b61 !important;
+  border-bottom: 2px solid #38bdf8 !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table td {
+  background: transparent !important;
+  color: #102a43 !important;
+  border-bottom: 1px solid #e2eef7 !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table tbody tr:nth-child(odd) {
+  background: #ffffff !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table tbody tr:nth-child(even) {
+  background: #f2f9fe !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .data-table tbody tr:hover {
+  background: #e0f2fe !important;
+}
+
+/* Clean sidebar & back link inside Thi đua Nhóm / Thi đua tuần */
+#treasure-modal .quest-management-back {
+  text-transform: none !important;
+  font-weight: 800;
+}
+
+.quest-management-detail--team .quest-management-sidebar {
+  border-color: rgba(252, 165, 165, 0.45);
+  background:
+    radial-gradient(circle at 0 0, rgba(239, 68, 68, 0.20), transparent 52%),
+    linear-gradient(165deg, #2d0d19, #092133);
+}
+
+.quest-management-detail--weekly .quest-management-sidebar {
+  border-color: rgba(199, 210, 254, 0.45);
+  background:
+    radial-gradient(circle at 0 0, rgba(99, 102, 241, 0.22), transparent 52%),
+    linear-gradient(165deg, #1b1747, #092133);
 }
