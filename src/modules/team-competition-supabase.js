@@ -266,6 +266,17 @@
         return result;
     }
 
+    async function checkDraftSession(client, refresh = false) {
+        if (!client.auth?.getSession) return;
+        const expected = app.data.currentUser?.auth_user_id;
+        const {data, error} = await (refresh ? client.auth.refreshSession() : client.auth.getSession());
+        const id = data?.session?.user?.id;
+        if (error || !id || !expected || id !== expected || !isAdmin() || client !== state.client
+            || expected !== app.data.currentUser?.auth_user_id) {
+            throw Object.assign(new Error('Admin session mismatch'), {code:'admin_session_changed'});
+        }
+    }
+
     async function requireResult(result) {
         const response = await result;
         if (response?.error) throw remoteError(response.error);
@@ -290,7 +301,9 @@
         return remoteCached.length ? copy(remoteCached) : [];
     }
 
-    async function writeLegacySteps(candidate, skipUpsert = false) {
+    async function writeLegacySteps(candidate, skipUpsert = false, runStep = null) {
+        const exec = runStep || ((_step, fn) => fn());
+        const client = state.client;
         const row = {
             id: candidate.id,
             name: candidate.name,
@@ -306,10 +319,10 @@
             version: candidate.version || 1
         };
         if (!skipUpsert) {
-            await requireResult(state.client.from('team_competitions').upsert(row, { onConflict: 'id' }));
+            await exec('thông tin trận', () => requireResult(client.from('team_competitions').upsert(row, { onConflict: 'id' })));
         }
-        await requireResult(state.client.from('team_competition_members').delete().eq('competition_id', candidate.id));
-        await requireResult(state.client.from('team_competition_teams').delete().eq('competition_id', candidate.id));
+        await exec('thành viên', () => requireResult(client.from('team_competition_members').delete().eq('competition_id', candidate.id)));
+        await exec('danh sách đội', () => requireResult(client.from('team_competition_teams').delete().eq('competition_id', candidate.id)));
         const teamRows = candidate.teams.map((team, index) => ({
             id: team.id,
             competition_id: candidate.id,
@@ -320,19 +333,19 @@
             exam_id: toRemoteExamUuid(candidate.questionMode === 'same' ? candidate.commonExamId : team.examId),
             status: 'pending'
         }));
-        if (teamRows.length) await requireResult(state.client.from('team_competition_teams').insert(teamRows));
+        if (teamRows.length) await exec('danh sách đội', () => requireResult(client.from('team_competition_teams').insert(teamRows)));
         const memberRows = candidate.teams.flatMap(team => team.memberUsernames.map((username, index) => ({
             competition_id: candidate.id,
             team_id: team.id,
             username,
             position: index + 1
         })));
-        if (memberRows.length) await requireResult(state.client.from('team_competition_members').insert(memberRows));
+        if (memberRows.length) await exec('thành viên', () => requireResult(client.from('team_competition_members').insert(memberRows)));
 
         for (const team of candidate.teams) {
             const questions = resolveQuestionsForTeam(candidate, team);
             if (questions.length) {
-                await invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: questions });
+                await exec('câu hỏi thi đua', () => invoke('team_competition_save_questions', { p_team_id: team.id, p_questions: questions }));
             }
         }
     }
@@ -409,6 +422,7 @@
         getSaveErrorMessage() {
             const error = state.error;
             const errorCode = String(error?.code || '').trim();
+            if (errorCode === 'admin_session_changed') return 'Phiên Admin đã hết hạn hoặc trình duyệt đang dùng tài khoản khác. Bản nháp vẫn được giữ trên máy. Hãy đăng nhập lại đúng tài khoản Admin.';
             const codeNote = errorCode ? ` (mã ${errorCode})` : '';
             const detail = [error?.message, error?.details, error?.cause?.hint].filter(Boolean).join(' ');
             const missingPresentation = ['42703', 'PGRST204'].includes(error?.code)
@@ -445,7 +459,7 @@
                 return `Không thể lưu trận thi đua vì đề thi đã chọn chưa được đồng bộ lên Supabase${codeNote}. Bản nháp vẫn được giữ trên máy; hãy lưu đề thi lên máy chủ trước rồi thử lại.`;
             }
             if (permissionDenied) {
-                return `Không thể lưu trận thi đua vì phiên đăng nhập Admin hoặc quyền RLS trên Supabase không hợp lệ${codeNote}. Bản nháp vẫn được giữ trên máy. Hãy đăng nhập lại bằng tài khoản Admin và kiểm tra policy của đúng dự án Supabase.`;
+                return `Supabase từ chối quyền lưu ${error?.draftStep || 'trận thi đua'}${codeNote}. Bản nháp vẫn được giữ trên máy. Hãy kiểm tra tài khoản Admin đang đăng nhập.`;
             }
             return `Không thể lưu trận thi đua lên Supabase${codeNote}. Bản nháp vẫn được giữ trên máy; hãy kiểm tra kết nối và cấu hình Supabase rồi thử lại.`;
         },
@@ -554,6 +568,22 @@
             if (candidate.status === api.STATUS.ACTIVE) return this.startCompetition(candidate.id);
             if (candidate.status === api.STATUS.ENDED) return this.endCompetition(candidate.id);
 
+            const client = state.client;
+            const write = async (draftStep, operation) => {
+                await checkDraftSession(client);
+                try {
+                    return await operation();
+                } catch (error) {
+                    error.draftStep = draftStep;
+                    if (!client.auth?.refreshSession || !['401', '42501', 'PGRST301', 'PGRST303'].includes(String(error.code))) throw error;
+                    await checkDraftSession(client, true);
+                    try { return await operation(); }
+                    catch (retryError) { retryError.draftStep = draftStep; throw retryError; }
+                }
+            };
+
+            await checkDraftSession(client);
+
             const previousConfirmed = state.confirmedSnapshots.get(candidate.id) || null;
             const expectedVersion = previousConfirmed ? toNumber(previousConfirmed.version, null) : null;
 
@@ -581,17 +611,26 @@
                     questions: resolveQuestionsForTeam(candidate, team)
                 }))
             };
-            const atomicResponse = await state.client.rpc('team_competition_save_atomic', {
+            let atomicResponse = await client.rpc('team_competition_save_atomic', {
                 p_payload: atomicPayload,
                 p_expected_version: expectedVersion
             });
+            if (atomicResponse?.error && client.auth?.refreshSession && ['401', '42501', 'PGRST301', 'PGRST303'].includes(String(atomicResponse.error.code))) {
+                await checkDraftSession(client, true);
+                atomicResponse = await client.rpc('team_competition_save_atomic', {
+                    p_payload: atomicPayload,
+                    p_expected_version: expectedVersion
+                });
+            }
             const atomicRow = firstRow(atomicResponse?.data);
             if (atomicResponse?.error) {
                 const errCode = String(atomicResponse.error.code || '');
                 const errMsg = String(atomicResponse.error.message || '');
                 const missingAtomicRpc = ['PGRST202', '42883'].includes(errCode) && /team_competition_save_atomic/i.test(errMsg);
                 if (!missingAtomicRpc) {
-                    throw remoteError(atomicResponse.error);
+                    const thrown = remoteError(atomicResponse.error);
+                    thrown.draftStep = 'trận thi đua';
+                    throw thrown;
                 }
             } else if (atomicRow && atomicRow.atomic === true) {
                 const nextVersion = toNumber(atomicRow.version, candidate.version || 1);
@@ -613,8 +652,6 @@
             }
 
             // Fallback multi-step path when atomic RPC is not yet deployed on Supabase:
-            // Upsert competition header first; if any post-delete step fails, restore
-            // the last server-confirmed snapshot so teams/questions are never left wiped.
             const row = {
                 id: candidate.id,
                 name: candidate.name,
@@ -629,9 +666,9 @@
                 status: 'draft',
                 version: candidate.version || 1
             };
-            await requireResult(state.client.from('team_competitions').upsert(row, { onConflict: 'id' }));
+            await write('thông tin trận', () => requireResult(client.from('team_competitions').upsert(row, { onConflict: 'id' })));
             try {
-                await writeLegacySteps(candidate, true);
+                await writeLegacySteps(candidate, true, write);
                 if (candidate.status === api.STATUS.PREPARED) {
                     await this.prepareCompetition(candidate.id);
                     await this.syncRemote({ silent: true });
@@ -641,7 +678,7 @@
             } catch (stepError) {
                 if (previousConfirmed) {
                     try {
-                        await writeLegacySteps(previousConfirmed, false);
+                        await writeLegacySteps(previousConfirmed, false, write);
                         if (previousConfirmed.status === api.STATUS.PREPARED) {
                             await this.prepareCompetition(previousConfirmed.id);
                         }
