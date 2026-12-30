@@ -34,7 +34,7 @@ Object.assign(app.admin, {
         if (filters.className && filters.className !== '__unassigned__' && name !== filters.className) return false;
         if (filters.gender && user.gender !== filters.gender) return false;
         if (!this.matchesStudentDraftFilters(user)) return false;
-        return !filters.search || normalize([user.fullname, user.username, level, name, app.data.genderLabel?.(user.gender)].join(' ')).includes(normalize(filters.search));
+        return !filters.search || normalize([user.fullname, this.studentLogin?.(user) || user.username, level, name, app.data.genderLabel?.(user.gender)].join(' ')).includes(normalize(filters.search));
     },
     populateStudentDraftFilters() {
         const select = document.getElementById('admin-roster-filter-team');

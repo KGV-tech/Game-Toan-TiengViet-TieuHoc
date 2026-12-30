@@ -1,4 +1,27 @@
 const { test, expect } = require('@playwright/test');
+test('Đổi đăng nhập và mật khẩu giữ nguyên hồ sơ học sinh', async ({page})=>{
+  await openOfflineAdmin(page);
+  await page.evaluate(()=>{
+    window.supabase={};
+    window.alert=message=>window.lastNotice=message;
+    app.data.users=[{id:'s1',username:'hs01',fullname:'Học sinh thử',classlevel:'4',role:'student',approved:true}];
+    app.auth.manageStudentAccount=async payload=>{
+      if(payload.action==='update_profile') return {profile:app.data.users[0]};
+      if(payload.action==='update_login' && payload.username==='hs01' && payload.login==='hs02' && payload.password==='demo-123')
+        return {ok:true,login:'hs02'};
+      throw Error('unexpected');
+    };
+    app.admin.showAddPlayerForm('hs01');
+  });
+  await page.fill('#add-username','hs02');
+  await page.fill('#add-password','demo-123');
+  await page.evaluate(()=>app.admin.addPlayerSubmit('hs01'));
+  await expect(page.locator('.admin-student-card__meta')).toContainText('hs02');
+  await page.evaluate(()=>app.admin.showAddPlayerForm('hs01'));
+  await expect(page.locator('#add-username')).toHaveValue('hs02');
+  await expect(page.locator('#add-password')).toHaveValue('');
+});
+
 
 async function openOfflineAdmin(page) {
   const consoleErrors = [];

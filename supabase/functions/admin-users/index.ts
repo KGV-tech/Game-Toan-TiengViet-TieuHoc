@@ -73,10 +73,26 @@ Deno.serve(async (request) => {
   const className = normalizeClassName(rawClassName)
   const gender = rawGender || null
   const avatarKey = normalizeAvatarKey(rawAvatarKey) || 'boy-short'
+  // Keep game_users.username stable: assignments and competitions refer to it.
+  if (action === 'list_logins') {
+    const logins: Record<string,string> = {}
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({page, perPage: 500})
+      if (error) return json({error:'auth_lookup_failed'}, 500, origin)
+      for (const user of data.users) {
+        if (user.email?.endsWith('@game.local')) logins[user.id] = user.email.split('@')[0]
+      }
+      if (!data.nextPage || !data.users.length) break
+    }
+    return json({logins}, 200, origin)
+  }
   const username = normalizeUsername(body?.username)
   if (!validUsername(username)) return json({ error: 'invalid_username' }, 422, origin)
 
   if (action === 'create') {
+    if (username === 'admin') return json({error:'invalid_username'},422,origin)
+    const {data: reserved, error: lookup} = await admin.from('game_users').select('id').eq('username',username).maybeSingle()
+    if (lookup || reserved) return json({error:'auth_account_exists'},409,origin)
     if (!validFullname(fullname) || !validClasslevel(classlevel) || typeof password !== 'string' || password.length < 8 || !validClassName(rawClassName) || !validGender(rawGender) || !validAvatarKey(rawAvatarKey)) {
       return json({ error: 'invalid_student_data' }, 422, origin)
     }
@@ -92,7 +108,8 @@ Deno.serve(async (request) => {
       classlevel: String(classlevel), class_name: className || null, gender, avatar_key: avatarKey, role: 'student', approved: true, history: [], totalscore: 0, stars: 0, total_stars_earned: 0,
     }).select().single()
     if (profileError) {
-      await admin.auth.admin.deleteUser(created.user.id)
+      const {error: cleanupError} = await admin.auth.admin.deleteUser(created.user.id)
+      if (cleanupError) return json({error:'profile_cleanup_failed'},500,origin)
       return json({ error: 'profile_failed' }, 500, origin)
     }
     return json({ profile }, 200, origin)
@@ -127,10 +144,32 @@ Deno.serve(async (request) => {
     return updateError ? json({ error: 'profile_update_failed' }, 500, origin) : json({ profile: updatedProfile }, 200, origin)
   }
 
+  if (action === 'update_login') {
+    const login = normalizeUsername(body.login)
+    if (!validUsername(login) || login === 'admin') return json({error:'invalid_username'},422,origin)
+    if (password !== undefined && (typeof password !== 'string' || password.length < 8))
+      return json({error:'invalid_password'},422,origin)
+    const {data: student,error: lookup} = await admin.from('game_users')
+      .select('id,role,auth_user_id').eq('username',username).eq('id',body.student_id).maybeSingle()
+    if (lookup || student?.role?.toLowerCase() !== 'student' || !student.auth_user_id)
+      return json({error:'student_not_linked'},409,origin)
+    const {data: taken,error: check} = await admin.from('game_users').select('id').eq('username',login).neq('id',student.id).maybeSingle()
+    if (check || taken) return json({error:'auth_account_exists'},409,origin)
+    const {data: current,error: read} = await admin.auth.admin.getUserById(student.auth_user_id)
+    if (read || current.user?.email !== internalEmail(normalizeUsername(body.previous_login)))
+      return json({error:'login_changed'},409,origin)
+    const {data: saved,error} = await admin.auth.admin.updateUserById(student.auth_user_id,{
+      email:internalEmail(login),email_confirm:true,...(password === undefined ? {} : {password})
+    })
+    if (error || saved.user?.email !== internalEmail(login))
+      return json({error:error?.code==='email_exists' ? 'auth_account_exists':'login_update_failed'},409,origin)
+    return json({ok:true,login},200,origin)
+  }
+
   if (action === 'reset_password') {
     if (typeof password !== 'string' || password.length < 8) return json({ error: 'invalid_password' }, 422, origin)
-    const { data: profile } = await admin.from('game_users').select('auth_user_id').eq('username', username).maybeSingle()
-    if (!profile) return json({ error: 'student_not_found' }, 404, origin)
+    const { data: profile } = await admin.from('game_users').select('auth_user_id,role').eq('username', username).maybeSingle()
+    if (profile?.role?.toLowerCase() !== 'student') return json({ error: 'student_not_found' }, 404, origin)
 
     // Legacy profiles existed before Supabase Auth. The first teacher password reset
     // safely creates (or reconnects) that student's Auth account.
@@ -141,6 +180,9 @@ Deno.serve(async (request) => {
       const existingAuth = authUsers.users.find((user) => user.email?.toLowerCase() === email)
       let authUserId = existingAuth?.id
       if (authUserId) {
+        const { data: owner, error: check } = await admin.from('game_users')
+          .select('id').eq('auth_user_id', authUserId).maybeSingle()
+        if (check || owner) return json({error:'profile_link_failed'},409,origin)
         const { error } = await admin.auth.admin.updateUserById(authUserId, { password })
         if (error) return json({ error: 'reset_failed' }, 500, origin)
       } else {
