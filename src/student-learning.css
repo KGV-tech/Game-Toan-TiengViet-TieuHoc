@@ -8225,3 +8225,506 @@ html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view #ex
         font-size: 0.8rem !important;
     }
 }
+
+/* === BỘ GIAO DIỆN RIÊNG MÔN TIẾNG VIỆT LỚP 4 (TRÍCH ĐOẠN KHUNG XANH DƯƠNG + 3 DẠNG CÂU HỎI) === */
+html:not([data-theme="light"]) #game-play-view #game-question-container.question-box--vn-excerpt {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 0 10px !important;
+    padding: 12px 18px !important;
+    border: 2px solid #d4a149 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, #15436a 0%, #1b3b6f 54%, #293066 100%) !important;
+    color: #f8fafc !important;
+    text-align: left !important;
+    overflow: visible !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 238, 178, 0.34),
+        inset 0 0 0 1px rgba(56, 232, 255, 0.2),
+        0 6px 16px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-theme="light"] #game-play-view #game-question-container.question-box--vn-excerpt {
+    display: block !important;
+    text-align: left !important;
+    padding: 12px 18px !important;
+    background: linear-gradient(180deg, #e0f2fe 0%, #dbeafe 100%) !important;
+    border: 2px solid #3b82f6 !important;
+    color: #0f172a !important;
+}
+
+#game-play-view .vn-top-excerpt {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+#game-play-view .vn-top-excerpt__title {
+    text-align: center;
+    font-size: clamp(0.92rem, 1.15vw, 1.08rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fde047 !important;
+    margin-bottom: 2px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="light"] #game-play-view .vn-top-excerpt__title {
+    color: #1d4ed8 !important;
+    text-shadow: none;
+}
+
+#game-play-view .vn-top-excerpt__body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 28vh;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+}
+
+#game-play-view .vn-top-excerpt__para {
+    margin: 0;
+    font-size: clamp(0.92rem, 1.14vw, 1.08rem);
+    font-weight: 600;
+    line-height: 1.54;
+    color: #f8fafc !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="light"] #game-play-view .vn-top-excerpt__para {
+    color: #0f172a !important;
+    text-shadow: none;
+}
+
+#game-play-view .vn-top-excerpt__para--cloze {
+    line-height: 1.88;
+}
+
+/* 4 Ô trống trực tuyến trong đoạn văn Kéo thả */
+#game-play-view .vn-drop-slot-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 3px;
+    vertical-align: baseline;
+}
+
+#game-play-view .vn-drop-slot,
+#game-play-view .vn-drop-slot * {
+    text-transform: none !important;
+}
+
+#game-play-view .vn-drop-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 104px;
+    min-height: 30px;
+    padding: 2px 10px;
+    border: 2px dashed #fbbf24;
+    border-radius: 9px;
+    background: rgba(8, 25, 48, 0.78);
+    color: #fde68a;
+    font-size: clamp(0.86rem, 1.05vw, 1rem);
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+#game-play-view .vn-drop-slot:hover,
+#game-play-view .vn-drop-slot.is-dragover,
+#game-play-view .vn-drop-slot.is-targetable {
+    border-color: #34d399;
+    background: rgba(16, 85, 68, 0.85);
+    box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.32);
+}
+
+#game-play-view .vn-drop-slot.filled {
+    border-style: solid;
+    border-color: #f59e0b;
+    background: linear-gradient(180deg, #fef3c7, #fde68a);
+    color: #78350f !important;
+    text-shadow: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+#game-play-view .vn-drop-slot.filled * {
+    color: #78350f !important;
+}
+
+#game-play-view .vn-drop-slot__num {
+    font-size: 0.82em;
+    opacity: 0.92;
+}
+
+#game-play-view .vn-drop-slot.is-correct {
+    border-style: solid !important;
+    border-color: #22c55e !important;
+    background: linear-gradient(180deg, #dcfce7, #86efac) !important;
+    color: #064e3b !important;
+}
+
+#game-play-view .vn-drop-slot.is-correct * {
+    color: #064e3b !important;
+}
+
+#game-play-view .vn-drop-slot.is-wrong {
+    border-style: solid !important;
+    border-color: #f43f5e !important;
+    background: linear-gradient(180deg, #ffe4e6, #fda4af) !important;
+    color: #881337 !important;
+}
+
+#game-play-view .vn-drop-slot.is-wrong * {
+    color: #881337 !important;
+}
+
+#game-play-view .vn-slot-correction {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 7px;
+    background: #10b981;
+    color: #ffffff !important;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+/* Khung câu hỏi & lựa chọn phía dưới khung xanh dương */
+#game-play-view #game-options-container.vietnamese-practice {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+#game-play-view .vn-interaction-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border-radius: 15px;
+    border: 2px solid rgba(228, 178, 72, 0.68);
+    background: linear-gradient(145deg, rgba(13, 62, 49, 0.93), rgba(8, 40, 32, 0.96));
+    box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.18), 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="light"] #game-play-view .vn-interaction-card {
+    background: #f0fdf4;
+    border-color: #34d399;
+}
+
+#game-play-view .vn-question-lead {
+    margin: 0 0 10px;
+    font-size: clamp(0.96rem, 1.22vw, 1.14rem);
+    font-weight: 800;
+    line-height: 1.42;
+    color: #fef3c7;
+    text-align: left;
+}
+
+html[data-theme="light"] #game-play-view .vn-question-lead {
+    color: #064e3b;
+}
+
+/* 1. Dạng Trắc nghiệm (1 câu đơn · 3-4 phương án) */
+#game-play-view .vn-mcq-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+#game-play-view .vn-mcq-grid--stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+}
+
+#game-play-view .vn-choice-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 13px;
+    box-sizing: border-box;
+    border: 2px solid rgba(94, 234, 212, 0.45);
+    border-radius: 12px;
+    background: rgba(7, 34, 28, 0.92);
+    color: #ecfdf5;
+    font-size: clamp(0.9rem, 1.1vw, 1.04rem);
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+html[data-theme="light"] #game-play-view .vn-choice-card {
+    background: #ffffff;
+    border-color: #6ee7b7;
+    color: #0f172a;
+}
+
+#game-play-view .vn-choice-card:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #fbbf24;
+    background: rgba(16, 68, 54, 0.96);
+}
+
+#game-play-view .vn-choice-card__badge {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #fde047, #d97706);
+    color: #451a03;
+    font-weight: 900;
+    font-size: 0.9rem;
+}
+
+#game-play-view .vn-choice-card.selected {
+    border-color: #fbbf24 !important;
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.85), rgba(120, 53, 15, 0.92)) !important;
+    color: #fffbeb !important;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.36);
+}
+
+#game-play-view .vn-choice-card.correct {
+    border-color: #22c55e !important;
+    background: linear-gradient(135deg, rgba(21, 128, 61, 0.92), rgba(16, 94, 48, 0.96)) !important;
+    color: #ffffff !important;
+}
+
+#game-play-view .vn-choice-card.wrong {
+    border-color: #f43f5e !important;
+    background: linear-gradient(135deg, rgba(159, 18, 57, 0.9), rgba(112, 16, 44, 0.95)) !important;
+    color: #ffe4e6 !important;
+}
+
+/* 2. Dạng Kéo thả (4 ô từ ngữ bên dưới) */
+#game-play-view .vn-drag-tray {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 8px 0 2px;
+}
+
+#game-play-view .vn-drag-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 2px solid #fbbf24;
+    border-bottom-width: 4px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+    color: #451a03;
+    font-size: clamp(0.92rem, 1.12vw, 1.05rem);
+    font-weight: 800;
+    cursor: grab;
+    transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+}
+
+#game-play-view .vn-drag-tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(251, 191, 36, 0.32);
+}
+
+#game-play-view .vn-drag-tile.is-armed {
+    border-color: #34d399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.48);
+}
+
+#game-play-view .vn-drag-tile.is-placed {
+    opacity: 0.52;
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border-color: rgba(148, 163, 184, 0.5);
+    color: #cbd5e1;
+}
+
+#game-play-view .vn-drag-tile__grip {
+    font-weight: 900;
+    opacity: 0.65;
+}
+
+#game-play-view .vn-drag-tile__text {
+    flex: 1;
+    text-align: center;
+}
+
+#game-play-view .vn-drag-tile__slot-tag {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #fde047;
+}
+
+/* 3. Dạng Đúng/Sai (4 câu chọn Đ / S) */
+#game-play-view .vn-tf-list {
+    display: grid;
+    gap: 7px;
+}
+
+#game-play-view .vn-tf-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(110, 231, 183, 0.4);
+    background: rgba(7, 36, 29, 0.9);
+    color: #ecfdf5;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-row {
+    background: #ffffff;
+    border-color: #86efac;
+    color: #0f172a;
+}
+
+#game-play-view .vn-tf-row.is-correct {
+    border-color: #22c55e;
+    background: rgba(20, 83, 45, 0.52);
+}
+
+#game-play-view .vn-tf-row.is-wrong {
+    border-color: #f43f5e;
+    background: rgba(136, 19, 55, 0.42);
+}
+
+#game-play-view .vn-tf-row__num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(251, 191, 36, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.68);
+    color: #fde047;
+    font-size: 0.85rem;
+    font-weight: 900;
+}
+
+#game-play-view .vn-tf-row__text {
+    font-size: clamp(0.86rem, 1.05vw, 1rem);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#game-play-view .vn-tf-row__controls {
+    display: inline-flex;
+    gap: 6px;
+}
+
+#game-play-view .vn-tf-btn {
+    min-width: 40px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 2px solid rgba(148, 163, 184, 0.55);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    font-size: 0.92rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+#game-play-view .vn-tf-btn:hover:not(:disabled) {
+    border-color: #fbbf24;
+}
+
+#game-play-view .vn-tf-btn.selected {
+    border-color: #fbbf24 !important;
+    background: linear-gradient(180deg, #fbbf24, #d97706) !important;
+    color: #451a03 !important;
+}
+
+#game-play-view .vn-tf-btn.correct {
+    border-color: #22c55e !important;
+    background: linear-gradient(180deg, #4ade80, #16a34a) !important;
+    color: #052e16 !important;
+}
+
+#game-play-view .vn-tf-btn.wrong {
+    border-color: #f43f5e !important;
+    background: linear-gradient(180deg, #fb7185, #e11d48) !important;
+    color: #ffffff !important;
+}
+
+#game-play-view .vietnamese-feedback {
+    margin: 8px 0 0;
+    min-height: 0;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #fde68a;
+}
+
+#game-play-view .vietnamese-feedback:empty {
+    display: none;
+}
+
+.vn-preview-excerpt {
+    margin: 8px 0 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 2px solid #d4a149;
+    background: linear-gradient(135deg, #15436a 0%, #1b3b6f 55%, #293066 100%);
+    color: #f8fafc;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.vn-preview-excerpt__title {
+    text-align: center;
+    font-weight: 900;
+    color: #fde047;
+    margin-bottom: 4px;
+}
+
+@media (max-height: 760px) and (min-width: 769px) {
+    #game-play-view #game-question-container.question-box--vn-excerpt {
+        padding: 9px 14px !important;
+        margin-bottom: 7px !important;
+    }
+    #game-play-view .vn-top-excerpt__body {
+        max-height: 24vh;
+    }
+    #game-play-view .vn-top-excerpt__para {
+        font-size: 0.9rem;
+        line-height: 1.46;
+    }
+    #game-play-view .vn-interaction-card {
+        padding: 9px 13px;
+    }
+    #game-play-view .vn-question-lead {
+        margin-bottom: 7px;
+        font-size: 0.94rem;
+    }
+    #game-play-view .vn-choice-card,
+    #game-play-view .vn-drag-tile {
+        min-height: 38px;
+        padding: 6px 11px;
+    }
+    #game-play-view .vn-tf-row {
+        padding: 5px 10px;
+    }
+    #game-play-view .vn-tf-btn {
+        height: 30px;
+    }
+}
+
+@media (max-width: 768px) {
+    #game-play-view .vn-mcq-grid,
+    #game-play-view .vn-drag-tray {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
