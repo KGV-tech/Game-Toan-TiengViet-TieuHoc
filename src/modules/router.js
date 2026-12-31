@@ -20,6 +20,7 @@
         './public/ui/temple_corner_gem.webp',
         './public/ui/golden_score_gear.webp',
         './public/ui/cat_rune_halo.webp',
+        './public/ui/cat_rune_halo_tv.webp',
         './public/ui/play_left_chamber.webp',
         './public/ui/play_left_chamber_tv.webp',
         './public/vietnamese_adventure_bg.webp',

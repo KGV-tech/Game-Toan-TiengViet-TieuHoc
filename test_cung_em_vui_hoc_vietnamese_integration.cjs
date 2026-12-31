@@ -21,6 +21,7 @@ const requiredAssets = [
   ['public/map_scifi_adventure_v2.webp', 300_000],
   ['public/vietnamese_adventure_bg.webp', 300_000],
   ['public/ui/play_left_chamber_tv.webp', 120_000],
+  ['public/ui/cat_rune_halo_tv.webp', 120_000],
   ['public/stations-v3/toan-hoc.png', 90_000],
   ['public/stations-v3/tieng-viet.png', 90_000],
   ['public/stations-v3/luyen-de.png', 90_000],
@@ -41,6 +42,17 @@ assert.match(learnCss, /#game-screen\.theme-vietnamese #game-config-view:has\(\.
 assert.match(learnCss, /#game-screen\.theme-vietnamese #game-play-view \.play-left[\s\S]*?play_left_chamber_tv\.webp/);
 assert.match(learnCss, /#game-play-view:not\(\.team-competition-leader-mode\) #play-cat-img[\s\S]*?bottom:\s*25%\s*!important/);
 assert.match(learnCss, /#game-play-view \.cat-wrapper::before[\s\S]*?bottom:\s*36\.5%\s*!important/);
+
+
+// 3b. Regression guards: centered .play-left track (zero flex-start left shift), golden-emerald Vietnamese gear, and clickable "Về bản đồ" above daily overlay
+assert.match(learnCss, /#game-play-view \.play-left\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;[\s\S]*?justify-content:\s*stretch\s*!important;/);
+assert.match(learnCss, /#game-play-view \.player-info-card--game\s*\{[\s\S]*?width:\s*100%\s*!important;[\s\S]*?max-width:\s*none\s*!important;/);
+assert.match(learnCss, /#game-screen\.theme-vietnamese #game-play-view \.cat-wrapper::before\s*\{[\s\S]*?cat_rune_halo_tv\.webp/);
+assert.doesNotMatch(learnCss, /hue-rotate\(-28deg\)/);
+assert.match(learnCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-hud\s*\{[\s\S]*?z-index:\s*50\s*!important;[\s\S]*?pointer-events:\s*none\s*!important;/);
+assert.match(learnCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-hud \.student-learning-back-map\s*\{[\s\S]*?z-index:\s*55\s*!important;/);
+assert.match(learnCss, /#game-config-view \.student-learning-shell--mockup\[data-view="daily"\] \.student-learning-screen--daily\s*\{[\s\S]*?z-index:\s*10\s*!important;[\s\S]*?pointer-events:\s*none\s*!important;/);
+assert.match(mainSrc, /_delegatedBackMapBound/);
 
 // 4. Full 62-lesson Grade 4 Vietnamese (32 HK1 + 30 HK2) curriculum & generator verification
 const sandbox = { globalThis: null, console, Math, Object, Array, Set, Map, Number, String, Boolean, RegExp, Error, JSON, structuredClone };

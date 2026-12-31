@@ -3641,7 +3641,21 @@ const app = {
             container.querySelectorAll('[data-learning-entry]').forEach(button => {
                 button.addEventListener('click', () => this.selectLearningEntry(button.dataset.learningEntry));
             });
-            container.querySelector('[data-learning-back-map]')?.addEventListener('click', () => app.router.open('map-screen'));
+            container.querySelector('[data-learning-back-map]')?.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                app.router.open('map-screen');
+            });
+            const cfgRoot = document.getElementById('game-config-view');
+            if (cfgRoot && !cfgRoot._delegatedBackMapBound) {
+                cfgRoot._delegatedBackMapBound = true;
+                cfgRoot.addEventListener('click', event => {
+                    if (event.target.closest?.('[data-learning-back-map]')) {
+                        event.preventDefault();
+                        app.router.open('map-screen');
+                    }
+                });
+            }
             container.querySelector('[data-bridge-switch-subject]')?.addEventListener('click', event => {
                 const nextSub = event.currentTarget.dataset.bridgeSwitchSubject;
                 if (nextSub) this.openConfig(nextSub);
