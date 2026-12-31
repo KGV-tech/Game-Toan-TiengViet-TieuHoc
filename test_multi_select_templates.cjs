@@ -43,7 +43,7 @@ for(const lesson of [41,43,44]) {
   }
 }
 
-const fs=require('node:fs');require('./src/modules/constants');
+const fs=require('node:fs');require('./src/modules/constants');require('./src/modules/curriculum-pack-g4-vietnamese');require('./src/question-templates/multi-select-vietnamese');
 const sql=fs.readFileSync('supabase/migrations/20261009_question_templates_multi_select.sql','utf8');
 const migrationRows=JSON.parse(sql.match(/\$selection_seed\$(\[[\s\S]*?\])\$selection_seed\$/)[1]);
 assert.equal(migrationRows.length,270);assert(migrationRows.every(row=>row.name.length<=120));

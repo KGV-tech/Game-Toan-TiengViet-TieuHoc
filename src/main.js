@@ -818,7 +818,7 @@ const app = {
                 }
             }
             const registry = window.CompleteTableTemplates?.templateIds.includes(template?.generator_key) ? window.CompleteTableTemplates : window.MultiSelectTemplates?.templateIds.includes(template?.generator_key) ? window.MultiSelectTemplates : app.data.normalizeQuestionPart(template?.subject) === app.data.normalizeQuestionPart('Tiếng Việt')
-                ? window.Grade4VietnameseTemplates
+                ? (window.Grade4VietnameseHK2?.templateIds.includes(template?.generator_key) ? window.Grade4VietnameseHK2 : window.Grade4VietnameseTemplates)
                 : window.Grade4MathHK2?.templateIds.includes(template?.generator_key) ? window.Grade4MathHK2 : window.Grade4MathTemplates;
             if (!registry?.templateIds?.includes(template?.generator_key)) return null;
             try {
@@ -1022,7 +1022,7 @@ const app = {
             if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.validate(question);
             if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.validate(question);
             if (question?.authoringPlan) return window.AuthoringPlan.validateQuestion(question);
-            if (question?.quickPractice) return window.Grade4VietnameseTemplates.validateQuestion(question);
+            if (question?.quickPractice) return window.Grade4VietnameseHK2?.templateIds.includes(question?.templateId) ? window.Grade4VietnameseHK2.validateQuestion(question) : window.Grade4VietnameseTemplates.validateQuestion(question);
             const duplicateError = this.validateQuestionSubquestions(question);
             if (duplicateError) return duplicateError;
             const count = this.getQuestionAnswerCount(question);
@@ -3157,7 +3157,9 @@ const app = {
             this.state.examId = null;
             this.state.questId = null;
 
-            document.getElementById('game-config-title').textContent = subject === 'math' ? 'VUI HỌC TOÁN' : 'VUI HỌC TIẾNG VIỆT';
+            document.getElementById('game-config-title').textContent = subject === 'math' ? 'CÙNG EM VUI HỌC · TOÁN' : 'CÙNG EM VUI HỌC · TIẾNG VIỆT';
+            const practiceBrand = document.querySelector('#game-practice-status strong');
+            if (practiceBrand) practiceBrand.textContent = subject === 'math' ? 'LUYỆN TOÁN · LỚP 4' : 'LUYỆN TIẾNG VIỆT · LỚP 4';
 
             const isAdmin = app.data.currentUser && app.data.currentUser.role?.toLowerCase() === 'admin';
             const adminSelector = document.getElementById('admin-class-selector');
@@ -3539,7 +3541,7 @@ const app = {
             const studentAvatarMarkup = studentAvatar.image
                 ? `<img class="student-learning-hud__avatar player-info-card__avatar" src="${studentAvatar.image}" alt="Avatar ${esc(studentAvatar.label)}">`
                 : `<span class="student-learning-hud__avatar player-info-card__avatar avatar-art avatar-art--${studentAvatar.key}" role="img" aria-label="Avatar ${esc(studentAvatar.label)}"></span>`;
-            const brandTitle = subjectLabel === 'Toán' ? 'VUI HỌC TOÁN' : 'VUI HỌC TIẾNG VIỆT';
+            const brandTitle = subjectLabel === 'Toán' ? 'CÙNG EM VUI HỌC · TOÁN' : 'CÙNG EM VUI HỌC · TIẾNG VIỆT';
             const brandTitleMarkup = subjectLabel === 'Toán'
                 ? '<img class="student-learning-hud__brand-image" src="./public/student-learning-title-math.png" alt="Vui học Toán">'
                 : subjectLabel === 'Tiếng Việt'
@@ -3565,9 +3567,22 @@ const app = {
                   ${expanded ? '' : '<button type="button" class="student-learning-back-map" data-learning-back-map aria-label="Về bản đồ"><span aria-hidden="true">←</span> Về bản đồ</button>'}
                 </header>`;
             const achievementsOpen = !expanded && container.dataset.achievementsOpen === 'true';
+            const isVietnameseLobby = this.state.subject === 'vietnamese';
+            const bridgeTargetSubject = isVietnameseLobby ? 'math' : 'vietnamese';
+            const bridgeSwitchLabel = isVietnameseLobby ? 'Di chuyển sang Luyện Toán' : 'Di chuyển sang Luyện Tiếng Việt';
+            const bridgeButtonMarkup = `
+                  <button type="button"
+                    class="student-learning-bridge-switch student-learning-bridge-switch--${isVietnameseLobby ? 'to-math' : 'to-vietnamese'}"
+                    data-bridge-switch-subject="${bridgeTargetSubject}"
+                    aria-label="${bridgeSwitchLabel}">
+                    ${isVietnameseLobby
+                        ? `<span class="student-learning-bridge-switch__arrow" aria-hidden="true">⬅</span><span class="student-learning-bridge-switch__label">${bridgeSwitchLabel}</span>`
+                        : `<span class="student-learning-bridge-switch__label">${bridgeSwitchLabel}</span><span class="student-learning-bridge-switch__arrow" aria-hidden="true">➔</span>`}
+                  </button>`;
             const dailyScreenMarkup = `
                 <section class="student-learning-screen student-learning-screen--daily" aria-labelledby="student-learning-title">
                   <h2 id="student-learning-title" class="student-learning-screen__title">Hôm nay mình học gì?</h2>
+                  ${bridgeButtonMarkup}
 
                   <div class="student-learning-sand-signs" role="group" aria-label="Bảng thông tin luyện tập">
                     <button type="button" class="student-learning-sand-sign student-learning-sand-sign--achievements" data-achievements-toggle aria-haspopup="dialog" aria-expanded="${achievementsOpen ? 'true' : 'false'}" aria-controls="student-learning-achievements-modal" aria-label="Thành tích hôm nay">
@@ -3627,6 +3642,10 @@ const app = {
                 button.addEventListener('click', () => this.selectLearningEntry(button.dataset.learningEntry));
             });
             container.querySelector('[data-learning-back-map]')?.addEventListener('click', () => app.router.open('map-screen'));
+            container.querySelector('[data-bridge-switch-subject]')?.addEventListener('click', event => {
+                const nextSub = event.currentTarget.dataset.bridgeSwitchSubject;
+                if (nextSub) this.openConfig(nextSub);
+            });
             container.querySelectorAll('[data-learning-group-jump]').forEach(button => {
                 button.addEventListener('click', () => {
                     const target = Array.from(container.querySelectorAll('[data-learning-group]'))
@@ -3833,7 +3852,12 @@ const app = {
             }
 
             let pool = app.data.libraryQuestions.filter(q => {
-                if (clLevel === '4' && this.state.subject === 'vietnamese' && window.Grade4VietnameseTemplates.validateQuestion(q)) return false;
+                if (clLevel === '4' && this.state.subject === 'vietnamese') {
+                    const vnInvalid = window.Grade4VietnameseHK2?.templateIds.includes(q?.templateId)
+                        ? window.Grade4VietnameseHK2.validateQuestion(q)
+                        : window.Grade4VietnameseTemplates.validateQuestion(q);
+                    if (vnInvalid) return false;
+                }
                 const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
                 const matchSubject = same(q.subject, mappedSubject);
                 const matchClass = same(String(q.classlevel || '').replace(/^Lớp\s*/i, ''), clLevel);
@@ -3920,16 +3944,33 @@ const app = {
             // tập không bị trống; chúng không ghi dữ liệu lên server.
             if (clLevel === '4' && this.state.subject === 'vietnamese') {
                 const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
-                dynamicTemplates = (window.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []).filter(template => {
+                const hk1VnTemplates = (window.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []).filter(template => {
                     const selectedTopic = this.state.selectedTopics.find(topic => same(template.topic, topic));
                     return Boolean(selectedTopic) && (!selectedLessonId || same(template.lesson, selectedLessonId));
                 });
-                // Practice uses parameter templates; persisted fixed questions remain
-                // available for old exams but do not dilute the generated round.
-                pool = window.VietnameseParameterHistory.createRound(dynamicTemplates, this.questionsPerRound,
-                    window.VietnameseParameterHistory.load(app.data.currentUser));
-                const selectionQuestions = window.MultiSelectTemplates.generateRound(selectionTemplates, pool.length ? 1 : this.questionsPerRound);
-                pool.splice(Math.max(0, pool.length - selectionQuestions.length), selectionQuestions.length, ...selectionQuestions);
+                const hk2VnTemplates = (window.Grade4VietnameseHK2?.getDefaultTemplates?.() || []).filter(template => {
+                    const selectedTopic = this.state.selectedTopics.find(topic => same(template.topic, topic));
+                    return Boolean(selectedTopic) && (!selectedLessonId || same(template.lesson, selectedLessonId));
+                });
+                dynamicTemplates = [...hk1VnTemplates, ...hk2VnTemplates];
+                if (hk1VnTemplates.length > 0) {
+                    pool = window.VietnameseParameterHistory.createRound(hk1VnTemplates, this.questionsPerRound,
+                        window.VietnameseParameterHistory.load(app.data.currentUser));
+                } else if (hk2VnTemplates.length > 0 && window.Grade4VietnameseHK2) {
+                    const hk2Variants = hk2VnTemplates.flatMap(t => window.Grade4VietnameseHK2.getQuestionVariants(t.generator_key, t.config));
+                    for (let i = hk2Variants.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [hk2Variants[i], hk2Variants[j]] = [hk2Variants[j], hk2Variants[i]];
+                    }
+                    pool = hk2Variants.slice(0, this.questionsPerRound);
+                }
+                const selectionTargetCount = pool.length ? Math.max(1, this.questionsPerRound - pool.length + 1) : this.questionsPerRound;
+                const selectionQuestions = window.MultiSelectTemplates.generateRound(selectionTemplates, Math.min(this.questionsPerRound, selectionTargetCount));
+                if (pool.length >= this.questionsPerRound && selectionQuestions.length > 0) {
+                    pool.splice(pool.length - 1, 1, selectionQuestions[0]);
+                } else {
+                    pool.push(...selectionQuestions.slice(0, Math.max(0, this.questionsPerRound - pool.length)));
+                }
                 dynamicTemplates = [];
                 const seenVerified = new Set();
                 pool = pool.filter(question => {

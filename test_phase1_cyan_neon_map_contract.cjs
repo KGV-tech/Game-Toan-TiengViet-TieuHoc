@@ -7,7 +7,7 @@ const main = require('./scripts/read-app-source.cjs')(__dirname);
 const router = fs.readFileSync('src/modules/router.js', 'utf8');
 
 // 1. Original Vietnamese wording & student rank titles preserved 100% (no "Thợ máy" or cheesy gear slogans)
-assert.match(html, /<title>Vui Học Toán · Lớp 4<\/title>/);
+assert.match(html, /<title>Cùng Em Vui Học · Lớp 4<\/title>/);
 assert.match(html, /<h2 class="login-heading">Đăng nhập để bắt đầu<\/h2>/);
 assert.match(html, /<h2 class="register-heading">Đăng ký tài khoản<\/h2>/);
 assert.match(html, /<legend>Chọn Avatar<\/legend>/);
@@ -29,18 +29,21 @@ assert.match(phase1Css, /#register-screen \.register-panel[\s\S]*?max-width:\s*9
 assert.doesNotMatch(phase1Css, /#game-play-view\s+\.question-box|#exam-play-screen|#admin-compose-screen/);
 
 // 4. Map: Aspect-ratio-locked 4 pedestal 3D models (0.0px drift across 2.1:1, 16:9, 4:3), no map Mèo Máy, 50% Guide book, 2x banner
-assert.match(html, /class="station station-math[^"]*"[^>]*style="top:\s*50\.16%;\s*left:\s*51\.2%;"/);
+assert.match(html, /class="station station-math[^"]*"[^>]*style="top:\s*33\.63%;\s*left:\s*35\.83%;"/);
+assert.match(html, /class="station station-vietnamese[^"]*"[^>]*style="top:\s*41\.29%;\s*left:\s*77\.96%;"/);
 assert.match(phase1Css, /--map-scale:\s*max\(calc\(100vw\s*\/\s*1672\),\s*calc\(100vh\s*\/\s*941\)\)/);
 assert.match(phase1Css, /#map-screen \.map-v2 \.map-bg\s*\{[\s\S]*?object-position:\s*50%\s*25%\s*!important/);
-assert.match(phase1Css, /#map-screen \.map-v2 \.station-math\s*\{[\s\S]*?--px:\s*856;[\s\S]*?--py:\s*472;/);
+assert.match(phase1Css, /#map-screen \.map-v2 \.station-math\s*\{[\s\S]*?--px:\s*599;[\s\S]*?--py:\s*316\.5;/);
+assert.match(phase1Css, /#map-screen \.map-v2 \.station-vietnamese\s*\{[\s\S]*?--px:\s*1303\.5;[\s\S]*?--py:\s*388\.5;/);
 assert.match(phase1Css, /#map-screen \.admin-map-actions\s*\{[\s\S]*?justify-items:\s*end\s*!important/);
-assert.match(html, /<span>Luyện tập<\/span>/);
+assert.match(html, /<span>Luyện Toán<\/span>/);
+assert.match(html, /<span>Luyện Tiếng Việt<\/span>/);
 assert.match(html, /id="exam-station-label"[^>]*>Giải đề<\/span>/);
 assert.match(main, /stationLabel\.textContent = admin \? 'Soạn Đề' : 'Giải đề'/);
 assert.match(html, /id="map-cat-wrapper"[^>]*hidden/);
 assert.match(router, /catWrapper\.hidden \|\| getComputedStyle\(catWrapper\)\.display === 'none'/);
 assert.match(phase1Css, /\.station:not\(\.station-guide\):is\(:hover, :focus-visible, :active, \.is-region-hovered\) \.station-img/);
-assert.match(html, /class="map-title__text">Vui Học Toán<\/span><strong class="map-title__grade">Lớp 4<\/strong>/);
+assert.match(html, /class="map-title__text">Cùng Em Vui Học<\/span><strong class="map-title__grade">Lớp 4<\/strong>/);
 
 // 5. Shop / Pets / Lucky Wheel safely vaulted without deleting data
 assert.ok(fs.existsSync('archive/shop-pets-lucky-vault/README.md'));

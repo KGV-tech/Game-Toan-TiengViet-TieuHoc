@@ -1,7 +1,7 @@
 {
   "name": "game-lop5",
   "version": "1.0.0",
-  "description": "Hành Trình Tri Thức · Chuyên đề Toán Lớp 4 (kèm kho bảo quản đa khối lớp)",
+  "description": "Cùng Em Vui Học · Lớp 4 (Toán & Tiếng Việt, kèm kho bảo quản đa khối lớp)",
   "main": "index.html",
   "directories": {
     "doc": "docs"

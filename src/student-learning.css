@@ -8002,3 +8002,188 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
         font-size: 0.8rem !important;
     }
 }
+
+
+/* ==========================================================================
+   Cùng Em Vui Học · Lớp 4 — Sảnh Rừng Cây Cổ Thụ, Nút Cầu 2 Chiều & Giao Diện Làm Bài Tiếng Việt
+   ========================================================================== */
+
+/* 1. Sảnh Luyện Tiếng Việt: Nền Rừng Cây Cổ Thụ có lối vào phát sáng, giữ chung 100% bố cục nội dung với Sảnh Toán */
+#game-screen.theme-vietnamese #game-config-view:has(.student-learning-shell--mockup) {
+    background: #08281f url('../public/vietnamese_adventure_bg.webp') center / cover no-repeat !important;
+}
+
+/* 2. Nút di chuyển qua cây cầu giữa 2 Sảnh ("Di chuyển sang Luyện Tiếng Việt" <-> "Di chuyển sang Luyện Toán") */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch {
+    position: fixed !important;
+    top: 45% !important;
+    transform: translateY(-50%) !important;
+    z-index: 38 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: clamp(8px, 0.9vw, 14px) !important;
+    padding: clamp(7px, 0.85vh, 11px) clamp(14px, 1.3vw, 20px) !important;
+    border: 3px solid #f5bc42 !important;
+    border-radius: 999px !important;
+    color: #fef9c3 !important;
+    font-family: inherit !important;
+    font-size: clamp(0.84rem, 1.08vw, 1.08rem) !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.78) !important;
+    transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 200ms ease, filter 200ms ease !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch--to-vietnamese {
+    right: clamp(14px, 1.8vw, 32px) !important;
+    left: auto !important;
+    background: linear-gradient(180deg, rgba(16, 126, 98, 0.96) 0%, rgba(8, 78, 60, 0.98) 100%) !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(110, 245, 216, 0.55),
+        0 0 20px rgba(16, 185, 129, 0.52),
+        0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch--to-math {
+    left: clamp(14px, 1.8vw, 32px) !important;
+    right: auto !important;
+    background: linear-gradient(180deg, rgba(16, 102, 160, 0.96) 0%, rgba(8, 58, 98, 0.98) 100%) !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(125, 224, 255, 0.55),
+        0 0 20px rgba(56, 189, 248, 0.52),
+        0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch:hover,
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch:focus-visible {
+    transform: translateY(calc(-50% - 3px)) scale(1.04) !important;
+    filter: brightness(1.1) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch__arrow {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: clamp(28px, 2.3vw, 36px) !important;
+    height: clamp(28px, 2.3vw, 36px) !important;
+    border-radius: 50% !important;
+    border: 2px solid #fef9c3 !important;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+    color: #ffffff !important;
+    font-size: clamp(0.92rem, 1.15vw, 1.15rem) !important;
+    flex-shrink: 0 !important;
+}
+
+/* 3. Giao diện Làm Bài Tiếng Việt: Cùng bố cục 3 cột như Toán, đổi nền Vòm Rừng Cổ Thụ & bảng màu Xanh Rừng Ngọc – Hổ Phách */
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view,
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view > .station-shell {
+    background-color: #06221b !important;
+    background-image:
+        radial-gradient(circle at 50% 18%, rgba(20, 118, 90, 0.34) 0%, rgba(6, 34, 27, 0.96) 68%),
+        linear-gradient(180deg, #092c23 0%, #051c16 100%) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-left {
+    background-color: #082920 !important;
+    background-image: url('../public/ui/play_left_chamber_tv.webp') !important;
+    background-position: center !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+    border-color: rgba(228, 178, 72, 0.78) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .cat-wrapper::before {
+    filter: hue-rotate(-28deg) saturate(1.14) drop-shadow(0 0 18px rgba(52, 211, 153, 0.42)) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .speech-bubble {
+    background: linear-gradient(180deg, rgba(11, 68, 52, 0.96), rgba(7, 46, 36, 0.98)) !important;
+    border-color: #e4b248 !important;
+    color: #a7f3d0 !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .player-info-card--game {
+    background: linear-gradient(145deg, rgba(12, 74, 58, 0.94), rgba(6, 42, 33, 0.96)) !important;
+    border-color: rgba(110, 231, 183, 0.62) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-center,
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-right {
+    background: linear-gradient(180deg, rgba(8, 42, 33, 0.92) 0%, rgba(5, 27, 21, 0.96) 100%) !important;
+    border-color: rgba(228, 178, 72, 0.72) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .game-question-progress {
+    background: linear-gradient(180deg, rgba(10, 56, 44, 0.94), rgba(6, 34, 27, 0.96)) !important;
+    border-color: rgba(228, 178, 72, 0.72) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .game-question-progress::before {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 52%, rgba(52, 211, 153, 0.25) 100%) !important;
+}
+
+/* Khung đoạn đọc ngữ liệu Tiếng Việt đồng bộ thẩm mỹ Rừng Ngọc */
+#game-play-view .vietnamese-passage {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 0 10px !important;
+    padding: 12px 18px !important;
+    border: 2px solid rgba(228, 178, 72, 0.72) !important;
+    border-radius: 15px !important;
+    background: linear-gradient(145deg, rgba(14, 68, 54, 0.94), rgba(9, 46, 37, 0.96)) !important;
+    color: #ecfdf5 !important;
+    font-size: clamp(0.95rem, 1.18vw, 1.12rem) !important;
+    line-height: 1.55 !important;
+    box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.22), 0 6px 14px rgba(0, 0, 0, 0.26) !important;
+}
+
+html[data-theme="light"] #game-play-view .vietnamese-passage {
+    background: linear-gradient(145deg, #ecfdf5, #d1fae5) !important;
+    border-color: #10b981 !important;
+    color: #064e3b !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion {
+    background: linear-gradient(145deg, rgba(15, 72, 58, 0.92), rgba(9, 46, 37, 0.95)) !important;
+    border-color: rgba(110, 231, 183, 0.56) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-0 {
+    background: linear-gradient(145deg, rgba(68, 52, 28, 0.92), rgba(44, 34, 18, 0.95)) !important;
+    border-color: rgba(245, 184, 72, 0.68) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-2 {
+    background: linear-gradient(145deg, rgba(20, 82, 76, 0.92), rgba(12, 52, 48, 0.95)) !important;
+    border-color: rgba(94, 234, 212, 0.62) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-3 {
+    background: linear-gradient(145deg, rgba(46, 68, 34, 0.92), rgba(28, 44, 20, 0.95)) !important;
+    border-color: rgba(190, 242, 100, 0.58) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion__option:not(.selected):not(.correct):not(.wrong) {
+    background: rgba(8, 40, 32, 0.92) !important;
+    border-color: rgba(74, 154, 124, 0.58) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view #exit-game-btn {
+    background: linear-gradient(180deg, rgba(16, 108, 84, 0.92), rgba(8, 62, 48, 0.96)) !important;
+    border-color: rgba(110, 231, 183, 0.72) !important;
+}
+
+@media (max-height: 560px) {
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch {
+        top: 43% !important;
+        padding: 5px 11px !important;
+        font-size: 0.76rem !important;
+        border-width: 2px !important;
+    }
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch__arrow {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 0.8rem !important;
+    }
+}

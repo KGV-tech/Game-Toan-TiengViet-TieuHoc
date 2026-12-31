@@ -21,6 +21,8 @@
         './public/ui/golden_score_gear.webp',
         './public/ui/cat_rune_halo.webp',
         './public/ui/play_left_chamber.webp',
+        './public/ui/play_left_chamber_tv.webp',
+        './public/vietnamese_adventure_bg.webp',
         './public/ui/plaque_section_header.webp',
         './public/ui/result_sun_crest.webp',
         './public/ui/stone_pedestal_plinth.webp',
