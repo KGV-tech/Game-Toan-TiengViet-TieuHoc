@@ -8728,3 +8728,161 @@ html[data-theme="light"] #game-play-view .vn-tf-row {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* === HOTFIX AUDIT LAYOUT & WEBKIT COMPATIBILITY (B07 ANGLE VISUAL, WEEKLY METEOR 31, SR-ONLY WIDTH) === */
+#game-play-view .play-center--four-part-mc:has(.multi-choice-subquestion--visual) .multi-choice-subquestions {
+    gap: 5px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual {
+    padding: 4px 10px !important;
+    row-gap: 2px !important;
+    column-gap: 10px !important;
+    overflow: hidden;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual h3 {
+    margin: 0 0 2px !important;
+    font-size: clamp(0.84rem, 1.12vw, 0.98rem) !important;
+    line-height: 1.16 !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__visual {
+    margin: 0 !important;
+    padding: 2px 4px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__visual svg {
+    max-height: 78px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__options {
+    gap: 4px 6px !important;
+    align-content: center !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__option {
+    min-height: 26px !important;
+    padding: 2px 7px !important;
+    font-size: clamp(0.76rem, 0.98vw, 0.9rem) !important;
+    line-height: 1.12 !important;
+}
+
+#treasure-modal .weekly-body > .weekly-random-result,
+html[data-theme="light"] #treasure-modal .weekly-body > .weekly-random-result {
+    border: 0 !important;
+    border-top-width: 0 !important;
+    box-shadow: none !important;
+}
+
+#game-play-view #game-progress-copy {
+    max-width: 1px !important;
+    overflow: hidden !important;
+}
+
+/* === BỔ SUNG ĐẦY ĐỦ GIAO DIỆN SÁNG (LIGHT MODE), QUY TẮC STICK V/X & KÉO THẢ CẢM ỨNG TIẾNG VIỆT === */
+html[data-theme="light"] #game-play-view .vn-choice-card:hover:not(:disabled) {
+    background: #ecfdf5;
+    border-color: #059669;
+    color: #064e3b;
+}
+
+html[data-theme="light"] #game-play-view .vn-drop-slot {
+    background: #ffffff;
+    border-color: #2563eb;
+    color: #1e3a8a;
+}
+
+html[data-theme="light"] #game-play-view .vn-drop-slot:hover,
+html[data-theme="light"] #game-play-view .vn-drop-slot.is-dragover,
+html[data-theme="light"] #game-play-view .vn-drop-slot.is-targetable {
+    background: #dcfce7;
+    border-color: #059669;
+    color: #064e3b;
+}
+
+html[data-theme="light"] #game-play-view .vn-drag-tile.is-placed {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #475569;
+    opacity: 0.72;
+}
+
+html[data-theme="light"] #game-play-view .vn-drag-tile__slot-tag {
+    color: #b45309;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-row__num {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #92400e;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-row.is-correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #064e3b;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-row.is-wrong {
+    background: #ffe4e6;
+    border-color: #e11d48;
+    color: #881337;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-btn {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+html[data-theme="light"] #game-play-view .vietnamese-feedback {
+    color: #065f46;
+}
+
+html[data-theme="light"] #game-play-view .vietnamese-feedback.is-wrong {
+    color: #9f1239;
+}
+
+html[data-theme="light"] #game-play-view .vietnamese-feedback.is-partial {
+    color: #92400e;
+}
+
+/* Quy tắc stick V/X đồng bộ cho nút Đúng/Sai Tiếng Việt */
+#game-play-view .vn-tf-btn.selected.correct::after {
+    content: " ✔️";
+    font-size: 0.84em;
+}
+
+#game-play-view .vn-tf-btn.selected.wrong::after {
+    content: " ❌";
+    font-size: 0.84em;
+}
+
+#game-play-view .vn-tf-btn:not(.selected).correct {
+    border: 2px dashed #22c55e !important;
+    background: rgba(34, 197, 94, 0.16) !important;
+    color: #86efac !important;
+}
+
+html[data-theme="light"] #game-play-view .vn-tf-btn:not(.selected).correct {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+}
+
+.vn-touch-drag-ghost {
+    position: fixed;
+    z-index: 99999;
+    transform: translate(-50%, -65%);
+    pointer-events: none;
+    padding: 8px 16px;
+    border-radius: 12px;
+    border: 2px solid #f59b0b;
+    background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+    color: #451a03;
+    font-family: 'Nunito', system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+}

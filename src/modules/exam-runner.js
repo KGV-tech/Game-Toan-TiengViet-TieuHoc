@@ -40,7 +40,7 @@
             if (question?.type === 'Chọn nhiều Đúng/Sai') return 'Chọn nhiều Đúng/Sai';
             if (Array.isArray(question?.comparisonRows)) return 'Kéo thả';
             if (Array.isArray(question?.sequenceRounds) || question?.templateId === 'number.natural_sequence') return 'Chuỗi Quy luật';
-            if (Array.isArray(question?.statements)) return 'Đúng/Sai';
+            if (Array.isArray(question?.statements) || Array.isArray(question?.vnStatements)) return 'Đúng/Sai';
             const type = String(question.type || 'Trắc nghiệm').trim().normalize('NFC');
             if (type.includes('Đúng/Sai')) return 'Đúng/Sai';
             if (type.includes('So sánh')) return 'So sánh';
@@ -56,18 +56,52 @@
         renderSimpleChoices(index, choices) {
             return choices.map(choice => `<label class="exam-opt-label"><input type="radio" name="exam_q_${index}" value="${app.data.sanitizeHTML(choice)}"> ${app.data.sanitizeHTML(choice)}</label>`).join('');
         },
+        renderVietnameseExcerpt(question) {
+            const esc = value => app.data.sanitizeHTML(value ?? '');
+            const titleHtml = question?.passageTitle
+                ? `<div class="exam-vn-excerpt__title"><strong>${esc(question.passageTitle)}</strong></div>`
+                : '';
+            const paragraphs = String(question?.passage || '').split('\n').map(line => line.trim()).filter(Boolean);
+            const bodyHtml = paragraphs.map(line => `<p style="margin:4px 0;">${esc(line)}</p>`).join('');
+            return `<div class="exam-vn-excerpt" style="margin:8px 0 12px; padding:10px 14px; border-radius:10px; border:1.5px solid rgba(147,197,253,0.55); background:rgba(15,43,78,0.45); line-height:1.55;">${titleHtml}${bodyHtml}</div>`;
+        },
         renderQuestionInput(question, index) {
             if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.markup(question,index);
             window.MultiSelectTemplates?.normalizePrompts(question);
             if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.examMarkup(question, index);
             if (question?.authoringParts) return question.authoringParts.map((part, n) => `<fieldset class="exam-true-false-row" data-authoring-part="${index}:${n}"><legend>${app.data.sanitizeHTML(`${n + 1}. ${part.q}`)}</legend>${this.renderQuestionInput(part, `ap_${index}_${n}`)}</fieldset>`).join('');
-            if (question?.quickPractice) window.Grade4VietnameseTemplates.updateQuestionWording(question);
+            if (question?.quickPractice) window.Grade4VietnameseTemplates?.updateQuestionWording?.(question);
             const type = this.getQuestionType(question);
             const options = question.options || [];
-            if (question.quickPractice) {
-                if (window.Grade4VietnameseTemplates.validateQuestion(question)) return '<p>Câu hỏi chưa đủ căn cứ kiểm chứng.</p>';
-                const esc = value => app.data.sanitizeHTML(value);
-                return `${question.passage ? `<p>${esc(question.passage)}</p>` : ''}${question.subquestions.map((part, i) => `<fieldset class="exam-true-false-row"><legend>${esc(`${part.label}) ${app.game.getSubquestionPrompt(question, part)}`)}</legend>${this.renderSimpleChoices(`viet_${index}_${i}`, part.options)}</fieldset>`).join('')}`;
+            if (question?.quickPractice) {
+                if (window.Grade4VietnameseTemplates?.validateQuestion?.(question)) return '<p>Câu hỏi chưa đủ căn cứ kiểm chứng.</p>';
+                const esc = value => app.data.sanitizeHTML(value ?? '');
+                if (question.vnFormat === 'mcq') {
+                    return `${this.renderVietnameseExcerpt(question)}${this.renderSimpleChoices(`vn_mcq_${index}`, options)}`;
+                }
+                if (question.vnFormat === 'drag_drop') {
+                    const segs = question.clozeSegments || [];
+                    const tiles = question.dragTiles || [];
+                    const choices = tiles.map(tile => `<option value="${esc(tile)}">${esc(tile)}</option>`).join('');
+                    const titleHtml = question.passageTitle
+                        ? `<div class="exam-vn-excerpt__title"><strong>${esc(question.passageTitle)}</strong></div>`
+                        : '';
+                    let clozeHtml = '';
+                    for (let slotIdx = 0; slotIdx < 4; slotIdx++) {
+                        if (segs[slotIdx]) clozeHtml += esc(segs[slotIdx]);
+                        clozeHtml += ` <select class="form-input" data-exam-vn-slot="${index}" data-slot="${slotIdx}" aria-label="Ô trống số ${slotIdx + 1}" style="display:inline-block; width:auto; min-width:140px; margin:3px 4px; padding:4px 8px;"><option value="">(${slotIdx + 1}) -- Chọn --</option>${choices}</select> `;
+                    }
+                    if (segs[4]) clozeHtml += esc(segs[4]);
+                    const bankHtml = `<div style="margin-top:8px; font-size:0.92em; opacity:0.92;"><strong>Từ ngữ cho sẵn:</strong> ${tiles.map(t => `<span style="display:inline-block; margin:2px 4px; padding:2px 8px; border-radius:6px; border:1px solid rgba(251,191,36,0.6);">${esc(t)}</span>`).join('')}</div>`;
+                    return `<div class="exam-vn-excerpt" style="margin:8px 0 12px; padding:10px 14px; border-radius:10px; border:1.5px solid rgba(147,197,253,0.55); background:rgba(15,43,78,0.45); line-height:1.8;">${titleHtml}<div>${clozeHtml}</div>${bankHtml}</div>`;
+                }
+                if (question.vnFormat === 'true_false') {
+                    const stmts = question.vnStatements || [];
+                    return `${this.renderVietnameseExcerpt(question)}${stmts.map((stmt, part) => `<fieldset class="exam-true-false-row"><legend>${esc(`${part + 1}) ${stmt.text || ''}`)}</legend>${this.renderSimpleChoices(`vn_tf_${index}_${part}`, ['Đúng', 'Sai'])}</fieldset>`).join('')}`;
+                }
+                if (Array.isArray(question.subquestions)) {
+                    return `${question.passage ? `<p>${esc(question.passage)}</p>` : ''}${question.subquestions.map((part, i) => `<fieldset class="exam-true-false-row"><legend>${esc(`${part.label}) ${app.game.getSubquestionPrompt(question, part)}`)}</legend>${this.renderSimpleChoices(`viet_${index}_${i}`, part.options)}</fieldset>`).join('')}`;
+                }
             }
             if (type === 'Trắc nghiệm' && Array.isArray(question.subquestions)) {
                 return question.subquestions.map((subquestion, part) => `
@@ -115,7 +149,24 @@
             if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.read(document,index);
             if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.serialize([...document.querySelectorAll(`input[name="exam_selection_${index}"]:checked`)].map(input => input.value));
             if (question?.authoringParts) return question.authoringParts.map((part, n) => this.readQuestionAnswer(part, `ap_${index}_${n}`));
-            if (question.quickPractice) return question.subquestions.map((_, part) => document.querySelector(`input[name="exam_q_viet_${index}_${part}"]:checked`)?.value || '');
+            if (question?.quickPractice) {
+                if (question.vnFormat === 'mcq') {
+                    return document.querySelector(`input[name="exam_q_vn_mcq_${index}"]:checked`)?.value || '';
+                }
+                if (question.vnFormat === 'drag_drop') {
+                    return Array.from({ length: 4 }, (_, part) =>
+                        document.querySelector(`[data-exam-vn-slot="${index}"][data-slot="${part}"]`)?.value?.trim() || ''
+                    ).join(' | ');
+                }
+                if (question.vnFormat === 'true_false') {
+                    return (question.vnStatements || []).map((_, part) =>
+                        document.querySelector(`input[name="exam_q_vn_tf_${index}_${part}"]:checked`)?.value || ''
+                    ).join(' | ');
+                }
+                if (Array.isArray(question.subquestions)) {
+                    return question.subquestions.map((_, part) => document.querySelector(`input[name="exam_q_viet_${index}_${part}"]:checked`)?.value || '');
+                }
+            }
             const type = this.getQuestionType(question);
             if (type === 'Đúng/Sai' && Array.isArray(question.statements)) {
                 return question.statements.map((_, part) =>
@@ -140,7 +191,7 @@
         isAnswerCorrect(question, selected) {
             if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.score(question,selected).isCorrect;
             if (question?.type === 'Chọn nhiều Đúng/Sai') return window.MultiSelectTemplates.score(question, selected).isCorrect;
-            if (question.quickPractice) return app.game.calculateQuestionScore(question, selected).isCorrect;
+            if (question?.quickPractice) return app.game.calculateQuestionScore(question, selected).isCorrect;
             const type = this.getQuestionType(question);
             if (type === 'Đối chiếu trùng khớp') {
                 const normalizePairs = value => String(value || '').split(',').map(pair => this.normalizeAnswer(pair)).filter(Boolean).sort();
@@ -154,6 +205,12 @@
                 return chosen.length === expected.length && chosen.every((value, index) => value === expected[index]);
             }
             if (app.data.isSingleChoiceAnswer(question)) return app.game.calculateQuestionScore(question, selected).isCorrect;
+            if (Array.isArray(question?.options) && question.options.length > 1) {
+                const lowerSet = new Set(question.options.map(opt => this.normalizeAnswer(opt)));
+                if (lowerSet.size < question.options.filter(Boolean).length) {
+                    return String(selected || '').trim().normalize('NFC') === String(question.ans || '').trim().normalize('NFC');
+                }
+            }
             return this.normalizeAnswer(selected) === this.normalizeAnswer(question.ans);
         },
         applySavedAnswers(answers = []) {
@@ -166,10 +223,37 @@
                 }
                 if (question.authoringParts) { window.AuthoringPlan.restore(question, index, answers[index]); return; }
                 if (question.quickPractice) {
-                    question.subquestions.forEach((_, part) => {
-                        const selected = Array.isArray(answers[index]) ? (answers[index][part] || '') : '';
-                        document.querySelectorAll(`input[name="exam_q_viet_${index}_${part}"]`).forEach(input => { input.checked = input.value === selected; });
-                    });
+                    if (question.vnFormat === 'mcq') {
+                        const val = Array.isArray(answers[index]) ? (answers[index][0] || '') : String(answers[index] || '');
+                        document.querySelectorAll(`input[name="exam_q_vn_mcq_${index}"]`).forEach(input => { input.checked = input.value === val; });
+                        return;
+                    }
+                    if (question.vnFormat === 'drag_drop') {
+                        const parts = Array.isArray(answers[index])
+                            ? answers[index]
+                            : String(answers[index] || '').split('|').map(s => s.trim());
+                        for (let part = 0; part < 4; part++) {
+                            const sel = document.querySelector(`[data-exam-vn-slot="${index}"][data-slot="${part}"]`);
+                            if (sel && parts[part]) sel.value = parts[part];
+                        }
+                        return;
+                    }
+                    if (question.vnFormat === 'true_false') {
+                        const parts = Array.isArray(answers[index])
+                            ? answers[index]
+                            : String(answers[index] || '').split('|').map(s => s.trim());
+                        (question.vnStatements || []).forEach((_, part) => {
+                            const val = parts[part] || '';
+                            document.querySelectorAll(`input[name="exam_q_vn_tf_${index}_${part}"]`).forEach(input => { input.checked = input.value === val; });
+                        });
+                        return;
+                    }
+                    if (Array.isArray(question.subquestions)) {
+                        question.subquestions.forEach((_, part) => {
+                            const selected = Array.isArray(answers[index]) ? (answers[index][part] || '') : '';
+                            document.querySelectorAll(`input[name="exam_q_viet_${index}_${part}"]`).forEach(input => { input.checked = input.value === selected; });
+                        });
+                    }
                     return;
                 }
                 const selected = String(answers[index] || '');
@@ -247,7 +331,10 @@
                 const qBlock = document.createElement('div');
                 qBlock.className = 'exam-q-block';
                 const sharedPrompt = app.game.getSharedSubquestionPrompt(q);
-                qBlock.innerHTML = `<div class="exam-q-text">Câu ${idx + 1} (${q.type || 'Trắc nghiệm'}): ${app.data.formatMathHTML(q.q)}${sharedPrompt ? `<div class="exam-shared-prompt">${app.data.formatMathHTML(sharedPrompt)}</div>` : ''}</div>`;
+                const headingText = (q?.quickPractice && q?.vnFormat && q?.questionPrompt)
+                    ? app.data.sanitizeHTML(q.questionPrompt)
+                    : app.data.formatMathHTML(q.q);
+                qBlock.innerHTML = `<div class="exam-q-text">Câu ${idx + 1} (${q.type || 'Trắc nghiệm'}): ${headingText}${sharedPrompt ? `<div class="exam-shared-prompt">${app.data.formatMathHTML(sharedPrompt)}</div>` : ''}</div>`;
                 if (q.imageUrl) qBlock.innerHTML += `<img src="${app.data.sanitizeHTML(q.imageUrl)}" style="max-height:150px; margin-bottom:10px;"><br>`;
 
                 const optsContainer = document.createElement('div');

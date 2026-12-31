@@ -1,4 +1,4 @@
-// D3: accessible modal manager — focus trap, inert background, Escape and focus restore.
+// D3: accessible modal manager — focus trap, inert background, Escape and focus restore (including WebKit/iPad Safari).
 ;(function (root) {
     if (!root.app) root.app = {};
     const app = root.app;
@@ -14,6 +14,7 @@
     ].join(',');
     const stack = [];
     const inerted = new Map();
+    let lastInteractedElement = null;
 
     function resolve(elementOrId) {
         if (!elementOrId) return null;
@@ -106,6 +107,17 @@
         if (item) focusInitial(item);
     }
 
+    function resolveActiveOpener() {
+        const active = document.activeElement;
+        if (active instanceof Element && active !== document.body && active !== document.documentElement) {
+            return active;
+        }
+        if (lastInteractedElement instanceof Element && lastInteractedElement.isConnected) {
+            return lastInteractedElement;
+        }
+        return active instanceof Element ? active : null;
+    }
+
     function open(elementOrId, options = {}) {
         const modal = resolve(elementOrId);
         if (!modal) return null;
@@ -119,7 +131,7 @@
         const dialog = getDialog(modal);
         const opener = options.returnFocus instanceof Element
             ? options.returnFocus
-            : (document.activeElement instanceof Element ? document.activeElement : null);
+            : resolveActiveOpener();
         const item = { modal, dialog, opener, options };
         stack.push(item);
         modal.setAttribute('aria-hidden', 'false');
@@ -159,6 +171,14 @@
         while (stack.length) closeTop({ ...options, restoreFocus: false });
     }
 
+    function onPointerOrClick(event) {
+        if (!(event.target instanceof Element)) return;
+        const candidate = event.target.closest(focusableSelector);
+        if (candidate && !stack.some(item => item.modal.contains(candidate))) {
+            lastInteractedElement = candidate;
+        }
+    }
+
     function onKeydown(event) {
         const item = stack[stack.length - 1];
         if (!item) return;
@@ -178,25 +198,30 @@
             item.dialog.focus({ preventScroll: true });
             return;
         }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (!item.dialog.contains(document.activeElement)) {
-            event.preventDefault();
-            first.focus({ preventScroll: true });
-        } else if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus({ preventScroll: true });
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus({ preventScroll: true });
+        // Explicitly advance focus across all focusables so WebKit/Safari iPad includes buttons and links in Tab order.
+        const currentIdx = focusables.indexOf(document.activeElement);
+        event.preventDefault();
+        if (currentIdx < 0) {
+            (event.shiftKey ? focusables[focusables.length - 1] : focusables[0]).focus({ preventScroll: true });
+            return;
         }
+        const nextIdx = (currentIdx + (event.shiftKey ? -1 : 1) + focusables.length) % focusables.length;
+        focusables[nextIdx].focus({ preventScroll: true });
     }
 
     function onFocusin(event) {
         const item = stack[stack.length - 1];
-        if (item && !item.dialog.contains(event.target)) focusInitial(item);
+        if (item && !item.dialog.contains(event.target)) {
+            focusInitial(item);
+            return;
+        }
+        if (!item && event.target instanceof Element && event.target !== document.body && event.target !== document.documentElement) {
+            lastInteractedElement = event.target;
+        }
     }
 
+    document.addEventListener('pointerdown', onPointerOrClick, true);
+    document.addEventListener('click', onPointerOrClick, true);
     document.addEventListener('keydown', onKeydown, true);
     document.addEventListener('focusin', onFocusin, true);
 

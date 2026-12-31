@@ -12,10 +12,10 @@ async function openOfflineHomepage(page) {
 
 function demoUsers() {
   return [
-    { username: 'hs1', fullname: 'Học sinh 1', classlevel: '5', class_name: '5A', role: 'student', approved: true },
-    { username: 'hs2', fullname: 'Học sinh 2', classlevel: '5', class_name: '5A', role: 'student', approved: true },
-    { username: 'hs3', fullname: 'Học sinh 3', classlevel: '5', class_name: '5B', role: 'student', approved: true },
-    { username: 'hs4', fullname: 'Học sinh 4', classlevel: '5', class_name: '5B', role: 'student', approved: true }
+    { username: 'hs1', fullname: 'Học sinh 1', classlevel: '4', class_name: '4A', role: 'student', approved: true },
+    { username: 'hs2', fullname: 'Học sinh 2', classlevel: '4', class_name: '4A', role: 'student', approved: true },
+    { username: 'hs3', fullname: 'Học sinh 3', classlevel: '4', class_name: '4B', role: 'student', approved: true },
+    { username: 'hs4', fullname: 'Học sinh 4', classlevel: '4', class_name: '4B', role: 'student', approved: true }
   ];
 }
 
@@ -23,7 +23,7 @@ function demoExam(id = 'exam-team') {
   return {
     id,
     name: 'Đề thi đua Toán',
-    classlevel: '5',
+    classlevel: '4',
     subject: 'Toán',
     period: 'Học kỳ 1',
     questions: [
@@ -134,7 +134,7 @@ test(`bảng đã chuẩn bị hiển thị đủ 8 đội và vẫn bắt đầ
     app.data.users = users;
     app.data.exams = [exam];
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'prepared-eight-teams', name: 'Trận đủ tám đội', classlevel: '5', teamCount: 8,
+      id: 'prepared-eight-teams', name: 'Trận đủ tám đội', classlevel: '4', teamCount: 8,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.PREPARED, timeLimitMinutes: null,
       teams: Array.from({ length: 8 }, (_, index) => ({
@@ -210,7 +210,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       app.data.users = users;
       app.data.exams = [exam];
       const match = app.teamCompetition.normalizeCompetition({
-        id: `presentation-${window.innerWidth}`, name: 'Đấu trường tri thức', classlevel: '5', teamCount: 2,
+        id: `presentation-${window.innerWidth}`, name: 'Đấu trường tri thức', classlevel: '4', teamCount: 2,
         participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, status: app.teamCompetition.STATUS.ACTIVE,
         startedAt: Date.now(), teams: [
           { id: 'team-a', name: 'Đội Biển Xanh', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1', score: 7.5, submittedCount: 2, status: 'active' },
@@ -254,7 +254,7 @@ test('bảng xếp hạng đường đua hiển thị 8 cột và đổi hạng 
     app.data.users = users;
     app.data.exams = [exam];
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'scoreboard-match', name: 'Bảng xếp hạng trực tiếp', classlevel: '5', teamCount: 8,
+      id: 'scoreboard-match', name: 'Bảng xếp hạng trực tiếp', classlevel: '4', teamCount: 8,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, status: app.teamCompetition.STATUS.ACTIVE,
       timeLimitMinutes: 15, startedAt: Date.now(), teams: [
         { id: 'team-a', name: 'Đội A', memberUsernames: ['hs1'], leaderUsername: 'hs1', score: 4, status: 'active' },
@@ -346,7 +346,7 @@ test('mở form sau bảng trình chiếu vẫn cuộn được trong cửa sổ
     app.data.users = users;
     app.data.exams = [exam];
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'form-scroll-match', name: 'Trận cần soạn', classlevel: '5', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
+      id: 'form-scroll-match', name: 'Trận cần soạn', classlevel: '4', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'scroll-team-a', name: 'Nhóm A', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
         { id: 'scroll-team-b', name: 'Nhóm B', memberUsernames: ['hs3', 'hs4'], leaderUsername: 'hs3' }
@@ -377,7 +377,7 @@ test('trận đã kết thúc có thể chơi lại bằng một bản nháp m�
     app.data.users = users;
     app.data.exams = [exam];
     const ended = app.teamCompetition.normalizeCompetition({
-      id: 'ended-replay-match', name: 'Trận đã xong', classlevel: '5', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
+      id: 'ended-replay-match', name: 'Trận đã xong', classlevel: '4', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.ENDED, endedAt: Date.now(), results: [{ username: 'hs1', teamId: 'replay-team-a', individualScore: 8, teamRank: 1 }], teams: [
         { id: 'replay-team-a', name: 'Nhóm A', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1', score: 8, submittedCount: 2, status: 'completed' },
         { id: 'replay-team-b', name: 'Nhóm B', memberUsernames: ['hs3', 'hs4'], leaderUsername: 'hs3', score: 5, submittedCount: 2, status: 'completed' }
@@ -414,7 +414,7 @@ test('kết thúc trận vẫn mở bảng kết quả và cho đồng bộ lạ
     app.data.users = users;
     app.data.exams = [exam];
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'retry-ended-match', name: 'Trận mất kết nối', classlevel: '5', teamCount: 2,
+      id: 'retry-ended-match', name: 'Trận mất kết nối', classlevel: '4', teamCount: 2,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'retry-team-a', name: 'Nhóm A', memberUsernames: ['hs1'], leaderUsername: 'hs1', score: 6, submittedCount: 2, status: 'active' },
@@ -464,7 +464,7 @@ test('Admin có thể lọc danh sách nhóm thi đua theo lớp con trong cùng
     app.admin.showAddTeamCompetitionForm();
   }, { users: demoUsers(), exam: demoExam() });
 
-  await page.locator('#team-comp-class-name').selectOption('5A');
+  await page.locator('#team-comp-class-name').selectOption('4A');
   await page.locator('.team-target-count').first().fill('1');
   await page.locator('.team-target-count').first().press('Tab');
   await expect(page.locator('.team-member-slot-select').first()).toContainText('Học sinh 1 · 5A');
@@ -481,7 +481,7 @@ test('trưởng nhóm dùng khung luyện tập, lưu từng câu và OK khi r�
     app.data.exams = [exam];
     app.data.currentUser = { ...users[0] };
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'match-leader-test', name: 'Trận tablet', classlevel: '5', teamCount: 2,
+      id: 'match-leader-test', name: 'Trận tablet', classlevel: '4', teamCount: 2,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, timeLimitMinutes: null,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'team-a', name: 'Nhóm A', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
@@ -571,7 +571,7 @@ test('trưởng nhóm dùng phản hồi Luyện tập: đánh dấu đúng sai,
     app.data.exams = [exam];
     app.data.currentUser = { ...users[0] };
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'match-practice-feedback', name: 'Trận phản hồi', classlevel: '5', teamCount: 2,
+      id: 'match-practice-feedback', name: 'Trận phản hồi', classlevel: '4', teamCount: 2,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, timeLimitMinutes: null,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'feedback-a', name: 'Nhóm A', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
@@ -601,7 +601,7 @@ test('trưởng nhóm khôi phục lượt đang làm sau khi vào lại và ch�
     app.data.exams = [exam];
     app.data.currentUser = { ...users[0] };
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'resume-match', name: 'Trận khôi phục', classlevel: '5', teamCount: 2,
+      id: 'resume-match', name: 'Trận khôi phục', classlevel: '4', teamCount: 2,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, timeLimitMinutes: 10,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'resume-team', name: 'Nhóm Xanh', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
@@ -651,7 +651,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
       app.data.exams = [exam];
       app.data.currentUser = { ...users[0] };
       const match = app.teamCompetition.normalizeCompetition({
-        id: `leader-practice-${window.innerWidth}`, name: 'Trận khung luyện tập', classlevel: '5', teamCount: 2,
+        id: `leader-practice-${window.innerWidth}`, name: 'Trận khung luyện tập', classlevel: '4', teamCount: 2,
         participantMode: 'manual', questionMode: 'same', commonExamId: exam.id, timeLimitMinutes: null,
         status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
           { id: `leader-team-${window.innerWidth}`, name: 'Nhóm Xanh', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
@@ -713,7 +713,7 @@ test('lỗi phiên khi nộp câu không khóa lượt nếu máy chủ vẫn x�
     app.data.exams = [exam];
     app.data.currentUser = { ...users[0] };
     const match = app.teamCompetition.normalizeCompetition({
-      id: ids.competition, name: 'Trận không khóa nhầm', classlevel: '5', teamCount: 2,
+      id: ids.competition, name: 'Trận không khóa nhầm', classlevel: '4', teamCount: 2,
       participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: ids.team, name: 'Nhóm A', memberUsernames: ['hs1', 'hs2'], leaderUsername: 'hs1' },
@@ -721,7 +721,7 @@ test('lỗi phiên khi nộp câu không khóa lượt nếu máy chủ vẫn x�
       ]
     });
     const rows = {
-      team_competitions: [{ id: ids.competition, name: match.name, classlevel: '5', class_name: null, participant_mode: 'manual', question_mode: 'same', common_exam_id: exam.id, time_limit_minutes: null, presentation_theme: 'speed-race', presentation_team_identity: {}, status: 'active', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), started_at: new Date().toISOString(), ended_at: null, version: 1 }],
+      team_competitions: [{ id: ids.competition, name: match.name, classlevel: '4', class_name: null, participant_mode: 'manual', question_mode: 'same', common_exam_id: exam.id, time_limit_minutes: null, presentation_theme: 'speed-race', presentation_team_identity: {}, status: 'active', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), started_at: new Date().toISOString(), ended_at: null, version: 1 }],
       team_competition_teams: [
         { id: ids.team, competition_id: ids.competition, name: 'Nhóm A', position: 1, target_member_count: 2, leader_username: 'hs1', exam_id: exam.id, status: 'active', score: 0, submitted_count: 0, correct_count: 0, started_at: activeAttempt.started_at, completed_at: null, locked_at: null, duration_seconds: null },
         { id: '44444444-4444-4444-8444-444444444444', competition_id: ids.competition, name: 'Nhóm B', position: 2, target_member_count: 2, leader_username: 'hs3', exam_id: exam.id, status: 'active', score: 0, submitted_count: 0, correct_count: 0, started_at: activeAttempt.started_at, completed_at: null, locked_at: null, duration_seconds: null }
@@ -834,7 +834,7 @@ test('trưởng nhóm nhận hướng dẫn triển khai khi máy chủ thiếu 
     app.data.exams = [exam];
     app.data.currentUser = { ...users[0] };
     const match = app.teamCompetition.normalizeCompetition({
-      id: 'uuid-error-match', name: 'Trận UUID', classlevel: '5', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
+      id: 'uuid-error-match', name: 'Trận UUID', classlevel: '4', teamCount: 2, participantMode: 'manual', questionMode: 'same', commonExamId: exam.id,
       status: app.teamCompetition.STATUS.ACTIVE, startedAt: Date.now(), teams: [
         { id: 'uuid-team-a', name: 'Nhóm A', memberUsernames: ['hs1'], leaderUsername: 'hs1' },
         { id: 'uuid-team-b', name: 'Nhóm B', memberUsernames: ['hs2'], leaderUsername: 'hs2' }

@@ -156,10 +156,20 @@
         });
     }
 
+    function closeLingeringResultModal() {
+        if (typeof document === 'undefined') return;
+        const resultModal = document.getElementById('result-modal');
+        if (resultModal && resultModal.classList.contains('active')) {
+            app.modal?.close?.(resultModal, { restoreFocus: false });
+            resultModal.classList.remove('active');
+        }
+    }
+
     app.router = {
         open(screenId) {
             const target = document.getElementById(screenId);
             if (!target) return;
+            closeLingeringResultModal();
             app.game?.pausePracticeClock?.();
             if (screenId === 'map-screen' || screenId === 'game-screen') warmGameplaySprites();
             prepareRouteAssets(screenId, true);
@@ -173,6 +183,7 @@
         openGameView(viewId) {
             const target = document.getElementById(viewId);
             if (!target) return;
+            closeLingeringResultModal();
             app.game?.pausePracticeClock?.();
             warmGameplaySprites();
             prepareRouteAssets(viewId, true);

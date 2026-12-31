@@ -107,6 +107,13 @@
     else if(q.comparisonRows)parts=q.comparisonRows.map((p,i)=>({...common,type:'So sánh',q:`${p.leftText} ___ ${p.rightText}`,options:[],ans:p.answer||answers[i]}));
     else if(q.sequenceRounds)parts=q.sequenceRounds.map(p=>({...common,type:'Chuỗi Quy luật',q:p.display||p.sequence?.map((v,i)=>p.blankIndexes?.includes(i)?'___':v).join(', '),options:[],ans:p.answers?.join(', ')}));
     else if(q.practiceRows||q.subquestions)parts=(q.practiceRows||q.subquestions).map(p=>({...common,type:q.type,q:p.expression??p.display??p.text,options:q.options||[],ans:p.answers?.join(', ')||p.answer}));
+    else if(q.quickPractice&&q.vnFormat){
+      const excerpt=[q.passageTitle,q.passage].filter(Boolean).join('\n');
+      if(q.vnFormat==='mcq') parts=[{...common,type:'Trắc nghiệm',q:[excerpt,q.questionPrompt].filter(Boolean).join('\n'),options:[...(q.options||[])],ans:String(q.ans||''),answerMode:'single',partAnswerCounts:[1]}];
+      else if(q.vnFormat==='true_false') parts=(q.vnStatements||[]).map(s=>({...common,type:'Đúng/Sai',q:[excerpt,s.text].filter(Boolean).join('\n'),options:['Đúng','Sai'],ans:s.answer}));
+      else if(q.vnFormat==='drag_drop') parts=[{...common,type:'Kéo thả',q:[excerpt.replace(/\(\d\)\s*\.{3,}/g,'___'),q.questionPrompt].filter(Boolean).join('\n'),options:[...(q.dragTiles||q.blanks||[])],partAnswerCounts:[1,1,1,1],ans:(q.blanks||[]).join(', ')}];
+      else parts=[];
+    }
     else if(q.angleItems||q.angleCountRows||app.admin.getExamQuestionStructureKind(q)) return [];
     else parts=[q];
     return parts.map(p=>({...p,q:plain(p.q)})).filter(p=>LEAF_PART_TYPES.includes(p.type)&&p.q?.trim()&&String(p.ans||'').trim()&&!validateLeaf(p));

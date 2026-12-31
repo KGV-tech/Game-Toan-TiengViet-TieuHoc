@@ -236,6 +236,11 @@
   text-shadow: 0 0 8px rgba(31, 204, 255, 0.8);
 }
 
+#login-screen .login-mascot,
+#register-screen .login-mascot {
+  pointer-events: none;
+}
+
 #register-screen .login-mascot {
   right: clamp(18px, 4vw, 88px);
   bottom: -3vh;

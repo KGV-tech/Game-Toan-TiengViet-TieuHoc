@@ -358,6 +358,7 @@ test('Tạo đề tự động chỉ chọn nguồn có bốn ý để giáo vi�
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
       type: 'So sánh', q: `Câu cũ một ý ${index + 1}`, options: [], ans: '<', explanation: ''
     }));
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [{
       id: 'template-four-part-auto', classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
       question_type: 'Chuỗi Quy luật', generator_key: 'number.natural_sequence', prompt_template: '{question}',
@@ -381,6 +382,7 @@ test('Tạo đề tự động tương thích câu cũ có bốn đáp án nhưn
   await expect.poll(() => page.locator('#add-e-topics input').count()).toBeGreaterThan(2);
   await page.evaluate(() => {
     const topic = app.constants.topics['4'].math.hk1[2];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.data.libraryQuestions = Array.from({ length: 10 }, (_, index) => ({
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
@@ -413,6 +415,7 @@ test('Tạo đề tự động chuẩn hóa câu So sánh cũ thành bốn câu 
   await expect.poll(() => page.locator('#add-e-topics input').count()).toBeGreaterThan(2);
   await page.evaluate(() => {
     const topic = app.constants.topics['4'].math.hk1[2];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.data.libraryQuestions = Array.from({ length: 10 }, (_, index) => ({
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
@@ -475,6 +478,7 @@ test('Tạo đề tự động không đưa câu một ý vào đề', async ({ 
   await expect.poll(() => page.locator('#add-e-topics input').count()).toBeGreaterThan(2);
   await page.evaluate(() => {
     const topic = app.constants.topics['4'].math.hk1[2];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.data.libraryQuestions = Array.from({ length: 10 }, (_, index) => ({
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
@@ -526,7 +530,8 @@ test('Tạo đề Toán lớp 4 chấp nhận đúng số câu con 1, 2 hoặc 4
       input.checked = true;
       app.admin.updateExamTopics();
       app.data.libraryQuestions = Array.from({ length: 10 }, (_, index) => makeQuestion(index));
-      app.data.questionTemplates = [];
+      app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
+    app.data.questionTemplates = [];
       app.admin.autoGenerateExam();
       return app.admin.examComposerDraft.questions.map(question => ({
         kind: app.admin.getExamQuestionStructureKind(question),
@@ -586,6 +591,7 @@ test('Tạo đề tự động báo rõ chủ đề chưa có nguồn bốn ý',
   await page.evaluate(() => {
     const structuredTopic = app.constants.topics['4'].math.hk1[2];
     const missingTopic = app.constants.topics['4'].math.hk1[3];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.data.libraryQuestions = [
       ...Array.from({ length: 10 }, (_, index) => ({
@@ -629,6 +635,7 @@ test('Tạo đề Toán lớp 4 phân bổ câu hỏi qua các chủ đề đã 
     const inputs = Array.from(document.querySelectorAll('#add-e-topics input'));
     inputs.forEach(input => { input.checked = topics.includes(input.value); });
     app.admin.updateExamTopics();
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.data.libraryQuestions = topics.flatMap((topic, topicIndex) => Array.from({ length: 10 }, (_, index) => ({
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
@@ -687,6 +694,7 @@ test('Soạn đề Toán lớp 4 hiện và lưu đủ bốn ý cùng đáp án 
       period: 'Giữa kỳ 1', topics: [topic], questions: [trueFalse, multipleChoice, ...simpleQuestions]
     }];
     app.data.libraryQuestions = [];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.admin.examComposerDraft = null;
     app.admin.renderESubTab('add', 0);
@@ -780,6 +788,7 @@ test('Soạn đề Toán lớp 4 hiển thị đồng nhất bốn ý cho các c
       period: 'Giữa kỳ 1', topics: [topicAngles, topicNumbers], questions
     }];
     app.data.libraryQuestions = [];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [];
     app.admin.examComposerDraft = null;
     app.admin.renderESubTab('add', 0);

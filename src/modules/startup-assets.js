@@ -3,16 +3,33 @@
 (function () {
     let resolveTemplates;
     window.gameTemplatesReady = new Promise(resolve => { resolveTemplates = resolve; });
+
+    function promoteDeferredStylesheet(link) {
+        if (!link || link.dataset.loadError === 'true') return false;
+        if (link.media && link.media !== 'all') {
+            link.media = 'all';
+        }
+        return true;
+    }
+
+    const trackedStyleLinks = [...document.querySelectorAll('link[rel="stylesheet"][onload]')]
+        .filter(link => (link.getAttribute('href') || '').startsWith('./src/'));
+
     window.gameStylesReady = Promise.all(
-        [...document.querySelectorAll('link[rel="stylesheet"][onload]')]
-            .filter(link => link.getAttribute('href').startsWith('./src/'))
-            .map(link => new Promise(resolve => {
-                if (link.dataset.loadError === 'true') return resolve(false);
-                if (link.sheet && link.media === 'all') return resolve(true);
-                link.addEventListener('load', () => resolve(true), { once: true });
-                link.addEventListener('error', () => resolve(false), { once: true });
-            }))
+        trackedStyleLinks.map(link => new Promise(resolve => {
+            if (link.dataset.loadError === 'true') return resolve(false);
+            if (link.sheet) {
+                promoteDeferredStylesheet(link);
+                return resolve(true);
+            }
+            link.addEventListener('load', () => {
+                promoteDeferredStylesheet(link);
+                resolve(true);
+            }, { once: true });
+            link.addEventListener('error', () => resolve(false), { once: true });
+        }))
     ).then(results => results.every(Boolean));
+
     window.waitForGameAssets = async (timeoutMs = 15000) => {
         let timeout;
         try {
@@ -24,7 +41,11 @@
             window.clearTimeout(timeout);
         }
     };
+
     const load = () => {
+        trackedStyleLinks.forEach(link => {
+            if (link.sheet) promoteDeferredStylesheet(link);
+        });
         const scripts = [...document.querySelectorAll('script[type="application/x-game-template"]')];
         const pending = scripts.map(source => new Promise(resolve => {
             const script = document.createElement('script');
@@ -41,6 +62,13 @@
             && (!window.app?.scope?.isClassActive('5') || typeof window.Grade5PracticeTemplates?.generateQuestion === 'function')
         ));
     };
+
+    window.addEventListener('load', () => {
+        trackedStyleLinks.forEach(link => {
+            if (link.sheet) promoteDeferredStylesheet(link);
+        });
+    }, { once: true });
+
     // Deferred scripts run while readyState is "interactive", before the DOM
     // event. Starting here would compete with the still-downloading shell.
     if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', load, { once: true });

@@ -3,7 +3,7 @@
 //   (hoặc đoạn văn có 4 ô trống trực tuyến (1)..(4) đối với dạng Kéo thả), không ghi nhãn Đọc hiểu/LTVC hay điểm số.
 // - Khu vực tương tác phía dưới (#game-options-container):
 //   1) Trắc nghiệm: 1 câu hỏi đơn + 3–4 đáp án chọn -> 1,0 điểm.
-//   2) Kéo thả: 4 ô từ ngữ bên dưới để kéo/thả (hoặc chạm chọn) vào đúng 4 ô trống trong đoạn văn phía trên -> đúng 1 ô được 0,25 điểm.
+//   2) Kéo thả: 4 ô từ ngữ bên dưới để kéo/thả (chuột, cảm ứng trực tiếp, hoặc chạm chọn) vào đúng 4 ô trống trong đoạn văn phía trên -> đúng 1 ô được 0,25 điểm.
 //   3) Đúng/Sai: 4 câu nhận định chọn Đ / S -> mỗi câu đúng được 0,25 điểm.
 ;(function (root) {
     const normalize = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
@@ -164,12 +164,14 @@
                     other.setAttribute('aria-pressed', String(active));
                 });
                 checkButton.disabled = false;
+                root.app?.game?.updateProgressPanel?.();
             };
             choices.append(btn);
         });
 
         card.append(prompt, choices, feedback);
         container.append(card);
+        root.app?.game?.updateProgressPanel?.();
     }
 
     function renderDragDrop(question, container, state, checkButton) {
@@ -191,9 +193,9 @@
         const feedback = node('p', 'vietnamese-feedback');
         feedback.setAttribute('role', 'status');
 
-        // slotAssignment[slotIdx] = tileIdx | -1
         const slotAssignment = [-1, -1, -1, -1];
         let armedTileIndex = -1;
+        let suppressNextClick = false;
 
         const tileButtons = (question.dragTiles || []).map((word, tileIdx) => {
             const tile = node('button', 'vn-drag-tile');
@@ -249,6 +251,80 @@
             syncUi();
         };
 
+        // Built-in offline-capable touch/pen drag fallback for iPad & tablets
+        const bindTouchPointerDrag = (el, getDragSpec) => {
+            let activeDrag = null;
+            const cleanupDrag = () => {
+                if (!activeDrag) return;
+                activeDrag.ghost?.remove();
+                slots.forEach(s => s.classList.remove('is-dragover'));
+                el.classList.remove('is-dragging');
+                activeDrag = null;
+            };
+
+            el.addEventListener('pointerdown', event => {
+                if (state.answerSubmitted || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return;
+                const spec = getDragSpec();
+                if (!spec) return;
+                activeDrag = {
+                    pointerId: event.pointerId,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    moved: false,
+                    ghost: null,
+                    hoverSlot: null,
+                    ...spec
+                };
+                try { el.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
+            });
+
+            el.addEventListener('pointermove', event => {
+                if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+                const dx = event.clientX - activeDrag.startX;
+                const dy = event.clientY - activeDrag.startY;
+                if (!activeDrag.moved && Math.hypot(dx, dy) < 8) return;
+                if (!activeDrag.moved) {
+                    activeDrag.moved = true;
+                    el.classList.add('is-dragging');
+                    const ghost = node('div', 'vn-touch-drag-ghost', activeDrag.word);
+                    document.body.appendChild(ghost);
+                    activeDrag.ghost = ghost;
+                }
+                event.preventDefault();
+                if (activeDrag.ghost) {
+                    activeDrag.ghost.style.left = `${event.clientX}px`;
+                    activeDrag.ghost.style.top = `${event.clientY}px`;
+                }
+                const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.vn-drop-slot');
+                activeDrag.hoverSlot = hit && slots.includes(hit) ? hit : null;
+                slots.forEach(s => s.classList.toggle('is-dragover', s === activeDrag.hoverSlot));
+            });
+
+            el.addEventListener('pointerup', event => {
+                if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+                const wasMoved = activeDrag.moved;
+                const targetSlot = activeDrag.hoverSlot;
+                const spec = activeDrag;
+                cleanupDrag();
+                if (!wasMoved) return;
+                suppressNextClick = true;
+                setTimeout(() => { suppressNextClick = false; }, 120);
+                if (!targetSlot) return;
+                const targetIdx = Number(targetSlot.dataset.slotIndex);
+                if (spec.kind === 'tile') {
+                    placeTileIntoSlot(spec.tileIdx, targetIdx);
+                } else if (spec.kind === 'slot' && spec.slotIdx !== targetIdx) {
+                    const tmp = slotAssignment[targetIdx];
+                    slotAssignment[targetIdx] = slotAssignment[spec.slotIdx];
+                    slotAssignment[spec.slotIdx] = tmp;
+                    armedTileIndex = -1;
+                    syncUi();
+                }
+            });
+
+            el.addEventListener('pointercancel', cleanupDrag);
+        };
+
         tileButtons.forEach((tile, tIdx) => {
             tile.addEventListener('dragstart', event => {
                 if (state.answerSubmitted) { event.preventDefault(); return; }
@@ -260,18 +336,21 @@
             tile.addEventListener('dragend', () => {
                 tile.classList.remove('is-dragging');
             });
+            bindTouchPointerDrag(tile, () => ({
+                kind: 'tile',
+                tileIdx: tIdx,
+                word: question.dragTiles[tIdx]
+            }));
             tile.onclick = () => {
-                if (state.answerSubmitted) return;
+                if (state.answerSubmitted || suppressNextClick) return;
                 const usedAt = slotAssignment.indexOf(tIdx);
                 if (usedAt >= 0 && armedTileIndex !== tIdx) {
-                    // If already placed, clicking it recalls it from the slot so student can move or re-place it
                     slotAssignment[usedAt] = -1;
                     armedTileIndex = tIdx;
                     syncUi();
                     return;
                 }
                 if (armedTileIndex === tIdx) {
-                    // Second click auto-fills the first empty slot for fast single-hand play
                     const firstEmpty = slotAssignment.indexOf(-1);
                     if (firstEmpty >= 0) {
                         placeTileIntoSlot(tIdx, firstEmpty);
@@ -322,8 +401,12 @@
                     placeTileIntoSlot(armedTileIndex, sIdx);
                 }
             });
+            bindTouchPointerDrag(slot, () => {
+                const tIdx = slotAssignment[sIdx];
+                return tIdx >= 0 ? { kind: 'slot', slotIdx: sIdx, word: question.dragTiles[tIdx] } : null;
+            });
             slot.onclick = () => {
-                if (state.answerSubmitted) return;
+                if (state.answerSubmitted || suppressNextClick) return;
                 if (armedTileIndex >= 0) {
                     placeTileIntoSlot(armedTileIndex, sIdx);
                 } else if (slotAssignment[sIdx] >= 0) {
@@ -375,6 +458,7 @@
                         other.setAttribute('aria-pressed', String(active));
                     });
                     checkButton.disabled = state.multipleChoiceSelections.some(v => !v);
+                    root.app?.game?.updateProgressPanel?.();
                 };
                 controls.append(btn);
             });
@@ -385,6 +469,7 @@
 
         card.append(prompt, list, feedback);
         container.append(card);
+        root.app?.game?.updateProgressPanel?.();
     }
 
     function render(question, container, state, checkButton) {
@@ -425,11 +510,13 @@
                         b.setAttribute('aria-pressed', String(active));
                     });
                     checkButton.disabled = state.multipleChoiceSelections.some(value => !value);
+                    root.app?.game?.updateProgressPanel?.();
                 };
                 choices.append(button);
             });
             container.append(row);
         });
+        root.app?.game?.updateProgressPanel?.();
     }
 
     function reveal(question, container, selected) {
@@ -461,7 +548,7 @@
 
         if (question?.vnFormat === 'drag_drop') {
             const result = score(question, selected);
-            const answers = Array.isArray(selected) ? selected : [];
+            const answers = Array.isArray(selected) ? selected : String(selected || '').split('|').map(s => s.trim());
             const questionContainer = container.closest('.play-center')?.querySelector('#game-question-container')
                 || document.getElementById('game-question-container');
             const slots = [...(questionContainer?.querySelectorAll('.vn-drop-slot') || [])];
@@ -494,7 +581,7 @@
 
         if (question?.vnFormat === 'true_false') {
             const result = score(question, selected);
-            const answers = Array.isArray(selected) ? selected : [];
+            const answers = Array.isArray(selected) ? selected : String(selected || '').split('|').map(s => s.trim());
             container.querySelectorAll('.vn-tf-row').forEach((row, idx) => {
                 const expected = question.vnStatements[idx]?.answer;
                 const ok = normalize(answers[idx]) === normalize(expected);
@@ -502,8 +589,10 @@
                 row.classList.toggle('is-wrong', !ok);
                 row.querySelectorAll('.vn-tf-btn').forEach(btn => {
                     const val = btn.dataset.choice;
+                    const isPicked = normalize(val) === normalize(answers[idx]);
+                    btn.classList.toggle('selected', isPicked);
                     btn.classList.toggle('correct', val === expected);
-                    btn.classList.toggle('wrong', val !== expected && normalize(val) === normalize(answers[idx]));
+                    btn.classList.toggle('wrong', val !== expected && isPicked);
                     btn.disabled = true;
                 });
             });
@@ -571,19 +660,29 @@
 
     function printMarkup(question) {
         if (!question?.vnFormat) return '';
-        const leadHtml = `<p class="exam-print__vn-prompt"><strong>${escapeHtml(question.questionPrompt)}</strong></p>`;
+        const titleHtml = question.passageTitle
+            ? `<div class="exam-print__vn-excerpt-title"><strong>${escapeHtml(question.passageTitle)}</strong></div>`
+            : '';
+        const paragraphs = String(question.passage || '')
+            .split('\n')
+            .map(line => line.trim())
+            .filter(Boolean);
+        const excerptHtml = `<div class="exam-print__vn-excerpt">${titleHtml}${paragraphs.map(line => `<p class="exam-print__vn-excerpt-para">${escapeHtml(line)}</p>`).join('')}</div>`;
+
         if (question.vnFormat === 'mcq') {
-            return `${leadHtml}<div class="exam-print__generic-options exam-print__generic-options--2">${(question.options || []).map((opt, idx) =>
+            const opts = question.options || [];
+            const cols = opts.every(o => String(o || '').length <= 24) && opts.length === 4 ? 4 : 2;
+            return `${excerptHtml}<div class="exam-print__generic-options exam-print__generic-options--${cols}">${opts.map((opt, idx) =>
                 `<span><strong>${String.fromCharCode(65 + idx)}.</strong> ${escapeHtml(opt)}</span>`
             ).join('')}</div>`;
         }
         if (question.vnFormat === 'drag_drop') {
-            return `${leadHtml}<div class="exam-print__generic-options exam-print__generic-options--2">${(question.dragTiles || []).map(tile =>
-                `<span>[ ${escapeHtml(tile)} ]</span>`
-            ).join('')}</div>`;
+            return `${excerptHtml}<div class="exam-print__vn-wordbank"><strong>Từ ngữ cho sẵn:</strong> ${(question.dragTiles || []).map(tile =>
+                `<span class="exam-print__vn-chip">[ ${escapeHtml(tile)} ]</span>`
+            ).join(' ')}</div>`;
         }
-        return `${leadHtml}<div class="exam-print__parts">${(question.vnStatements || []).map((stmt, idx) =>
-            `<div class="exam-print__statement"><span><strong>${idx + 1})</strong> ${escapeHtml(stmt.text)}</span><span>[ Đ ]  [ S ]</span></div>`
+        return `${excerptHtml}<div class="exam-print__parts">${(question.vnStatements || []).map((stmt, idx) =>
+            `<div class="exam-print__statement"><span class="exam-print__statement-text"><strong>${idx + 1})</strong> ${escapeHtml(stmt.text)}</span><span class="exam-print__statement-choices">[ Đ ] &nbsp; [ S ]</span></div>`
         ).join('')}</div>`;
     }
 

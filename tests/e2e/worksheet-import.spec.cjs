@@ -157,7 +157,7 @@ test('ảnh chụp tham chiếu cục bộ (QA tùy chọn)', async ({ page }, t
   expect(doc.pages.length).toBeGreaterThan(0);
 });
 
-test('phiếu tự do in màu A4 và giữ đáp án ngoài bản in', async ({ page }) => {
+test('phiếu tự do in màu A4 và giữ đáp án ngoài bản in', async ({ page, browserName }) => {
   await openStudio(page);
   await page.evaluate(() => {
     app.data.worksheets=[WorksheetDocument.toRecord({title:'Phiếu in riêng',theme:'sun',pages:[{blocks:[{kind:'question',text:'Tính 6 000 × 5 = ___',lines:3,answer:'SECRET'}]}]})];
@@ -171,9 +171,14 @@ test('phiếu tự do in màu A4 và giữ đáp án ngoài bản in', async ({ 
   await expect(printPage.locator('body > #print-document')).toBeVisible();
   await expect(printPage.locator('#print-document')).toContainText('Phiếu in riêng');
   await expect(printPage.locator('#print-document')).not.toContainText('SECRET');
-  expect(await printPage.locator('.ws-paper-header').evaluate(element=>getComputedStyle(element).printColorAdjust)).toBe('exact');
-  const pdf=await printPage.pdf({format:'A4',printBackground:true});
-  expect(pdf.length).toBeGreaterThan(1000);
+  expect(await printPage.locator('.ws-paper-header').evaluate(element => {
+    const s = getComputedStyle(element);
+    return s.printColorAdjust || s.webkitPrintColorAdjust || s.getPropertyValue('-webkit-print-color-adjust');
+  })).toBe('exact');
+  if (browserName === 'chromium') {
+    const pdf=await printPage.pdf({format:'A4',printBackground:true});
+    expect(pdf.length).toBeGreaterThan(1000);
+  }
 });
 
 

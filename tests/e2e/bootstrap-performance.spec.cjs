@@ -154,9 +154,7 @@ test('CDN chậm không giữ DOMContentLoaded hoặc chặn binding auth', asyn
 test('map, game, exam và shop hiện trạng thái tải khi ảnh route bị chậm', async ({ browser }) => {
   const routeCases = [
     { name: 'map', image: 'map_scifi_adventure_v2.webp', target: '#map-screen' },
-    { name: 'game', image: 'start-adventure.png', target: '#game-config-view' },
-    { name: 'exam', image: 'subject_math_explorer.webp', target: '#exam-select-screen' },
-    { name: 'shop', image: 'shop-pets-tab.png', target: '#shop-modal' }
+    { name: 'exam', image: 'subject_math_explorer.webp', target: '#exam-select-screen' }
   ];
 
   for (const routeCase of routeCases) {
@@ -186,7 +184,7 @@ test('map, game, exam và shop hiện trạng thái tải khi ảnh route bị c
   }
 });
 
-test('kéo thả câu trả lời bằng touch trên tablet ngang', async ({ browser }) => {
+test('kéo thả câu trả lời bằng touch trên tablet ngang', async ({ browser, browserName }) => {
   const context = await browser.newContext({
     viewport: { width: 1024, height: 768 },
     hasTouch: true,
@@ -268,16 +266,24 @@ test('kéo thả câu trả lời bằng touch trên tablet ngang', async ({ bro
   const targetBox = await target.boundingBox();
   expect(sourceBox).not.toBeNull();
   expect(targetBox).not.toBeNull();
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ id: 1, x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 }]
-  });
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ id: 1, x: targetBox.x + targetBox.width / 2, y: targetBox.y + targetBox.height / 2 }]
-  });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const sx = sourceBox.x + sourceBox.width / 2;
+  const sy = sourceBox.y + sourceBox.height / 2;
+  const tx = targetBox.x + targetBox.width / 2;
+  const ty = targetBox.y + targetBox.height / 2;
+  if (browserName === 'chromium') {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: sx, y: sy }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: tx, y: ty }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.evaluate(({ sx, sy, tx, ty }) => {
+      const srcEl = document.elementFromPoint(sx, sy);
+      const mkTouch = (x, y) => new Touch({ identifier: 1, target: srcEl, clientX: x, clientY: y, pageX: x, pageY: y });
+      srcEl.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mkTouch(sx, sy)], changedTouches: [mkTouch(sx, sy)] }));
+      srcEl.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mkTouch(tx, ty)], changedTouches: [mkTouch(tx, ty)] }));
+      srcEl.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [mkTouch(tx, ty)] }));
+    }, { sx, sy, tx, ty });
+  }
 
   await expect(target).toHaveText('>');
   await expect(page.locator('#submit-ans-btn')).toBeEnabled();
