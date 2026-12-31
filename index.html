@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Vui Học Toán · Lớp 4</title>
   <link rel="preload" as="image" href="./public/login_reference_bg.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./public/ui/plaque_emerald_cta.webp">
+  <link rel="preload" as="image" href="./public/ui/plaque_gold_cta.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
@@ -13,7 +15,7 @@
   <link rel="stylesheet" href="./src/login-layout.css">
   <link rel="stylesheet" href="./src/map-layout.css" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <link rel="stylesheet" href="./src/student-station.css?v=unified-station-shell-v1" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
-  <link rel="stylesheet" href="./src/student-learning.css?v=practice-completion-v3" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
+  <link rel="stylesheet" href="./src/student-learning.css?v=practice-completion-v4" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <script>
     (() => {
       const defaultTimeoutMs = 4000;
@@ -722,7 +724,7 @@
               <div class="cat-wrapper"
                 style="position: relative; display: flex; justify-content: center; align-items: center; margin-top: 60px;">
                 <div id="cat-speech-bubble" class="speech-bubble" style="display:none;"></div>
-                <img id="play-cat-img" src="./public/robot_cat_normal.webp" alt="Robot mèo" class="cat-avatar-large" loading="lazy" decoding="async">
+                <img id="play-cat-img" src="./public/robot_cat_normal.webp" alt="Robot mèo" class="cat-avatar-large" decoding="async">
               </div>
 
               <div id="game-practice-status" class="game-practice-status">
@@ -763,7 +765,7 @@
               </div>
 
               <button id="submit-ans-btn" class="btn-action btn-check asset-button asset-button--wide" onclick="app.game.submitAnswer()" disabled style="margin-top: 15px; width: 100%;" aria-label="Kiểm tra">
-                <img id="submit-ans-img" src="./public/ui/buttons/group1/check.png" alt="" aria-hidden="true" loading="lazy" decoding="async" width="1024" height="368">
+                <img id="submit-ans-img" src="./public/ui/buttons/group1/check.png" alt="" aria-hidden="true" decoding="async" width="1024" height="368">
                 <span id="submit-ans-text" class="sr-only">Kiểm tra</span>
               </button>
 
