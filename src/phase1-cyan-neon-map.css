@@ -524,29 +524,46 @@
    - Nhiệm vụ / Cài đặt (top-center pedestal 656,242):  sprite+label center (656, 174), model width 224
    - Kho báu (lower-right waterfall pedestal 1408,682): sprite+label center (1408, 610), model width 232 */
 #map-screen .map-v2 .station-math {
-  --px: 856;
-  --py: 472;
-  --mw: 324;
+  --px: 599;
+  --py: 316.5;
+  --mw: 376;
+  --lx: 42;
+  --ly: -8;
+  z-index: 15;
+}
+
+#map-screen .map-v2 .station-vietnamese {
+  --px: 1303.5;
+  --py: 388.5;
+  --mw: 401;
+  --lx: 28;
+  --ly: 4;
   z-index: 15;
 }
 
 #map-screen .map-v2 #exam-station {
-  --px: 292;
-  --py: 282;
-  --mw: 240;
+  --px: 269;
+  --py: 196;
+  --mw: 244;
+  --lx: -36;
+  --ly: 8;
 }
 
 #map-screen .map-v2 #admin-station,
 #map-screen .map-v2 #quest-station {
-  --px: 656;
+  --px: 931;
   --py: 174;
-  --mw: 224;
+  --mw: 216;
+  --lx: 16;
+  --ly: 6;
 }
 
 #map-screen .map-v2 #treasure-station {
-  --px: 1408;
-  --py: 610;
-  --mw: 232;
+  --px: 262.5;
+  --py: 671.5;
+  --mw: 177;
+  --lx: -10;
+  --ly: 6;
 }
 
 #map-screen .map-v2 .station-artwork:not([hidden]) {
@@ -557,27 +574,31 @@
   transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 220ms ease;
 }
 
-#map-screen .map-v2 .station-math:not([hidden]) {
+#map-screen .map-v2 .station-math:not([hidden]),
+#map-screen .map-v2 .station-vietnamese:not([hidden]) {
   z-index: 15;
 }
 
 #map-screen .map-v2 .station-artwork .station-img {
+  display: block !important;
   width: calc(var(--mw) * var(--map-scale)) !important;
   height: auto !important;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.44));
+  filter: none;
   transition: filter 220ms ease, transform 220ms ease;
 }
 
-/* Unified Deep-Cyan + Neon-Cyan nameplate locked proportionally to each 3D model's stone steps */
+/* Unified Deep-Cyan + Emerald-Gold nameplates positioned absolutely so sprite center has 0.00px drift */
 #map-screen .map-v2 .station-artwork .station-label {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: calc(7 * var(--map-scale));
-  position: relative !important;
-  top: auto !important;
-  transform: none !important;
-  margin-top: calc(-26 * var(--map-scale)) !important;
+  position: absolute !important;
+  left: calc(50% + var(--lx, 0) * var(--map-scale)) !important;
+  top: calc(100% + var(--ly, 0) * var(--map-scale)) !important;
+  transform: translateX(-50%) !important;
+  margin-top: 0 !important;
+  white-space: nowrap !important;
   padding: calc(5.5 * var(--map-scale)) calc(21 * var(--map-scale)) !important;
   border: 2px solid #58e9ff !important;
   border-radius: calc(13 * var(--map-scale)) !important;
@@ -597,11 +618,43 @@
   transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
 }
 
-#map-screen .map-v2 .station-math .station-label {
-  margin-top: calc(-32 * var(--map-scale)) !important;
-  padding: calc(7 * var(--map-scale)) calc(28 * var(--map-scale)) !important;
+#map-screen .map-v2 .station-math .station-label,
+#map-screen .map-v2 .station-vietnamese .station-label {
+  margin-top: 0 !important;
+  padding: calc(6.5 * var(--map-scale)) calc(24 * var(--map-scale)) !important;
   border-width: 2.5px !important;
-  font-size: clamp(15px, calc(21.5 * var(--map-scale)), 27px) !important;
+  font-size: clamp(14px, calc(19.5 * var(--map-scale)), 25px) !important;
+}
+
+#map-screen .map-v2 .station-vietnamese .station-label {
+  border-color: #99f6e4 !important;
+  background: linear-gradient(180deg, rgba(13, 126, 98, 0.96) 0%, rgba(7, 72, 56, 0.98) 100%) !important;
+  color: #fef9c3 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(209, 250, 229, 0.72),
+    0 0 14px rgba(16, 185, 129, 0.55),
+    0 5px 0 #042f24,
+    0 8px 16px rgba(0, 0, 0, 0.5) !important;
+}
+
+#map-screen .map-v2 .station-vietnamese:is(:hover, :focus-visible, :active, .is-region-hovered) .station-img {
+  filter:
+    brightness(1.15)
+    saturate(1.08)
+    drop-shadow(0 0 6px rgba(236, 253, 245, 0.96))
+    drop-shadow(0 0 16px rgba(52, 211, 153, 0.95))
+    drop-shadow(0 0 32px rgba(16, 185, 129, 0.82)) !important;
+}
+
+#map-screen .map-v2 .station-vietnamese:is(:hover, :focus-visible, :active, .is-region-hovered) .station-label {
+  border-color: #fef08a !important;
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.92),
+    0 0 24px rgba(110, 231, 183, 0.96),
+    0 0 42px rgba(16, 185, 129, 0.78),
+    0 5px 0 #064e3b !important;
 }
 
 #map-screen .station-label__gear {
@@ -679,7 +732,7 @@
   display: block !important;
   top: auto !important;
   bottom: clamp(8px, 1.4vh, 16px) !important;
-  left: 44% !important;
+  left: 50% !important;
   width: auto !important;
   transform: translateX(-50%) !important;
   z-index: 21;

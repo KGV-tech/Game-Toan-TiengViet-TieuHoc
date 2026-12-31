@@ -10,7 +10,7 @@
     });
 
     const activeClassSet = new Set(['4']);
-    const activeSubjectSet = new Set(['math']);
+    const activeSubjectSet = new Set(['math', 'vietnamese']);
 
     const normalizeClassNumber = value => {
         const match = String(value ?? '').trim().match(/^(?:Cấp\s*lớp\s*|Lớp\s*)?([1-5])$/i);

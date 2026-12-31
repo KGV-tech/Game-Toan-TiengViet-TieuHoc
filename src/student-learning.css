@@ -6664,38 +6664,41 @@ html:not([data-theme="light"]) #game-play-view .play-center {
     border: 0 !important;
 }
 
-/* Grounded Mascot Alcove Layout: Mèo Máy stands squarely on sunlit stone floor tiles with contact shadow & rotating gear */
+/* Collapse empty skill bar so .cat-wrapper spans the exact full height down to the alcove floor */
+#game-play-view #skill-bar-container:empty {
+    display: none !important;
+    margin: 0 !important;
+}
+
+/* Grounded Mascot Alcove Layout (+20% Heroic Scale & Lifted onto Sunlit Stone Floor + Center of Stone Arch) */
 #game-play-view:not(.team-competition-leader-mode) .cat-wrapper {
+    --cat-hero-size: min(clamp(182px, 15.6vw, 224px), 44vh);
     position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
+    display: block !important;
     width: 100% !important;
     height: 100% !important;
-    min-height: 280px !important;
+    min-height: 300px !important;
     margin: 0 !important;
-    padding: 8px 6px 17.5% !important;
-    gap: 8px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
 }
 
-/* Glowing Aztec Sun-Gear & Cyan Rune Halo slowly rotating behind tailless Mèo Máy */
+/* Glowing Aztec Sun-Gear & Cyan Rune Halo (+20% larger & centered higher inside the circular stone archway) */
 #game-play-view .cat-wrapper::before {
     content: "" !important;
     display: block !important;
     position: absolute !important;
     left: 50% !important;
     top: auto !important;
-    bottom: 24.5% !important;
-    width: min(82%, 192px) !important;
+    bottom: 36.5% !important;
+    width: min(92%, 234px) !important;
     aspect-ratio: 1 / 1 !important;
     border: 0 !important;
     border-radius: 50% !important;
     background: url('../public/ui/cat_rune_halo.webp') center / contain no-repeat !important;
     box-shadow: none !important;
-    filter: drop-shadow(0 0 16px rgba(56, 224, 248, 0.36)) !important;
-    opacity: 0.94 !important;
+    filter: drop-shadow(0 0 18px rgba(56, 224, 248, 0.38)) !important;
+    opacity: 0.95 !important;
     pointer-events: none !important;
     z-index: 0 !important;
     animation: cat-rune-halo-grounded-rotate 48s linear infinite !important;
@@ -6712,18 +6715,18 @@ html[data-theme="light"] #game-play-view .cat-wrapper::before {
     filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.22)) !important;
 }
 
-/* Soft grounded elliptical contact shadow directly beneath Mèo Máy's boots on the stone floor */
+/* Soft grounded elliptical contact shadow directly beneath Mèo Máy's boots on the sunlit golden stone slabs */
 #game-play-view:not(.team-competition-leader-mode) .cat-wrapper::after {
     content: "" !important;
     display: block !important;
     position: absolute !important;
     left: 50% !important;
-    bottom: 15.8% !important;
+    bottom: 24.5% !important;
     transform: translateX(-50%) !important;
-    width: clamp(92px, 48%, 124px) !important;
-    height: 22px !important;
+    width: clamp(112px, 58%, 150px) !important;
+    height: 24px !important;
     border-radius: 50% !important;
-    background: radial-gradient(ellipse at center, rgba(2, 10, 20, 0.78) 0%, rgba(2, 10, 20, 0.38) 54%, transparent 78%) !important;
+    background: radial-gradient(ellipse at center, rgba(2, 10, 20, 0.80) 0%, rgba(2, 10, 20, 0.40) 54%, transparent 78%) !important;
     pointer-events: none !important;
     z-index: 1 !important;
 }
@@ -6742,24 +6745,38 @@ html[data-theme="light"] #game-play-view:not(.team-competition-leader-mode) .cat
     to { transform: translateX(-50%) rotate(360deg); }
 }
 
-/* Stand tailless Mèo Máy squarely on the 3D temple stone tile floor in front of rotating gear */
-#game-play-view #play-cat-img {
+/* Stand tailless Mèo Máy (+20% larger) squarely on the sunlit stone floor slabs in front of rotating gear */
+#game-play-view:not(.team-competition-leader-mode) #play-cat-img {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 25% !important;
+    transform: translateX(-50%) !important;
+    z-index: 2 !important;
+    width: var(--cat-hero-size) !important;
+    height: var(--cat-hero-size) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.56)) !important;
+}
+
+#game-play-view.team-competition-leader-mode #play-cat-img {
     position: relative !important;
     z-index: 2 !important;
-    width: clamp(146px, 12.6vw, 182px) !important;
-    max-height: 36vh !important;
-    margin: 0 !important;
-    transform: none !important;
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52)) !important;
+    width: clamp(168px, 14.5vw, 208px) !important;
+    max-height: 40vh !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.56)) !important;
 }
 
 #game-play-view:not(.team-competition-leader-mode) .speech-bubble {
-    position: relative !important;
+    position: absolute !important;
+    left: 50% !important;
     top: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    transform: none !important;
-    margin: 0 auto 2px !important;
+    bottom: calc(25% + var(--cat-hero-size) + 10px) !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    min-width: 132px !important;
+    max-width: calc(100% - 16px) !important;
+    margin: 0 !important;
     z-index: 4 !important;
 }
 
@@ -7869,23 +7886,22 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
         margin: -2px 0 !important;
     }
     #game-play-view:not(.team-competition-leader-mode) .cat-wrapper {
+        --cat-hero-size: min(88%, 126px, 42vh);
         min-height: 0 !important;
-        padding: 4px 4px 14% !important;
-        gap: 4px !important;
+        padding: 0 !important;
     }
     #game-play-view .cat-wrapper::before {
         top: auto !important;
-        bottom: 19% !important;
-        width: min(78%, 108px) !important;
+        bottom: 33% !important;
+        width: min(90%, 134px) !important;
     }
     #game-play-view:not(.team-competition-leader-mode) .cat-wrapper::after {
-        bottom: 12% !important;
-        width: 68px !important;
-        height: 12px !important;
+        bottom: 21.5% !important;
+        width: 84px !important;
+        height: 14px !important;
     }
-    #game-play-view #play-cat-img {
-        width: min(84%, 106px) !important;
-        max-height: 36vh !important;
+    #game-play-view:not(.team-competition-leader-mode) #play-cat-img {
+        bottom: 22.5% !important;
     }
     html:not([data-theme="light"]) #game-play-view #game-question-container:has(.question-shared-prompt) {
         min-height: 32px !important;
@@ -7983,6 +7999,191 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
         padding: 5px 16px !important;
     }
     #result-modal .result-return-btn__label {
+        font-size: 0.8rem !important;
+    }
+}
+
+
+/* ==========================================================================
+   Cùng Em Vui Học · Lớp 4 — Sảnh Rừng Cây Cổ Thụ, Nút Cầu 2 Chiều & Giao Diện Làm Bài Tiếng Việt
+   ========================================================================== */
+
+/* 1. Sảnh Luyện Tiếng Việt: Nền Rừng Cây Cổ Thụ có lối vào phát sáng, giữ chung 100% bố cục nội dung với Sảnh Toán */
+#game-screen.theme-vietnamese #game-config-view:has(.student-learning-shell--mockup) {
+    background: #08281f url('../public/vietnamese_adventure_bg.webp') center / cover no-repeat !important;
+}
+
+/* 2. Nút di chuyển qua cây cầu giữa 2 Sảnh ("Di chuyển sang Luyện Tiếng Việt" <-> "Di chuyển sang Luyện Toán") */
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch {
+    position: fixed !important;
+    top: 45% !important;
+    transform: translateY(-50%) !important;
+    z-index: 38 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: clamp(8px, 0.9vw, 14px) !important;
+    padding: clamp(7px, 0.85vh, 11px) clamp(14px, 1.3vw, 20px) !important;
+    border: 3px solid #f5bc42 !important;
+    border-radius: 999px !important;
+    color: #fef9c3 !important;
+    font-family: inherit !important;
+    font-size: clamp(0.84rem, 1.08vw, 1.08rem) !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.78) !important;
+    transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 200ms ease, filter 200ms ease !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch--to-vietnamese {
+    right: clamp(14px, 1.8vw, 32px) !important;
+    left: auto !important;
+    background: linear-gradient(180deg, rgba(16, 126, 98, 0.96) 0%, rgba(8, 78, 60, 0.98) 100%) !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(110, 245, 216, 0.55),
+        0 0 20px rgba(16, 185, 129, 0.52),
+        0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch--to-math {
+    left: clamp(14px, 1.8vw, 32px) !important;
+    right: auto !important;
+    background: linear-gradient(180deg, rgba(16, 102, 160, 0.96) 0%, rgba(8, 58, 98, 0.98) 100%) !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(125, 224, 255, 0.55),
+        0 0 20px rgba(56, 189, 248, 0.52),
+        0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch:hover,
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch:focus-visible {
+    transform: translateY(calc(-50% - 3px)) scale(1.04) !important;
+    filter: brightness(1.1) !important;
+}
+
+#game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch__arrow {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: clamp(28px, 2.3vw, 36px) !important;
+    height: clamp(28px, 2.3vw, 36px) !important;
+    border-radius: 50% !important;
+    border: 2px solid #fef9c3 !important;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+    color: #ffffff !important;
+    font-size: clamp(0.92rem, 1.15vw, 1.15rem) !important;
+    flex-shrink: 0 !important;
+}
+
+/* 3. Giao diện Làm Bài Tiếng Việt: Cùng bố cục 3 cột như Toán, đổi nền Vòm Rừng Cổ Thụ & bảng màu Xanh Rừng Ngọc – Hổ Phách */
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view,
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view > .station-shell {
+    background-color: #06221b !important;
+    background-image:
+        radial-gradient(circle at 50% 18%, rgba(20, 118, 90, 0.34) 0%, rgba(6, 34, 27, 0.96) 68%),
+        linear-gradient(180deg, #092c23 0%, #051c16 100%) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-left {
+    background-color: #082920 !important;
+    background-image: url('../public/ui/play_left_chamber_tv.webp') !important;
+    background-position: center !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+    border-color: rgba(228, 178, 72, 0.78) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .cat-wrapper::before {
+    filter: hue-rotate(-28deg) saturate(1.14) drop-shadow(0 0 18px rgba(52, 211, 153, 0.42)) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .speech-bubble {
+    background: linear-gradient(180deg, rgba(11, 68, 52, 0.96), rgba(7, 46, 36, 0.98)) !important;
+    border-color: #e4b248 !important;
+    color: #a7f3d0 !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .player-info-card--game {
+    background: linear-gradient(145deg, rgba(12, 74, 58, 0.94), rgba(6, 42, 33, 0.96)) !important;
+    border-color: rgba(110, 231, 183, 0.62) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-center,
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .play-right {
+    background: linear-gradient(180deg, rgba(8, 42, 33, 0.92) 0%, rgba(5, 27, 21, 0.96) 100%) !important;
+    border-color: rgba(228, 178, 72, 0.72) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .game-question-progress {
+    background: linear-gradient(180deg, rgba(10, 56, 44, 0.94), rgba(6, 34, 27, 0.96)) !important;
+    border-color: rgba(228, 178, 72, 0.72) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .game-question-progress::before {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 52%, rgba(52, 211, 153, 0.25) 100%) !important;
+}
+
+/* Khung đoạn đọc ngữ liệu Tiếng Việt đồng bộ thẩm mỹ Rừng Ngọc */
+#game-play-view .vietnamese-passage {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 0 10px !important;
+    padding: 12px 18px !important;
+    border: 2px solid rgba(228, 178, 72, 0.72) !important;
+    border-radius: 15px !important;
+    background: linear-gradient(145deg, rgba(14, 68, 54, 0.94), rgba(9, 46, 37, 0.96)) !important;
+    color: #ecfdf5 !important;
+    font-size: clamp(0.95rem, 1.18vw, 1.12rem) !important;
+    line-height: 1.55 !important;
+    box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.22), 0 6px 14px rgba(0, 0, 0, 0.26) !important;
+}
+
+html[data-theme="light"] #game-play-view .vietnamese-passage {
+    background: linear-gradient(145deg, #ecfdf5, #d1fae5) !important;
+    border-color: #10b981 !important;
+    color: #064e3b !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion {
+    background: linear-gradient(145deg, rgba(15, 72, 58, 0.92), rgba(9, 46, 37, 0.95)) !important;
+    border-color: rgba(110, 231, 183, 0.56) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-0 {
+    background: linear-gradient(145deg, rgba(68, 52, 28, 0.92), rgba(44, 34, 18, 0.95)) !important;
+    border-color: rgba(245, 184, 72, 0.68) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-2 {
+    background: linear-gradient(145deg, rgba(20, 82, 76, 0.92), rgba(12, 52, 48, 0.95)) !important;
+    border-color: rgba(94, 234, 212, 0.62) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion--tone-3 {
+    background: linear-gradient(145deg, rgba(46, 68, 34, 0.92), rgba(28, 44, 20, 0.95)) !important;
+    border-color: rgba(190, 242, 100, 0.58) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view .multi-choice-subquestion__option:not(.selected):not(.correct):not(.wrong) {
+    background: rgba(8, 40, 32, 0.92) !important;
+    border-color: rgba(74, 154, 124, 0.58) !important;
+}
+
+html:not([data-theme="light"]) #game-screen.theme-vietnamese #game-play-view #exit-game-btn {
+    background: linear-gradient(180deg, rgba(16, 108, 84, 0.92), rgba(8, 62, 48, 0.96)) !important;
+    border-color: rgba(110, 231, 183, 0.72) !important;
+}
+
+@media (max-height: 560px) {
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch {
+        top: 43% !important;
+        padding: 5px 11px !important;
+        font-size: 0.76rem !important;
+        border-width: 2px !important;
+    }
+    #game-config-view .student-learning-shell--mockup[data-view="daily"] .student-learning-bridge-switch__arrow {
+        width: 22px !important;
+        height: 22px !important;
         font-size: 0.8rem !important;
     }
 }

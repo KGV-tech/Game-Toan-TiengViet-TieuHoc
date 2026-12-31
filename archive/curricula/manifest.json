@@ -2,9 +2,9 @@
   "version": 1,
   "activeFocus": {
     "classlevel": "Lớp 4",
-    "subject": "Toán",
-    "topicsCount": 13,
-    "lessonsCount": 73
+    "subject": "Toán & Tiếng Việt",
+    "topicsCount": 21,
+    "lessonsCount": 135
   },
   "packs": {
     "grade-4-vietnamese": {
