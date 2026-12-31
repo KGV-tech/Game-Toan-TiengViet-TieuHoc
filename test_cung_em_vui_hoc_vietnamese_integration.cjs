@@ -70,6 +70,7 @@ for (const rel of [
   'src/question-templates/grade-4/vietnamese/parameter-corpus.js',
   'src/question-templates/grade-4/vietnamese/parameter-engine.js',
   'src/question-templates/grade-4/vietnamese/parameter-history.js',
+  'src/question-templates/grade-4/vietnamese/vbt-mc-corpus.js',
   'src/question-templates/grade-4/vietnamese/index.js',
   'src/question-templates/grade-4/vietnamese/hk2.js',
   'src/question-templates/multi-select-vietnamese.js',

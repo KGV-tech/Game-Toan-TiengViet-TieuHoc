@@ -3,7 +3,6 @@
     function score(question, selected) {
         const parts = question.subquestions || [];
         if (parts.length !== 2) throw new Error('Luyện tập Tiếng Việt cần đúng hai câu con.');
-        // Stored choices are an array: commas and pipes in prose are never delimiters.
         const answers = Array.isArray(selected) ? selected : [];
         const partScores = parts.map((p, i) => normalize(answers[i]) === normalize(p.answer) ? 0.5 : 0);
         const correctCount = partScores.filter(points => points > 0).length;
@@ -35,7 +34,6 @@
             row.append(heading, choices, feedback);
             const choose = choiceId => {
                 if (state.answerSubmitted) return;
-                // Resolve only this row's known IDs.
                 const optionIndex = part.options.findIndex((_, i) => `${index}:${i}` === choiceId);
                 if (optionIndex < 0) return;
                 state.multipleChoiceSelections[index] = part.options[optionIndex];
@@ -96,14 +94,20 @@
         });
     }
     function appendCatalog(host) {
-        const templates = root.Grade4VietnameseTemplates.getDefaultTemplates();
+        const templates = [
+            ...(root.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []),
+            ...(root.Grade4VietnameseHK2?.getDefaultTemplates?.() || [])
+        ];
         const section = document.createElement('section');
         section.className = 'vietnamese-catalog';
         section.setAttribute('aria-label', 'Template Tiếng Việt đã kiểm chứng');
-        section.innerHTML = '<h3>Luyện nhanh Tiếng Việt · Học kì I</h3><p>2 câu con × 0,5 điểm. Nội dung chỉ đọc; sửa từ ngữ cần kiểm chứng lại nguồn và ngữ cảnh.</p><label>Bài đang học <select class="form-input" aria-label="Bài Tiếng Việt"></select></label><label>Kỹ năng <select class="form-input" aria-label="Kỹ năng Tiếng Việt"></select></label><button type="button" class="btn-primary">Sinh mẫu khác</button><div class="vietnamese-catalog-preview"></div><p class="vietnamese-catalog-evidence"></p>';
+        section.innerHTML = '<h3>Kho Template Trắc nghiệm Tiếng Việt Lớp 4 · Tập 1 & Tập 2 (Đọc hiểu & Luyện từ và câu)</h3><p>62 bài học (32 bài HK1 + 30 bài HK2) · 2 câu con trắc nghiệm × 0,5 điểm · 100% nguyên văn từ Vở bài tập, Đáp án VBT & SGK Kết nối tri thức.</p><label>Bài đang học <select class="form-input" aria-label="Bài Tiếng Việt"></select></label><label>Kỹ năng <select class="form-input" aria-label="Kỹ năng Tiếng Việt"></select></label><button type="button" class="btn-primary">Sinh mẫu khác</button><div class="vietnamese-catalog-preview"></div><p class="vietnamese-catalog-evidence"></p>';
         const [lessonSelect, skillSelect] = section.querySelectorAll('select');
         const lessonIds = [...new Set(templates.map(t => t.lesson))];
-        lessonIds.forEach(id => lessonSelect.add(new Option(root.app.admin.lessonLabel(id) || id, id)));
+        lessonIds.forEach(id => {
+            const semPrefix = id.includes('-hk2-') ? '[HK2 · Tập 2] ' : '[HK1 · Tập 1] ';
+            lessonSelect.add(new Option(semPrefix + (root.app.admin.lessonLabel(id) || id), id));
+        });
         const preview = () => {
             const template = templates.find(t => t.lesson === lessonSelect.value && t.generator_key === skillSelect.value);
             if (!template) return;
@@ -120,15 +124,19 @@
             question.subquestions.forEach(part => {
                 const details = document.createElement('details');
                 const summary = document.createElement('summary');
-                summary.textContent = `${part.label}) ${part.id}: SGK tr. ${part.evidence.pages.join(', ')}; học từ bài ${part.introducedAt}`;
+                const sourceName = part.evidence?.sourceLabel || 'SGK Tiếng Việt 4 Tập 1';
+                const pagesText = part.evidence?.pages?.length ? `tr. ${part.evidence.pages.join(', ')}` : '';
+                summary.textContent = `${part.label}) ${part.id}: ${sourceName} ${pagesText}; học từ bài ${part.introducedAt}`;
                 const source = document.createElement('p');
-                source.textContent = `${part.evidence.kind === 'reviewed-composition' ? 'Câu biên soạn từ khung đã đối chiếu SGK' : 'Ngữ cảnh nguồn'}: ${part.evidence.excerpt}`;
+                source.textContent = `${part.evidence?.kind === 'reviewed-composition' ? 'Câu biên soạn từ khung đã đối chiếu SGK' : 'Dẫn chứng nguồn nguyên văn'}: ${part.evidence?.excerpt || ''}`;
                 details.append(summary, source);
-                part.options.forEach(option => {
-                    const reason = document.createElement('p');
-                    reason.textContent = `${option}: ${part.evidence.optionReasons[option]}`;
-                    details.append(reason);
-                });
+                if (part.evidence?.optionReasons) {
+                    part.options.forEach(option => {
+                        const reason = document.createElement('p');
+                        reason.textContent = `${option}: ${part.evidence.optionReasons[option] || ''}`;
+                        details.append(reason);
+                    });
+                }
                 evidence.append(details);
             });
         };

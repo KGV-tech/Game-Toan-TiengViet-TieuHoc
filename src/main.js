@@ -3967,23 +3967,17 @@ const app = {
                     return Boolean(selectedTopic) && (!selectedLessonId || same(template.lesson, selectedLessonId));
                 });
                 dynamicTemplates = [...hk1VnTemplates, ...hk2VnTemplates];
-                if (hk1VnTemplates.length > 0) {
-                    pool = window.VietnameseParameterHistory.createRound(hk1VnTemplates, this.questionsPerRound,
-                        window.VietnameseParameterHistory.load(app.data.currentUser));
-                } else if (hk2VnTemplates.length > 0 && window.Grade4VietnameseHK2) {
-                    const hk2Variants = hk2VnTemplates.flatMap(t => window.Grade4VietnameseHK2.getQuestionVariants(t.generator_key, t.config));
-                    for (let i = hk2Variants.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [hk2Variants[i], hk2Variants[j]] = [hk2Variants[j], hk2Variants[i]];
-                    }
-                    pool = hk2Variants.slice(0, this.questionsPerRound);
+                if (dynamicTemplates.length > 0 && window.VietnameseParameterHistory) {
+                    pool = window.VietnameseParameterHistory.createRound(
+                        dynamicTemplates,
+                        this.questionsPerRound,
+                        window.VietnameseParameterHistory.load(app.data.currentUser)
+                    );
                 }
-                const selectionTargetCount = pool.length ? Math.max(1, this.questionsPerRound - pool.length + 1) : this.questionsPerRound;
-                const selectionQuestions = window.MultiSelectTemplates.generateRound(selectionTemplates, Math.min(this.questionsPerRound, selectionTargetCount));
-                if (pool.length >= this.questionsPerRound && selectionQuestions.length > 0) {
-                    pool.splice(pool.length - 1, 1, selectionQuestions[0]);
-                } else {
-                    pool.push(...selectionQuestions.slice(0, Math.max(0, this.questionsPerRound - pool.length)));
+                if (pool.length < this.questionsPerRound && selectionTemplates.length > 0) {
+                    const remaining = this.questionsPerRound - pool.length;
+                    const selectionQuestions = window.MultiSelectTemplates.generateRound(selectionTemplates, remaining);
+                    pool.push(...selectionQuestions.slice(0, remaining));
                 }
                 dynamicTemplates = [];
                 const seenVerified = new Set();
@@ -9917,7 +9911,8 @@ const app = {
                 : 'Có thể chọn các dạng để đa dạng giữa các lượt; game không trộn các dạng trong cùng một lượt.';
         },
         getTemplatePreset(generatorKey) {
-            const language = window.Grade4VietnameseTemplates?.definitions.find(definition => definition.id === generatorKey);
+            const language = window.Grade4VietnameseTemplates?.definitions.find(definition => definition.id === generatorKey)
+                || window.Grade4VietnameseHK2?.definitions.find(definition => definition.id === generatorKey);
             if (language) return {type:language.type, defaultPrompt:'{question}', guide:`${language.name}: chọn ngữ liệu đã kiểm chứng trong phạm vi bài học. Hai câu con cùng ngữ cảnh, mỗi ý đúng 0,5 điểm.`, hint:'Từ, câu và đoạn đọc được chọn theo kỹ năng và bài học; không có tham số sinh số.', preview:'live', variables:[['{question}','Câu hỏi và ngữ liệu Tiếng Việt']]};
             if (window.CompleteTableTemplates.templateIds.includes(generatorKey)) return {type:'Hoàn thành Bảng',defaultPrompt:'{question}',guide:'4 dòng; mỗi dòng cho sẵn ngẫu nhiên Viết số, Đọc số hoặc các chữ số theo hàng. Hai nhóm còn lại để trống. Mỗi dòng đúng được 0,25 điểm.',hint:'Số cột hàng từ 4 đến 9; mặc định 6.',preview:'live',variables:[['{question}','Hoàn thành bảng sau.']]};
             if (window.MultiSelectTemplates?.templateIds.includes(generatorKey)) return {type:'Chọn nhiều Đúng/Sai',defaultPrompt:'{question}',guide:'10 ô; chọn các ô Đúng hoặc Sai theo Bài học. Từ 1–9 ô cần chọn, ưu tiên 4–6.',hint:'Bấm Preview để thử chọn và xem bố cục.',preview:'live',variables:[['{question}','Câu hỏi chung của 10 ô']]};
@@ -10098,7 +10093,7 @@ const app = {
                 <label class="template-editor__field template-editor__field--wide"><span>Tên cấu hình câu hỏi</span><input id="template-name" class="form-input" maxlength="120" value="${app.data.sanitizeHTML(existing?.name || 'Nhận biết chữ số theo hàng')}"></label>
                 <label class="template-editor__field"><span>Cấp lớp</span><select id="template-class" class="form-input" onchange="app.admin.refreshTemplateTopics()">${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="Lớp ${n}" ${(existing?.classlevel || 'Lớp 4') === `Lớp ${n}` ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
                 <label class="template-editor__field"><span>Môn học</span><select id="template-subject" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()">${(app.scope?.getActiveSubjectLabels?.() || ['Toán']).map(sub => `<option value="${sub}" ${(existing?.subject || 'Toán') === sub ? 'selected' : ''}>${sub}</option>`).join('')}</select></label>
-                <label class="template-editor__field"><span>Học kỳ</span><select id="template-semester" class="form-input" onchange="app.admin.refreshTemplateTopics()"><option value="Học kỳ 1" ${(existing?.semester || 'Học kỳ 1') === 'Học kỳ 1' ? 'selected' : ''}>Học kỳ 1</option><option value="Học kỳ 2" ${existing?.semester === 'Học kỳ 2' ? 'selected' : ''}>Học kỳ 2</option></select></label>
+                <label class="template-editor__field"><span>Học kỳ</span><select id="template-semester" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()"><option value="Học kỳ 1" ${(existing?.semester || 'Học kỳ 1') === 'Học kỳ 1' ? 'selected' : ''}>Học kỳ 1</option><option value="Học kỳ 2" ${existing?.semester === 'Học kỳ 2' ? 'selected' : ''}>Học kỳ 2</option></select></label>
                 <label class="template-editor__field template-editor__field--wide"><span>Chủ đề</span><select id="template-topic" class="form-input" onchange="app.admin.refreshTemplateLessons()"></select></label>
                 <label id="template-lesson-field" class="template-editor__field template-editor__field--wide" hidden><span>Bài học</span><select id="template-lesson" class="form-input" data-selected="${app.data.sanitizeHTML(selectedTemplateLesson)}" onchange="app.admin.refreshTemplateLessons(); app.admin.syncTemplateLessonRules()"></select><small>Chọn bài học để áp dụng đúng kiến thức đã học; Tiếng Việt cần chọn bài cụ thể.</small></label>
                 <label class="template-editor__field"><span>Loại câu hỏi</span><select id="template-question-type" class="form-input">${templateQuestionTypes.map(type => `<option value="${type}" ${selectedQuestionType === type ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
@@ -10322,7 +10317,10 @@ const app = {
             tableRule.innerHTML=`<label>Số cột hàng <input class="form-input" id="template-table-columns" type="number" min="4" max="9" value="${Number(config.placeColumns??6)}"></label><p>4: đến hàng nghìn · 6: đến hàng trăm nghìn · 7: đến hàng triệu. Bảng có 4 dòng, mỗi dòng đúng 0,25 điểm.</p>`;
             box.querySelector('.template-editor__rules')?.append(tableRule);
             window.Grade4VietnameseTemplates?.definitions.forEach(definition => {
-                generatorControl.insertAdjacentHTML('beforeend', `<option value="${definition.id}">${app.data.sanitizeHTML(definition.name)}</option>`);
+                generatorControl.insertAdjacentHTML('beforeend', `<option value="${definition.id}" data-vn-semester="Học kỳ 1">${app.data.sanitizeHTML(definition.name)}</option>`);
+            });
+            window.Grade4VietnameseHK2?.definitions.forEach(definition => {
+                generatorControl.insertAdjacentHTML('beforeend', `<option value="${definition.id}" data-vn-semester="Học kỳ 2">${app.data.sanitizeHTML(definition.name)}</option>`);
             });
             if (existing?.generator_key?.startsWith('vietnamese.')) generatorControl.value = existing.generator_key;
             this.syncTemplateSubject();
@@ -11308,12 +11306,19 @@ const app = {
         syncTemplateSubject() {
             const select = document.getElementById('template-generator');
             if (!select) return;
-            const vietnamese = document.getElementById('template-subject').value === 'Tiếng Việt';
+            const vietnamese = document.getElementById('template-subject')?.value === 'Tiếng Việt';
+            const semester = document.getElementById('template-semester')?.value || 'Học kỳ 1';
             for (const option of select.options) {
                 const language = option.value.startsWith('vietnamese.') || option.value === 'selection.vietnamese';
-                option.disabled = option.hidden = language !== vietnamese;
+                const semMatch = !option.dataset.vnSemester || option.dataset.vnSemester === semester;
+                const allow = vietnamese ? (language && semMatch) : !language;
+                option.disabled = option.hidden = !allow;
             }
-            if (select.selectedOptions[0]?.disabled) select.value = vietnamese ? 'selection.vietnamese' : 'number.digit_at_place';
+            if (select.selectedOptions[0]?.disabled) {
+                const fallbackVn = semester === 'Học kỳ 2' ? 'vietnamese.hk2_doc_hieu_bai_doc' : 'vietnamese.hk1_doc_hieu_bai_doc';
+                const hasFallback = [...select.options].some(opt => opt.value === fallbackVn && !opt.disabled);
+                select.value = vietnamese ? (hasFallback ? fallbackVn : 'selection.vietnamese') : 'number.digit_at_place';
+            }
             this.showTemplateExample();
         },
         syncTemplateLessonRules() {
@@ -11379,7 +11384,9 @@ const app = {
             const allowedPlaces = [...document.querySelectorAll('.template-checkbox')].filter(input => input.checked && input.dataset.templateGroup === 'places' && ['ones','tens','hundreds','thousands','tenThousands','hundredThousands','millions','tenMillions','hundredMillions','billions','tenBillions','hundredBillions'].includes(input.value)).map(input => input.value);
             const allowedDigits = [...document.querySelectorAll('.template-checkbox')].filter(input => input.checked && input.dataset.templateGroup === 'digits' && /^\d$/.test(input.value)).map(input => Number(input.value));
             const generatorKey = value('template-generator');
-            const languageRegistry=window.Grade4VietnameseTemplates;
+            const languageRegistry = window.Grade4VietnameseHK2?.templateIds.includes(generatorKey)
+                ? window.Grade4VietnameseHK2
+                : window.Grade4VietnameseTemplates;
             if(languageRegistry?.templateIds.includes(generatorKey)) {
                 if(value('template-subject')!=='Tiếng Việt'||value('template-class')!=='Lớp 4')throw new Error('Kỹ năng Tiếng Việt áp dụng cho Tiếng Việt lớp 4.');
                 const lesson=this.normalizeAdminLesson(value('template-lesson'));
@@ -11679,7 +11686,9 @@ const app = {
             else delete template.config.subquestionCount;
             if (selectedLesson) template.config.lesson = selectedLesson;
             else delete template.config.lesson;
-            const registry = template.subject === 'Tiếng Việt' ? window.Grade4VietnameseTemplates : window.Grade4MathTemplates;
+            const registry = template.subject === 'Tiếng Việt'
+                ? (window.Grade4VietnameseHK2?.templateIds.includes(template.generator_key) ? window.Grade4VietnameseHK2 : window.Grade4VietnameseTemplates)
+                : window.Grade4MathTemplates;
             if (!registry?.templateIds?.includes(template.generator_key)) throw new Error('Cấu hình câu hỏi này chưa được cài trong mã nguồn game.');
             if (isB05Template) registry.generateQuestion(template.generator_key, template.config);
             if ((usesDigitCount || isSafePassword) && !isTopic5Template && (!Number.isInteger(template.config.minimum) || !Number.isInteger(template.config.maximum) || template.config.minimum < 0 || template.config.minimum >= template.config.maximum)) throw new Error('Số nhỏ nhất phải nhỏ hơn số lớn nhất.');
