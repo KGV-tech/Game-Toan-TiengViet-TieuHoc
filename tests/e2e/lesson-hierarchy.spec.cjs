@@ -7,6 +7,7 @@ async function openAdmin(page) {
     app.data.currentUser = { username: 'teacher', fullname: 'Giáo viên', role: 'admin', classlevel: '4' };
     app.data.libraryQuestions = [];
     app.data.questionTemplates = [];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.exams = [];
     app.data.quests = [];
     app.admin.openAdmin();
@@ -82,7 +83,7 @@ test('Soạn đề Toán lớp 4 có bộ lọc Bài học và tự động ch�
   const selectedLessons = await page.locator('select[id^="add-e-q-lesson-"]').evaluateAll(selects => selects.map(select => select.value));
   expect(new Set(selectedLessons)).toEqual(new Set(['g4-math-hk1-b02']));
 
-  await expect(page.locator('#add-e-sub option')).toHaveText(['Toán']);
+  await expect(page.locator('#add-e-sub option')).toHaveText(['Toán', 'Tiếng Việt']);
 });
 
 test('Soạn đề giữ rõ trạng thái phạm vi Bài học khi đổi học kỳ', async ({ page }) => {

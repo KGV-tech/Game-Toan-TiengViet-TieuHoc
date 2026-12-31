@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang',async({page})=>{
+test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang',async({page, browserName})=>{
   await page.context().route('https://**/*',r=>r.abort());
   await page.goto('/');
   const popup=page.waitForEvent('popup',{timeout:4000});
@@ -30,7 +30,7 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   await expect(choices).toHaveCount(12);
   for(const px of await choices.evaluateAll(rows=>rows.map(row=>parseFloat(getComputedStyle(row).marginLeft))))
     expect(px).toBeCloseTo(5*96/25.4,2);
-  await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('defaults.pdf')});
+  if (browserName === 'chromium') await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('defaults.pdf')});
   await p.locator('#limit').fill('5');
   await expect(sheets).toHaveCount(2);
   for(const sheet of await sheets.all()) await expect(sheet.locator('.exam-print__question')).toHaveCount(5);
@@ -62,8 +62,10 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   }
   await expect(p.locator('#send')).toBeEnabled();
   await expect(sheets.first()).toHaveCSS('padding','0px');
-  const pdf=await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('sample.pdf')});
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  if (browserName === 'chromium') {
+    const pdf=await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('sample.pdf')});
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  }
   await p.locator('#save').click();
   await expect(p.locator('#saved')).toContainText('Đã lưu');
   await p.locator('#left').fill('4');

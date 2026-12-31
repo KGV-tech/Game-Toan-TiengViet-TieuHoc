@@ -32,8 +32,14 @@ test.describe('Chuẩn Giao diện Tương tác Giáo dục Tiểu học & Đi�
     await page.locator('#admin-management-back').click();
     await expect(page.locator('#treasure-modal')).not.toHaveClass(/active/);
 
-    // 2. Trạm Tiếng Việt đang ẩn ở chế độ bảo quản
-    await expect(page.locator('.station[data-subject="vietnamese"]')).toBeHidden();
+    // 2. Click trạm Tiếng Việt (đã kích hoạt song hành cùng Toán Lớp 4)
+    await expect(page.locator('.station[data-subject="vietnamese"]')).toBeVisible();
+    await page.locator('.station[data-subject="vietnamese"]').click();
+    await expect(page.locator('#treasure-modal')).toHaveClass(/active/);
+    await expect(page.locator('#treasure-title')).toContainText('Quản lý lộ trình học · Môn Tiếng Việt');
+    expect(await page.locator('#learning-release-subject').inputValue()).toBe('vietnamese');
+    await page.locator('#admin-management-back').click();
+    await expect(page.locator('#treasure-modal')).not.toHaveClass(/active/);
 
     // 3. Click trạm Cài Đặt (admin-station)
     await page.locator('#admin-station').click();

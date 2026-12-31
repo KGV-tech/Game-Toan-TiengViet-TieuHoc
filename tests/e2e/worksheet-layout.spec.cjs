@@ -39,7 +39,7 @@ test('cột/dòng cố định giữ kích thước và lưu lại cùng phiếu
   await expect(page.locator('[data-size-axis="columns"][data-size-index="0"]')).toHaveValue('58');
   await expect(page.locator('[data-size-lock="columns:0"]')).toBeChecked();
 });
-for(const width of [1280,1024])test(`preview A4 và PDF giữ tiêu đề trang đầu, nhóm và trang trí ${width}`,async({page},testInfo)=>{
+for(const width of [1280,1024])test(`preview A4 và PDF giữ tiêu đề trang đầu, nhóm và trang trí ${width}`,async({page, browserName},testInfo)=>{
   await page.setViewportSize({width,height:900});
   const doc={...base(),decoration:'rainbow',pages:[...base().pages,{title:'Nhóm thứ hai',startNewPage:true,blocks:[{kind:'table',text:'Hoàn thành bảng dài',columns:['Số','Đọc số'],rows:Array.from({length:45},(_,i)=>[String(i+1),'___'])}]}]};
   await open(page,doc);
@@ -76,14 +76,16 @@ for(const width of [1280,1024])test(`preview A4 và PDF giữ tiêu đề trang 
   await expect(popup.locator('#print-document .ws-block h3').first()).toHaveCSS('font-weight','700');
   const printClassCenter=await popup.locator('#print-document > .ws-page').first().evaluate(el=>{const page=el.getBoundingClientRect(), field=el.querySelector('.ws-student-info span:nth-child(2)').getBoundingClientRect();return Math.abs((field.left+field.right-page.left-page.right)/2);});
   expect(printClassCenter).toBeLessThan(1);
-  const pdf=await popup.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});
-  const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');const parsed=await getDocument({data:new Uint8Array(pdf),useSystemFonts:true}).promise;
-  expect(parsed.numPages).toBe(count);
-  const firstText=(await (await parsed.getPage(1)).getTextContent()).items.map(item=>item.str).join(' ');
-  expect(firstText).toContain('Phiếu luyện số');
-  expect(firstText).toContain('Giữ nội dung gốc');
-  require('node:fs').writeFileSync(testInfo.outputPath('a4-output.pdf'),pdf);
-  await testInfo.attach('a4-output',{body:pdf,contentType:'application/pdf'});
+  if (browserName === 'chromium') {
+    const pdf=await popup.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});
+    const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');const parsed=await getDocument({data:new Uint8Array(pdf),useSystemFonts:true}).promise;
+    expect(parsed.numPages).toBe(count);
+    const firstText=(await (await parsed.getPage(1)).getTextContent()).items.map(item=>item.str).join(' ');
+    expect(firstText).toContain('Phiếu luyện số');
+    expect(firstText).toContain('Giữ nội dung gốc');
+    require('node:fs').writeFileSync(testInfo.outputPath('a4-output.pdf'),pdf);
+    await testInfo.attach('a4-output',{body:pdf,contentType:'application/pdf'});
+  }
   await popup.emulateMedia({media:'screen'});await popup.locator('.ws-page').first().screenshot({path:testInfo.outputPath('a4-first.png')});
 });
 

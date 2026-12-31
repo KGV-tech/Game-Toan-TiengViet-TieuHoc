@@ -8728,3 +8728,54 @@ html[data-theme="light"] #game-play-view .vn-tf-row {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* === HOTFIX AUDIT LAYOUT & WEBKIT COMPATIBILITY (B07 ANGLE VISUAL, WEEKLY METEOR 31, SR-ONLY WIDTH) === */
+#game-play-view .play-center--four-part-mc:has(.multi-choice-subquestion--visual) .multi-choice-subquestions {
+    gap: 5px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual {
+    padding: 4px 10px !important;
+    row-gap: 2px !important;
+    column-gap: 10px !important;
+    overflow: hidden;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual h3 {
+    margin: 0 0 2px !important;
+    font-size: clamp(0.84rem, 1.12vw, 0.98rem) !important;
+    line-height: 1.16 !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__visual {
+    margin: 0 !important;
+    padding: 2px 4px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__visual svg {
+    max-height: 78px !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__options {
+    gap: 4px 6px !important;
+    align-content: center !important;
+}
+
+#game-play-view .play-center--four-part-mc .multi-choice-subquestion--visual .multi-choice-subquestion__option {
+    min-height: 26px !important;
+    padding: 2px 7px !important;
+    font-size: clamp(0.76rem, 0.98vw, 0.9rem) !important;
+    line-height: 1.12 !important;
+}
+
+#treasure-modal .weekly-body > .weekly-random-result,
+html[data-theme="light"] #treasure-modal .weekly-body > .weekly-random-result {
+    border: 0 !important;
+    border-top-width: 0 !important;
+    box-shadow: none !important;
+}
+
+#game-play-view #game-progress-copy {
+    max-width: 1px !important;
+    overflow: hidden !important;
+}

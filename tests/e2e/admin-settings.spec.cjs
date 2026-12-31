@@ -138,17 +138,8 @@ test('Form nhiệm vụ dùng danh sách chính xác cho cấp lớp, lớp và 
   const classLevelOptions = await page.locator('#quest-target-classlevel option').evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent.trim() })));
   expect(classLevelOptions).toEqual([
     { value: '', label: 'Tất cả cấp lớp' },
-    { value: '1', label: 'Cấp lớp 1' },
-    { value: '2', label: 'Cấp lớp 2' },
-    { value: '3', label: 'Cấp lớp 3' },
-    { value: '4', label: 'Cấp lớp 4' },
-    { value: '5', label: 'Cấp lớp 5' }
+    { value: '4', label: 'Cấp lớp 4' }
   ]);
-
-  await page.locator('#quest-target-classlevel').selectOption('2');
-  await page.locator('#quest-assign-type').selectOption('class');
-  await expect(page.locator('#quest-assign-target')).toBeDisabled();
-  await expect(page.locator('#quest-assign-target option')).toHaveText('Chưa có lớp cụ thể để chọn');
 
   await page.locator('#quest-target-classlevel').selectOption('4');
   expect(await page.locator('#quest-assign-target').evaluate(element => element.tagName)).toBe('SELECT');
@@ -448,9 +439,7 @@ test('Form hồ sơ chỉ cho chọn lớp cụ thể đúng cấp lớp và gi�
   await expect(page.locator('#add-class-name option')).toHaveText(['Không khai báo lớp cụ thể', 'Lớp 4/1', 'Lớp 4/2', 'Lớp 4/3']);
   await expect(page.locator('#add-class-name')).toHaveValue('4/1');
 
-  await page.locator('#add-class').selectOption('5');
-  await expect(page.locator('#add-class-name option')).toHaveText(['Không khai báo lớp cụ thể', 'Lớp 5/1']);
-  await expect(page.locator('#add-class-name')).toHaveValue('');
+  await expect(page.locator('#add-class option')).toHaveText(['Cấp lớp 4']);
 
   await page.locator('#add-class').selectOption('4');
   await expect(page.locator('#add-class-name option')).toHaveText(['Không khai báo lớp cụ thể', 'Lớp 4/1', 'Lớp 4/2', 'Lớp 4/3']);

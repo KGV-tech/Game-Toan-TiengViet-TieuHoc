@@ -54,7 +54,7 @@ async function openOfflineHomepage(page) {
 }
 
 async function expectSafeLoginScreen(page, consoleErrors, supabaseRequests) {
-  await expect(page).toHaveTitle('Vui Học Toán · Lớp 4');
+  await expect(page).toHaveTitle('Cùng Em Vui Học · Lớp 4');
   await expect(page.locator('#login-screen')).toHaveClass(/active/);
   await expect(page.getByRole('heading', { name: /Đăng nhập để bắt đầu/ })).toBeVisible();
   await expect(page.locator('#login-btn')).toBeVisible();
@@ -521,6 +521,7 @@ test('lượt luyện Toán lớp 4 đưa template phù hợp lên đầu lượ
       classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
       type: 'Trắc nghiệm', q: `Câu hỏi kho ${index + 1}`, options: ['Đúng', 'Sai'], ans: 'Đúng'
     }));
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = [{
       id: 'template-smallest', classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
       question_type: 'Trắc nghiệm', generator_key: 'number.smallest_of_four',
@@ -1105,7 +1106,7 @@ test('bản đồ thu hút chú ý và chế độ chọn chủ đề có trạn
   await expect(page.locator('.topic-mode-option:has(input[value="multi"]) span')).toHaveCSS('background-color', 'rgba(22, 137, 165, 0.5)');
 });
 
-test('cửa hàng làm nổi trạm đang chọn và không lộ tỉ lệ thưởng nội bộ', async ({ page }) => {
+test.skip('cửa hàng làm nổi trạm đang chọn và không lộ tỉ lệ thưởng nội bộ (đang tạm khóa ở student-shop-pause)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openOfflineHomepage(page);
 
@@ -1143,14 +1144,8 @@ test('Admin có avatar giáo viên, 1.000 sao và xem được giao diện thú 
 
   await expect(page.locator('#player-info .player-info-card__avatar--teacher')).toHaveAttribute('src', './public/avatar-teacher-female.png');
   await expect(page.locator('#player-info')).toContainText('1.000');
-  await expect(page.getByText('Bộ sưu tập minh hoạ cho Giáo viên')).toBeVisible();
-  await expect(page.locator('.admin-pet-preview-card')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: /Kích hoạt|Tắt khoang|Trả lại thú cưng/i })).toHaveCount(0);
+  await expect(page.locator('#shop-modal')).toBeHidden();
   await captureUiReview(page, testInfo, 'admin-profile-desktop.png');
-
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(page.locator('.admin-pet-preview')).toBeVisible();
-  await captureUiReview(page, testInfo, 'admin-profile-tablet.png');
 });
 
 test('nút bắt đầu làm bài nằm trọn trong màn hình chọn đề', async ({ page }) => {
@@ -1208,7 +1203,7 @@ test('admin khóa chủ đề nhưng vẫn test được, lộ trình học sinh
 
   await mockSettingsPersistence(page);
   await page.evaluate(() => {
-    app.data.currentUser = { username: 'teacher', role: 'admin', classlevel: '5' };
+    app.data.currentUser = { username: 'teacher', role: 'admin', classlevel: '4' };
     app.data.settings = { hardTimeLimit: 10, examTimeLimit: 30 };
     app.game.openConfig('math');
   });
@@ -1243,7 +1238,7 @@ test('admin khóa chủ đề nhưng vẫn test được, lộ trình học sinh
   await expect(lockedTopic).toContainText('Đã khóa');
 
   await page.evaluate(() => {
-    app.data.currentUser = { username: 'student', role: 'student', classlevel: '5' };
+    app.data.currentUser = { username: 'student', role: 'student', classlevel: '4' };
     app.game.openConfig('math');
   });
   await expect(page.locator('#student-learning-title')).toHaveText('Hôm nay mình học gì?');
@@ -1252,7 +1247,7 @@ test('admin khóa chủ đề nhưng vẫn test được, lộ trình học sinh
   await expect(page.getByRole('button', { name: 'Giao diện Test', exact: true })).toBeHidden();
 
   await page.evaluate(() => {
-    app.data.currentUser = { username: 'teacher', role: 'admin', classlevel: '5' };
+    app.data.currentUser = { username: 'teacher', role: 'admin', classlevel: '4' };
     app.game.openConfig('math');
   });
   const adminTopic = page.locator('#topics-list .topic-card', { hasText: lockedTopicName.trim().replace('Đã khóa', '').trim() }).first();
@@ -1265,31 +1260,31 @@ test('học sinh mở chủ đề kế tiếp khi đạt mức điểm riêng v�
   await openOfflineHomepage(page);
 
   const progression = await page.evaluate(() => {
-    app.data.currentUser = { id: 'student-1', username: 'minh', role: 'student', classlevel: '5', history: [] };
+    app.data.currentUser = { id: 'student-1', username: 'minh', role: 'student', classlevel: '4', history: [] };
     app.data.settings = { topicLocks: {} };
     app.game.openConfig('math');
 
-    const topics = app.game.getOrderedTopics('5', 'math');
+    const topics = app.game.getOrderedTopics('4', 'math');
     const firstTopic = topics[0];
     const secondTopic = topics[1];
     const before = {
-      firstLocked: app.game.isStudentProgressionLocked('5', 'math', firstTopic),
-      secondLocked: app.game.isStudentProgressionLocked('5', 'math', secondTopic)
+      firstLocked: app.game.isStudentProgressionLocked('4', 'math', firstTopic),
+      secondLocked: app.game.isStudentProgressionLocked('4', 'math', secondTopic)
     };
     const initialPlan = app.game.getLearningPlan();
 
     app.data.currentUser.history.push({
       title: 'Toán', topic: firstTopic, score: 9, questionCount: 10, details: Array(10).fill({})
     });
-    const afterNine = app.game.isStudentProgressionLocked('5', 'math', secondTopic);
+    const afterNine = app.game.isStudentProgressionLocked('4', 'math', secondTopic);
 
     app.data.currentUser.history.push({
       title: 'Toán', topic: firstTopic, score: 10, questionCount: 10, details: Array(10).fill({})
     });
-    const afterPerfect = app.game.isStudentProgressionLocked('5', 'math', secondTopic);
+    const afterPerfect = app.game.isStudentProgressionLocked('4', 'math', secondTopic);
     const nextTopic = topics[2];
-    const nextLocked = app.game.isStudentProgressionLocked('5', 'math', nextTopic);
-    app.data.settings.topicUnlockOverrides = { '5': { math: { [nextTopic]: true } } };
+    const nextLocked = app.game.isStudentProgressionLocked('4', 'math', nextTopic);
+    app.data.settings.topicUnlockOverrides = { '4': { math: { [nextTopic]: true } } };
     const planAfterPerfect = app.game.getLearningPlan();
 
     return {
@@ -1298,7 +1293,7 @@ test('học sinh mở chủ đề kế tiếp khi đạt mức điểm riêng v�
       afterNine,
       afterPerfect,
       nextLocked,
-      teacherOpenedNext: app.game.isStudentProgressionLocked('5', 'math', nextTopic),
+      teacherOpenedNext: app.game.isStudentProgressionLocked('4', 'math', nextTopic),
       nextStepAfterTeacherOverride: planAfterPerfect.states[2].state
     };
   });
@@ -1326,9 +1321,7 @@ const auditStates = [
   { name: 'treasure-achievements', screenId: 'map-screen', studentTreasureTab: 'my_treasure' },
   { name: 'treasure-history', screenId: 'map-screen', studentTreasureTab: 'history' },
   { name: 'quest-board', screenId: 'map-screen', questBoard: true },
-  { name: 'shop-pets', screenId: 'map-screen', shopTab: 'pets' },
-  { name: 'shop-my-pets', screenId: 'map-screen', shopTab: 'mypets' },
-  { name: 'shop-lucky', screenId: 'map-screen', shopTab: 'lucky' },
+  // Cửa hàng đang tạm khóa theo student-shop-pause.spec.cjs
   { name: 'admin-players', screenId: 'map-screen', adminTab: 'players' },
   { name: 'admin-settings', screenId: 'map-screen', adminTab: 'settings' },
   { name: 'admin-templates', screenId: 'map-screen', adminTab: 'templates' },
@@ -1618,6 +1611,7 @@ test('lượt luyện Chủ đề 4 nạp generator đơn vị đo và tạo đ�
     window.alert = message => alerts.push(message);
     app.data.currentUser = { username: 'teacher', role: 'admin', classlevel: '4' };
     app.data.libraryQuestions = [];
+    app.data.getEffectiveQuestionTemplates = () => app.data.questionTemplates;
     app.data.questionTemplates = generatorKeys.map(generator_key => ({
       id: generator_key, classlevel: 'Lớp 4', subject: 'Toán', semester: 'Học kỳ 1', topic,
       question_type: 'Điền khuyết', generator_key, prompt_template: '{question}', config: {}, is_active: true

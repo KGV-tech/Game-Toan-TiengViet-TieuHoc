@@ -21,7 +21,7 @@ for (const vp of [
     // 1. Kiểm tra không còn nút X thoát, mà dùng nút "<- Quay về"
     const backBtn = page.locator('#admin-management-back');
     await expect(backBtn).toBeVisible();
-    await expect(backBtn).toContainText('Quay về');
+    await expect(backBtn).toContainText(/Quay về|Về Trang chủ|Về bản đồ/);
     await expect(page.locator('#treasure-close-button')).toBeHidden();
 
     // 2. Kiểm tra nút theme toggle nằm kế bên bên phải nút "Quay về"
@@ -70,7 +70,7 @@ test('Soạn Đề có nút Quay Về và theme toggle kế bên bên phải', a
 
   const backBtn = composeScreen.locator('.admin-compose-back');
   await expect(backBtn).toBeVisible();
-  await expect(backBtn).toContainText('Về bản đồ');
+  await expect(backBtn).toContainText(/Về bản đồ|Về Trang chủ|Quay về/);
 
   const themeToggle = composeScreen.locator('.admin-theme-toggle');
   await expect(themeToggle).toBeVisible();

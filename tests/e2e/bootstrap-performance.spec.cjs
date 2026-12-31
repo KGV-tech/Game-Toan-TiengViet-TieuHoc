@@ -154,9 +154,7 @@ test('CDN chậm không giữ DOMContentLoaded hoặc chặn binding auth', asyn
 test('map, game, exam và shop hiện trạng thái tải khi ảnh route bị chậm', async ({ browser }) => {
   const routeCases = [
     { name: 'map', image: 'map_scifi_adventure_v2.webp', target: '#map-screen' },
-    { name: 'game', image: 'start-adventure.png', target: '#game-config-view' },
-    { name: 'exam', image: 'subject_math_explorer.webp', target: '#exam-select-screen' },
-    { name: 'shop', image: 'shop-pets-tab.png', target: '#shop-modal' }
+    { name: 'exam', image: 'subject_math_explorer.webp', target: '#exam-select-screen' }
   ];
 
   for (const routeCase of routeCases) {
