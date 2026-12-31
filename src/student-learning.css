@@ -6664,38 +6664,41 @@ html:not([data-theme="light"]) #game-play-view .play-center {
     border: 0 !important;
 }
 
-/* Grounded Mascot Alcove Layout: Mèo Máy stands squarely on sunlit stone floor tiles with contact shadow & rotating gear */
+/* Collapse empty skill bar so .cat-wrapper spans the exact full height down to the alcove floor */
+#game-play-view #skill-bar-container:empty {
+    display: none !important;
+    margin: 0 !important;
+}
+
+/* Grounded Mascot Alcove Layout (+20% Heroic Scale & Lifted onto Sunlit Stone Floor + Center of Stone Arch) */
 #game-play-view:not(.team-competition-leader-mode) .cat-wrapper {
+    --cat-hero-size: min(clamp(182px, 15.6vw, 224px), 44vh);
     position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
+    display: block !important;
     width: 100% !important;
     height: 100% !important;
-    min-height: 280px !important;
+    min-height: 300px !important;
     margin: 0 !important;
-    padding: 8px 6px 17.5% !important;
-    gap: 8px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
 }
 
-/* Glowing Aztec Sun-Gear & Cyan Rune Halo slowly rotating behind tailless Mèo Máy */
+/* Glowing Aztec Sun-Gear & Cyan Rune Halo (+20% larger & centered higher inside the circular stone archway) */
 #game-play-view .cat-wrapper::before {
     content: "" !important;
     display: block !important;
     position: absolute !important;
     left: 50% !important;
     top: auto !important;
-    bottom: 24.5% !important;
-    width: min(82%, 192px) !important;
+    bottom: 36.5% !important;
+    width: min(92%, 234px) !important;
     aspect-ratio: 1 / 1 !important;
     border: 0 !important;
     border-radius: 50% !important;
     background: url('../public/ui/cat_rune_halo.webp') center / contain no-repeat !important;
     box-shadow: none !important;
-    filter: drop-shadow(0 0 16px rgba(56, 224, 248, 0.36)) !important;
-    opacity: 0.94 !important;
+    filter: drop-shadow(0 0 18px rgba(56, 224, 248, 0.38)) !important;
+    opacity: 0.95 !important;
     pointer-events: none !important;
     z-index: 0 !important;
     animation: cat-rune-halo-grounded-rotate 48s linear infinite !important;
@@ -6712,18 +6715,18 @@ html[data-theme="light"] #game-play-view .cat-wrapper::before {
     filter: drop-shadow(0 4px 12px rgba(2, 132, 199, 0.22)) !important;
 }
 
-/* Soft grounded elliptical contact shadow directly beneath Mèo Máy's boots on the stone floor */
+/* Soft grounded elliptical contact shadow directly beneath Mèo Máy's boots on the sunlit golden stone slabs */
 #game-play-view:not(.team-competition-leader-mode) .cat-wrapper::after {
     content: "" !important;
     display: block !important;
     position: absolute !important;
     left: 50% !important;
-    bottom: 15.8% !important;
+    bottom: 24.5% !important;
     transform: translateX(-50%) !important;
-    width: clamp(92px, 48%, 124px) !important;
-    height: 22px !important;
+    width: clamp(112px, 58%, 150px) !important;
+    height: 24px !important;
     border-radius: 50% !important;
-    background: radial-gradient(ellipse at center, rgba(2, 10, 20, 0.78) 0%, rgba(2, 10, 20, 0.38) 54%, transparent 78%) !important;
+    background: radial-gradient(ellipse at center, rgba(2, 10, 20, 0.80) 0%, rgba(2, 10, 20, 0.40) 54%, transparent 78%) !important;
     pointer-events: none !important;
     z-index: 1 !important;
 }
@@ -6742,24 +6745,38 @@ html[data-theme="light"] #game-play-view:not(.team-competition-leader-mode) .cat
     to { transform: translateX(-50%) rotate(360deg); }
 }
 
-/* Stand tailless Mèo Máy squarely on the 3D temple stone tile floor in front of rotating gear */
-#game-play-view #play-cat-img {
+/* Stand tailless Mèo Máy (+20% larger) squarely on the sunlit stone floor slabs in front of rotating gear */
+#game-play-view:not(.team-competition-leader-mode) #play-cat-img {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 25% !important;
+    transform: translateX(-50%) !important;
+    z-index: 2 !important;
+    width: var(--cat-hero-size) !important;
+    height: var(--cat-hero-size) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.56)) !important;
+}
+
+#game-play-view.team-competition-leader-mode #play-cat-img {
     position: relative !important;
     z-index: 2 !important;
-    width: clamp(146px, 12.6vw, 182px) !important;
-    max-height: 36vh !important;
-    margin: 0 !important;
-    transform: none !important;
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52)) !important;
+    width: clamp(168px, 14.5vw, 208px) !important;
+    max-height: 40vh !important;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.56)) !important;
 }
 
 #game-play-view:not(.team-competition-leader-mode) .speech-bubble {
-    position: relative !important;
+    position: absolute !important;
+    left: 50% !important;
     top: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    transform: none !important;
-    margin: 0 auto 2px !important;
+    bottom: calc(25% + var(--cat-hero-size) + 10px) !important;
+    transform: translateX(-50%) !important;
+    width: max-content !important;
+    min-width: 132px !important;
+    max-width: calc(100% - 16px) !important;
+    margin: 0 !important;
     z-index: 4 !important;
 }
 
@@ -7869,23 +7886,22 @@ html[data-theme="light"] #result-modal .result-detail-item__num {
         margin: -2px 0 !important;
     }
     #game-play-view:not(.team-competition-leader-mode) .cat-wrapper {
+        --cat-hero-size: min(88%, 126px, 42vh);
         min-height: 0 !important;
-        padding: 4px 4px 14% !important;
-        gap: 4px !important;
+        padding: 0 !important;
     }
     #game-play-view .cat-wrapper::before {
         top: auto !important;
-        bottom: 19% !important;
-        width: min(78%, 108px) !important;
+        bottom: 33% !important;
+        width: min(90%, 134px) !important;
     }
     #game-play-view:not(.team-competition-leader-mode) .cat-wrapper::after {
-        bottom: 12% !important;
-        width: 68px !important;
-        height: 12px !important;
+        bottom: 21.5% !important;
+        width: 84px !important;
+        height: 14px !important;
     }
-    #game-play-view #play-cat-img {
-        width: min(84%, 106px) !important;
-        max-height: 36vh !important;
+    #game-play-view:not(.team-competition-leader-mode) #play-cat-img {
+        bottom: 22.5% !important;
     }
     html:not([data-theme="light"]) #game-play-view #game-question-container:has(.question-shared-prompt) {
         min-height: 32px !important;
