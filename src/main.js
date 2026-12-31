@@ -868,9 +868,26 @@ const app = {
             }
         },
         practiceTemplates() {
+            const isDefaultEffective = !this.getEffectiveQuestionTemplates || String(this.getEffectiveQuestionTemplates).includes('getDefaultHk1Templates');
             const base = this.getEffectiveQuestionTemplates ? this.getEffectiveQuestionTemplates() : (this.questionTemplates || []);
-            const defaults = window.Grade4MathHK2?.getDefaultTemplates?.() || [];
-            return base.concat(defaults.filter(item => !base.some(t => t.generator_key === item.generator_key)));
+            const mathHk2Defaults = window.Grade4MathHK2?.getDefaultTemplates?.() || [];
+            const vnDefaults = isDefaultEffective
+                ? [
+                    ...(window.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []),
+                    ...(window.Grade4VietnameseHK2?.getDefaultTemplates?.() || [])
+                ]
+                : [];
+            const keyOf = item => `${item?.generator_key || ''}:${app.curriculum?.getTemplateLesson(item) || item?.lesson || item?.config?.lesson || ''}`;
+            const existingKeys = new Set(base.map(keyOf));
+            const merged = [...base];
+            for (const item of [...mathHk2Defaults, ...vnDefaults]) {
+                const k = keyOf(item);
+                if (!existingKeys.has(k)) {
+                    existingKeys.add(k);
+                    merged.push(item);
+                }
+            }
+            return merged;
         },
         validateQuestionMetadata(question) {
             const classlevel = String(question.classlevel || '').trim();
@@ -4665,7 +4682,8 @@ const app = {
             
             const q = this.state.questions[this.state.currentIdx];
             if (q?.quickPractice) window.Grade4VietnameseTemplates.updateQuestionWording(q);
-            if (q?.quickPractice && window.Grade4VietnameseTemplates.validateQuestion(q)) {
+            const skipWithheldTeamKeyValidation = Boolean(this.state.teamCompetition && q?.quickPractice && !q?.ans);
+            if (q?.quickPractice && !skipWithheldTeamKeyValidation && window.Grade4VietnameseTemplates.validateQuestion(q)) {
                 alert('Câu hỏi đã thay đổi hoặc chưa đủ căn cứ kiểm chứng. Vui lòng bắt đầu lượt luyện tập mới.');
                 app.router.openGameView('game-config-view');
                 return;
@@ -4731,6 +4749,7 @@ const app = {
             }
 
             const optContainer = document.getElementById('game-options-container');
+            optContainer.className = 'options-grid';
             optContainer.innerHTML = '';
             optContainer.oninput = null;
             this.state.selectedAns = null;
@@ -7086,8 +7105,12 @@ const app = {
             const planned = !!editorQuestion?.authoringPlan;
             const hasStructuredOptions = structureKind === 'subquestions' || structureKind === 'comparisonRows';
             const optionsDisplay = hasStructuredOptions || (editorQuestion && editorQuestion.type && editorQuestion.type !== 'Trắc nghiệm' && editorQuestion.type !== 'Kéo thả') ? 'none' : 'block';
+            const isVnQuick = Boolean(editorQuestion?.quickPractice && editorQuestion?.vnFormat);
+            const vnEffectiveOptions = isVnQuick && editorQuestion.vnFormat === 'drag_drop'
+                ? (editorQuestion.dragTiles || editorQuestion.blanks || [])
+                : (q?.options || []);
             return `
-            <article class="exam-question-card${q ? ' is-filled' : ' is-empty'}" data-question-index="${i}"${planned ? ` data-authoring-question="${app.data.sanitizeHTML(JSON.stringify(editorQuestion))}"` : ''}${isW ? ` data-worksheet-question="${app.data.sanitizeHTML(JSON.stringify(editorQuestion))}"` : ''}>
+            <article class="exam-question-card${q ? ' is-filled' : ' is-empty'}" data-question-index="${i}"${planned ? ` data-authoring-question="${app.data.sanitizeHTML(JSON.stringify(editorQuestion))}"` : ''}${isVnQuick ? ` data-vn-question="${app.data.sanitizeHTML(JSON.stringify(editorQuestion))}"` : ''}${isW ? ` data-worksheet-question="${app.data.sanitizeHTML(JSON.stringify(editorQuestion))}"` : ''}>
                <header class="exam-question-card__header">
                   <div class="exam-question-card__title-wrap">
                      <span class="exam-question-card__number">${i + 1}</span>
@@ -7146,11 +7169,17 @@ const app = {
                       } else {
                           qPlaceholder = 'Nội dung câu hỏi chung (VD: Hãy điền vào chỗ trống)';
                       }
+                      const vnPromptField = isVnQuick ? `
+                      <label class="exam-form-field exam-form-field--full">
+                         <span>Câu hỏi yêu cầu (Tiếng Việt)</span>
+                         <input type="text" id="add-${mId}-q-vn-prompt-${i}" class="form-input" value="${app.data.sanitizeHTML(editorQuestion.questionPrompt || '')}">
+                      </label>
+                      ${editorQuestion.vnFormat === 'true_false' ? `<div class="exam-form-field exam-form-field--full" style="font-size:0.9rem; opacity:0.92; padding:8px 10px; border-radius:8px; background:rgba(15,23,42,0.35);"><strong>4 câu nhận định Đúng/Sai:</strong><ol style="margin:4px 0 0 18px; padding:0;">${(editorQuestion.vnStatements || []).map(s => `<li>${app.data.sanitizeHTML(s.text)} <em>(${app.data.sanitizeHTML(s.answer)})</em></li>`).join('')}</ol></div>` : ''}` : '';
                       return `
                       <label class="exam-form-field exam-form-field--full">
-                         <span>Nội dung câu ${qHint ? `<em>— ${qHint}</em>` : ''}</span>
+                         <span>${isVnQuick ? 'Đoạn trích / Ngữ liệu khung xanh' : `Nội dung câu ${qHint ? `<em>— ${qHint}</em>` : ''}`}</span>
                          <textarea id="add-${mId}-q-q-${i}" placeholder="${qPlaceholder}" class="form-input">${q ? app.data.sanitizeHTML(q.q) : ''}</textarea>
-                      </label>`;
+                      </label>${vnPromptField}`;
                   })()}
 
                   ${this.renderExamQuestionStructure(editorQuestion, i)}
@@ -7158,10 +7187,10 @@ const app = {
                   <fieldset id="add-${mId}-q-opts-wrapper-${i}" class="exam-question-card__conditional exam-question-card__options" style="display: ${optionsDisplay}"${hasStructuredOptions ? ' aria-hidden="true"' : ''}>
                      <legend>Các lựa chọn</legend>
                      <div class="exam-question-card__option-grid">
-                        <label class="exam-question-card__option-field"><span>Lựa chọn 1</span><input type="text" id="add-${mId}-q-opt1-${i}" placeholder="Lựa chọn 1" class="form-input" value="${q && q.options && q.options[0] && q.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(q.options[0]) : ''}"></label>
-                        <label class="exam-question-card__option-field"><span>Lựa chọn 2</span><input type="text" id="add-${mId}-q-opt2-${i}" placeholder="Lựa chọn 2" class="form-input" value="${q && q.options && q.options[1] && q.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(q.options[1]) : ''}"></label>
-                        <label class="exam-question-card__option-field"><span>Lựa chọn 3</span><input type="text" id="add-${mId}-q-opt3-${i}" placeholder="Lựa chọn 3" class="form-input" value="${q && q.options && q.options[2] && q.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(q.options[2]) : ''}"></label>
-                        <label class="exam-question-card__option-field"><span>Lựa chọn 4</span><input type="text" id="add-${mId}-q-opt4-${i}" placeholder="Lựa chọn 4" class="form-input" value="${q && q.options && q.options[3] && q.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(q.options[3]) : ''}"></label>
+                        <label class="exam-question-card__option-field"><span>Lựa chọn 1</span><input type="text" id="add-${mId}-q-opt1-${i}" placeholder="Lựa chọn 1" class="form-input" value="${vnEffectiveOptions[0] && q?.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(vnEffectiveOptions[0]) : ''}"></label>
+                        <label class="exam-question-card__option-field"><span>Lựa chọn 2</span><input type="text" id="add-${mId}-q-opt2-${i}" placeholder="Lựa chọn 2" class="form-input" value="${vnEffectiveOptions[1] && q?.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(vnEffectiveOptions[1]) : ''}"></label>
+                        <label class="exam-question-card__option-field"><span>Lựa chọn 3</span><input type="text" id="add-${mId}-q-opt3-${i}" placeholder="Lựa chọn 3" class="form-input" value="${vnEffectiveOptions[2] && q?.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(vnEffectiveOptions[2]) : ''}"></label>
+                        <label class="exam-question-card__option-field"><span>Lựa chọn 4</span><input type="text" id="add-${mId}-q-opt4-${i}" placeholder="Lựa chọn 4" class="form-input" value="${vnEffectiveOptions[3] && q?.type !== 'Đối chiếu trùng khớp' ? app.data.sanitizeHTML(vnEffectiveOptions[3]) : ''}"></label>
                      </div>
                   </fieldset>
 
@@ -7180,7 +7209,7 @@ const app = {
                          if (isW && qType === 'So sánh') return `<label class="exam-form-field"><span>Dấu đúng</span><select id="add-w-q-ans-${i}" class="form-input"><option value="">-- Chọn dấu --</option>${['>', '<', '='].map(sign => `<option value="${app.data.sanitizeHTML(sign)}" ${q?.ans === sign ? 'selected' : ''}>${app.data.sanitizeHTML(sign)}</option>`).join('')}</select></label>`;
                          let ansHint = '';
                          let ansPlaceholder = 'Đáp án đúng';
-                         if (qType === 'Đúng/Sai') {
+                         if (qType === 'Đúng/Sai' && !isVnQuick) {
                              return `<label class="exam-form-field"><span>Đáp án đúng</span><select id="add-${mId}-q-ans-${i}" class="form-input">
                                  ${isW ? '<option value="">-- Chọn đáp án --</option>' : ''}
                                  <option value="Đúng" ${q && q.ans === 'Đúng' ? 'selected' : ''}>Đúng</option>
@@ -7218,6 +7247,17 @@ const app = {
                 }));
             }
             if (!kind) result.ans = value('ans');
+            if (question?.quickPractice && question?.vnFormat) {
+                const editedPrompt = document.getElementById(`add-w-q-vn-prompt-${index}`)?.value?.trim() ?? question.questionPrompt;
+                const editedOpts = [1, 2, 3, 4].map(n => value(`opt${n}`)).filter(Boolean);
+                const sameCore = result.q.trim() === String(question.q || '').trim()
+                    && editedPrompt === String(question.questionPrompt || '').trim()
+                    && result.ans.trim() === String(question.ans || '').trim()
+                    && (question.vnFormat !== 'mcq' || JSON.stringify(editedOpts) === JSON.stringify(question.options || []));
+                if (sameCore) {
+                    return { ...question, explanation: result.explanation || question.explanation, topic: result.topic || question.topic, lesson: result.lesson || question.lesson };
+                }
+            }
             if (question.type === 'Đối chiếu trùng khớp') result.options = [value('match-left'), value('match-right')];
             else if (['Trắc nghiệm', 'Kéo thả'].includes(question.type) && (!kind || kind === 'answerParts' || kind === 'angleItems' || (question.type === 'Kéo thả' && kind === 'practiceRows'))) result.options = [1, 2, 3, 4].map(n => value(`opt${n}`));
             return result;
@@ -7456,7 +7496,7 @@ const app = {
         normalizeExamQuestionStructure(question) {
             if (!question || typeof question !== 'object') return question;
             const copy = JSON.parse(JSON.stringify(question));
-            if (copy.answerMode === 'single') return copy;
+            if (copy.answerMode === 'single' || (copy.quickPractice && copy.vnFormat)) return copy;
             const structuredKeys = ['statements', 'subquestions', 'angleItems', 'angleCountRows', 'sequenceRounds', 'practiceRows', 'comparisonRows'];
             if (structuredKeys.some(key => Array.isArray(copy[key]) && copy[key].length)) return copy;
 
@@ -7508,7 +7548,7 @@ const app = {
         },
         getExamQuestionStructureKind(question) {
             if (question?.authoringParts) return 'authoringParts';
-            if (question?.answerMode === 'single') return '';
+            if (question?.answerMode === 'single' || (question?.quickPractice && question?.vnFormat)) return '';
             if (Array.isArray(question?.statements) && question.statements.length) return 'statements';
             if (Array.isArray(question?.subquestions) && question.subquestions.length) {
                 const hasChoiceFields = question.subquestions.some(part => Array.isArray(part?.options) && part.options.length)
@@ -8643,7 +8683,7 @@ const app = {
                           <strong id="team-comp-presentation-preview-badge">${esc(currentPreview.label)}</strong>
                         </div>
                         <div class="team-presentation-preview-card__frame">
-                          <img id="team-comp-presentation-preview-img" src="${currentPreview.src}" alt="Vạch xuất phát 8 đội: ${esc(currentPreview.label)}" loading="lazy" />
+                          <img id="team-comp-presentation-preview-img" src="${currentPreview.src}" alt="Vạch xuất phát 8 đội: ${esc(currentPreview.label)}" />
                         </div>
                       </div>
                     </div>
@@ -12983,6 +13023,27 @@ const app = {
                 }
                 return false;
             };
+            const isGrade4Vietnamese = same(classlevel, 'Lớp 4') && same(subject, 'Tiếng Việt');
+            if (isGrade4Vietnamese && window.VietnameseParameterHistory?.createRound) {
+                let libProgress = true;
+                while (questions.length < app.game.questionsPerRound && libProgress) {
+                    libProgress = false;
+                    for (const pool of topicPools) {
+                        if (questions.length >= app.game.questionsPerRound) break;
+                        while (pool.libraryIndex < pool.library.length) {
+                            if (addUnique(pool.library[pool.libraryIndex++])) { libProgress = true; break; }
+                        }
+                    }
+                }
+                const remainingNeeded = app.game.questionsPerRound - questions.length;
+                if (remainingNeeded > 0) {
+                    const vnTemplates = topicPools.flatMap(pool => pool.templates);
+                    if (vnTemplates.length > 0) {
+                        const balanced = window.VietnameseParameterHistory.createRound(vnTemplates, remainingNeeded);
+                        balanced.forEach(item => addUnique(item));
+                    }
+                }
+            }
             // Luân phiên từng pool để đề không bị hút hết câu từ một chủ đề đầu tiên.
             let madeProgress = true;
             while (questions.length < app.game.questionsPerRound && madeProgress) {
@@ -13095,6 +13156,48 @@ const app = {
                         ];
                     }
                     if (structureKind) Object.assign(newQ, structurePatch);
+                    const vnSource = planCard?.dataset.vnQuestion ? JSON.parse(planCard.dataset.vnQuestion) : (originalQuestion?.quickPractice && originalQuestion?.vnFormat ? originalQuestion : null);
+                    if (vnSource && !planQuestion) {
+                        const editedPrompt = document.getElementById(`add-${mId}-q-vn-prompt-${i}`)?.value?.trim() ?? vnSource.questionPrompt;
+                        const editedOpts = [1, 2, 3, 4].map(n => document.getElementById(`add-${mId}-q-opt${n}-${i}`)?.value?.trim() || '').filter(Boolean);
+                        const coreUnchanged = typeVal === vnSource.type
+                            && qText === String(vnSource.q || '').trim()
+                            && editedPrompt === String(vnSource.questionPrompt || '').trim()
+                            && ansText === String(vnSource.ans || '').trim()
+                            && (vnSource.vnFormat !== 'mcq' || JSON.stringify(editedOpts) === JSON.stringify(vnSource.options || []));
+                        if (coreUnchanged) {
+                            Object.assign(newQ, JSON.parse(JSON.stringify(vnSource)), {
+                                explanation: document.getElementById(`add-${mId}-q-exp-${i}`).value.trim() || vnSource.explanation
+                            });
+                        } else {
+                            for (const f of ['quickPractice', 'vnFormat', 'itemId', 'introducedAt', 'passageTitle', 'passage', 'questionPrompt', 'clozeSegments', 'blanks', 'dragTiles', 'vnStatements', 'evidence', 'source', 'templateId', 'templateVariables']) {
+                                delete newQ[f];
+                            }
+                            if (vnSource.vnFormat === 'mcq') {
+                                newQ.q = [qText, editedPrompt].filter(Boolean).join('\n');
+                                newQ.options = editedOpts;
+                                newQ.answerMode = 'single';
+                                newQ.partAnswerCounts = [1];
+                            } else if (vnSource.vnFormat === 'true_false') {
+                                const ansArr = ansText.split(/[|,]/).map(s => s.trim()).filter(Boolean);
+                                newQ.q = [qText, editedPrompt].filter(Boolean).join('\n');
+                                newQ.statements = (vnSource.vnStatements || []).map((s, sIdx) => ({
+                                    label: String(sIdx + 1),
+                                    text: s.text,
+                                    answer: ansArr[sIdx] || s.answer
+                                }));
+                                newQ.options = [];
+                                newQ.partAnswerCounts = [1, 1, 1, 1];
+                                newQ.ans = newQ.statements.map(s => s.answer).join(', ');
+                            } else if (vnSource.vnFormat === 'drag_drop') {
+                                const ansArr = ansText.split(/[|,]/).map(s => s.trim()).filter(Boolean);
+                                newQ.q = [qText.replace(/\(\d\)\s*\.{3,}/g, '___'), editedPrompt].filter(Boolean).join('\n');
+                                newQ.options = editedOpts.length ? editedOpts : [...(vnSource.dragTiles || vnSource.blanks || [])];
+                                newQ.partAnswerCounts = [1, 1, 1, 1];
+                                newQ.ans = ansArr.join(', ');
+                            }
+                        }
+                    }
                     if (newQ.selectedParts === null) delete newQ.selectedParts;
                     if (structureKind && !this.hasSupportedExamPartStructure(newQ)) return this.showExamComposerError(`Câu ${i + 1}: cần là 1 ý chung hoặc có 2/4 câu hỏi con, cùng đáp án riêng cho từng ý.`, `add-${mId}-q-q-${i}`);
                     if (newQ.lesson) {
@@ -13379,6 +13482,9 @@ const app = {
             return `${source}${pageNumber ? `-trang-${pageNumber}` : ''}`;
         },
         getExamPrintLead(question) {
+            if (question?.quickPractice && question?.vnFormat && question?.questionPrompt) {
+                return this.getExamPrintText(question.questionPrompt);
+            }
             const instruction = String(question?.instruction || '').trim();
             if (instruction) return this.getExamPrintText(instruction);
             if (typeof question.sharedPrompt === 'string' && question.sharedPrompt && String(question.q).startsWith(question.sharedPrompt + '<br>')) return this.getExamPrintText(question.q);

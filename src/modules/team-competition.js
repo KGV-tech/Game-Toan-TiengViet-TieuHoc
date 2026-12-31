@@ -1092,8 +1092,11 @@
         return {
             ...question,
             ans: answerKey?.ans ?? question?.ans,
+            explanation: answerKey?.explanation ?? question?.explanation,
+            blanks: Array.isArray(answerKey?.blanks) ? [...answerKey.blanks] : question?.blanks,
             partAnswerCounts: answerKey?.partAnswerCounts ?? question?.partAnswerCounts,
             statements: hydrateParts(question?.statements, answerKey?.statements),
+            vnStatements: hydrateParts(question?.vnStatements, answerKey?.vnStatements),
             subquestions: hydrateParts(question?.subquestions, answerKey?.subquestions)
         };
     }

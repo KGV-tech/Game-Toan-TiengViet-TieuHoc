@@ -34,7 +34,6 @@
     repo.setOffline = async function (enabled) {
         this.activate();
         if (this.offlineSyncing) throw new Error('Đang đồng bộ. Hãy chờ hoàn tất.');
-        if (enabled && typeof window !== 'undefined' && !navigator.locks) throw new Error('Trình duyệt chưa hỗ trợ khóa lưu Offline an toàn. Hãy dùng Chrome hoặc Edge trên thiết bị này.');
         if (this.pending) await this.pending;
         this.activate();
         if (!enabled && this.offlineQueue.length) throw new Error('Còn thay đổi chưa đồng bộ. Bấm Đồng bộ trước khi trở lại Online.');
