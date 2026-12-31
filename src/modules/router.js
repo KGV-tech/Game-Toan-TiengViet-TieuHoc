@@ -5,10 +5,61 @@
     const routeAssetSelectors = {
         'map-screen': ['.map-bg', '.station-img', '#map-cat'],
         'game-config-view': ['.cat-avatar', '#game-start-btn img'],
-        'game-play-view': ['#play-cat-img', '#submit-ans-img'],
+        'game-play-view': ['#play-cat-img'],
         'exam-select-screen': ['.subject-box img', '.exam-guide-mascot', '.btn-start-massive img'],
         'shop-modal': ['.shop-tabs img']
     };
+
+    const GAMEPLAY_UI_SPRITES = [
+        './public/ui/plaque_emerald_cta.webp',
+        './public/ui/plaque_gold_cta.webp',
+        './public/ui/plaque_question_counter.webp',
+        './public/ui/gem_current.webp',
+        './public/ui/gem_done.webp',
+        './public/ui/gem_upcoming.webp',
+        './public/ui/temple_corner_gem.webp',
+        './public/ui/golden_score_gear.webp',
+        './public/ui/cat_rune_halo.webp',
+        './public/ui/play_left_chamber.webp',
+        './public/ui/plaque_section_header.webp',
+        './public/ui/result_sun_crest.webp',
+        './public/ui/stone_pedestal_plinth.webp',
+        './public/ui/result_temple_frame.webp',
+        './public/gear_mini_accent.png',
+        './public/robot_cat_normal.webp',
+        './public/robot_cat_happy.webp',
+        './public/robot_cat_sad.webp'
+    ];
+    let gameplaySpritesWarmed = false;
+
+    function warmGameplaySprites() {
+        if (gameplaySpritesWarmed || typeof Image === 'undefined') return;
+        gameplaySpritesWarmed = true;
+        const preloadAll = () => {
+            GAMEPLAY_UI_SPRITES.forEach(src => {
+                try {
+                    const img = new Image();
+                    img.decoding = 'async';
+                    img.src = src;
+                    img.decode?.().catch(() => {});
+                } catch (_) {}
+            });
+        };
+        if (typeof root.requestIdleCallback === 'function') {
+            root.requestIdleCallback(preloadAll, { timeout: 600 });
+        } else {
+            setTimeout(preloadAll, 120);
+        }
+    }
+
+    function isHiddenByCss(image) {
+        if (typeof root.getComputedStyle !== 'function') return false;
+        try {
+            return root.getComputedStyle(image).display === 'none';
+        } catch (_) {
+            return false;
+        }
+    }
 
     function getRouteImages(routeId) {
         const container = document.getElementById(routeId);
@@ -17,7 +68,8 @@
         if (routeId === 'map-screen' && app.data?.currentUser?.role?.toLowerCase() === 'admin') {
             return { container, images: [] };
         }
-        const images = [...new Set(selectors.flatMap(selector => [...container.querySelectorAll(selector)]))];
+        const images = [...new Set(selectors.flatMap(selector => [...container.querySelectorAll(selector)]))]
+            .filter(image => !isHiddenByCss(image));
         return { container, images };
     }
 
@@ -35,6 +87,7 @@
     }
 
     function markButtonImageFallback(image) {
+        if (isHiddenByCss(image)) return;
         image.closest('.asset-button')?.classList.add('asset-button--image-fallback');
     }
 
@@ -105,6 +158,7 @@
             const target = document.getElementById(screenId);
             if (!target) return;
             app.game?.pausePracticeClock?.();
+            if (screenId === 'map-screen' || screenId === 'game-screen') warmGameplaySprites();
             prepareRouteAssets(screenId, true);
             app.game?.stopTimers?.();
             app.exam?.stopTimer?.();
@@ -117,6 +171,7 @@
             const target = document.getElementById(viewId);
             if (!target) return;
             app.game?.pausePracticeClock?.();
+            warmGameplaySprites();
             prepareRouteAssets(viewId, true);
             app.game?.stopTimers?.();
             app.exam?.stopTimer?.();
@@ -132,18 +187,16 @@
         prepareAssets(routeId) {
             return prepareRouteAssets(routeId, true);
         },
+        warmGameplaySprites,
         animateCatTo(el, callback) {
             const catWrapper = document.getElementById('map-cat-wrapper');
             if (!catWrapper || catWrapper.hidden || getComputedStyle(catWrapper).display === 'none') return callback();
 
-            // Get target top and left from inline styles directly since they are percentage based
-            // But they might be like top: 22%; left: 51%;
             catWrapper.style.top = el.style.top;
             catWrapper.style.left = el.style.left;
 
             setTimeout(() => {
                 callback();
-                // Reset cat to default position if user goes back
                 setTimeout(() => {
                     catWrapper.style.top = '50%';
                     catWrapper.style.left = '50%';
