@@ -58,6 +58,10 @@
             modal.classList.remove('active');
             modal.classList.remove('team-board-fullscreen');
             delete modal.dataset.adminMode;
+            delete modal.dataset.managementWorkspace;
+            delete modal.dataset.learningSubject;
+            const mgmtTabs = document.getElementById('admin-management-tabs');
+            if (mgmtTabs) { mgmtTabs.style.display = 'none'; mgmtTabs.innerHTML = ''; }
         },
         switchTab(tab) {
             const u = app.data.currentUser;
@@ -88,20 +92,31 @@
                 else if (tab === 'history') this.renderStudentHistory(box, u);
             }
         },
+        detectRoundSubjectKey(round) {
+            const raw = String(round?.subject || round?.title || round?.module || '').normalize('NFC').toLocaleLowerCase('vi-VN');
+            if (raw.includes('tiếng việt') || raw === 'vietnamese') return 'vietnamese';
+            if (raw.includes('toán') || raw === 'math') return 'math';
+            const lesson = String(round?.lesson || round?.details?.[0]?.lesson || '');
+            if (lesson.includes('-vietnamese-')) return 'vietnamese';
+            if (lesson.includes('-math-')) return 'math';
+            return '';
+        },
         applyFilters(type, updateTableOnly = false) {
             const box = document.getElementById('treasure-content-area');
             if (type === 'leaderboard') {
-                const cls = document.getElementById('admin-lb-class').value;
-                const lim = document.getElementById('admin-lb-limit').value;
-                const from = document.getElementById('admin-lb-from').value;
-                const to = document.getElementById('admin-lb-to').value;
-                this.renderAdminLeaderboard(box, cls, lim, from, to, updateTableOnly);
+                const cls = document.getElementById('admin-lb-class')?.value || 'Tất cả';
+                const lim = document.getElementById('admin-lb-limit')?.value || 'Tất cả theo cấp lớp';
+                const from = document.getElementById('admin-lb-from')?.value || '';
+                const to = document.getElementById('admin-lb-to')?.value || '';
+                const sub = document.getElementById('admin-lb-subject')?.value || 'all';
+                this.renderAdminLeaderboard(box, cls, lim, from, to, updateTableOnly, sub);
             } else {
-                const cls = document.getElementById('admin-hist-class').value;
-                const stu = document.getElementById('admin-hist-student').value;
-                const from = document.getElementById('admin-hist-from').value;
-                const to = document.getElementById('admin-hist-to').value;
-                this.renderAdminHistory(box, cls, stu, from, to, updateTableOnly);
+                const cls = document.getElementById('admin-hist-class')?.value || 'Tất cả';
+                const stu = document.getElementById('admin-hist-student')?.value || '';
+                const from = document.getElementById('admin-hist-from')?.value || '';
+                const to = document.getElementById('admin-hist-to')?.value || '';
+                const sub = document.getElementById('admin-hist-subject')?.value || 'all';
+                this.renderAdminHistory(box, cls, stu, from, to, updateTableOnly, sub);
             }
         },
         showPrintModal(type) {
@@ -125,7 +140,7 @@
             const mode = document.querySelector('input[name="print_mode"]:checked').value;
             this.exportToImage(mode);
         },
-        renderAdminLeaderboard(box, classFilter = 'Tất cả', limitFilter = 'Tất cả theo cấp lớp', fromDate = '', toDate = '', updateTableOnly = false) {
+        renderAdminLeaderboard(box, classFilter = 'Tất cả', limitFilter = 'Tất cả theo cấp lớp', fromDate = '', toDate = '', updateTableOnly = false, subjectFilter = 'all') {
             const cols = [
                 { label: 'Hạng', filterable: false },
                 { label: 'Học sinh', filterable: false },
@@ -145,6 +160,9 @@
 
             let lbData = students.map(s => {
                 let hist = s.history || [];
+                if (subjectFilter === 'math' || subjectFilter === 'vietnamese') {
+                    hist = hist.filter(h => this.detectRoundSubjectKey(h) === subjectFilter);
+                }
                 if (fromDate || toDate) {
                     hist = hist.filter(h => {
                         let ht = new Date(h.date).getTime();
@@ -165,12 +183,16 @@
             else if (limitFilter === 'Top 20') lbData = lbData.slice(0, 20);
 
             if (!updateTableOnly) {
+                const subjectButtons = [['all', 'Tất cả môn'], ['math', 'Toán'], ['vietnamese', 'Tiếng Việt']]
+                    .map(([val, lbl]) => `<button type="button" class="${val === subjectFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-subject').value='${val}'; app.treasure.applyFilters('leaderboard', false)">${lbl}</button>`).join('');
                 let html = `<div class="admin-control-panel">
              <button class="acp-btn" onclick="app.treasure.renderAdminLeaderboard(document.getElementById('treasure-content-area'))">Tất cả</button>
              <div class="acp-center">
                  <div class="acp-row">
                      <input type="hidden" id="admin-lb-class" value="${classFilter}">
                      ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-lb-class').value='${c}'; app.treasure.applyFilters('leaderboard', false)">${c}</button>`).join('')}
+                     <input type="hidden" id="admin-lb-subject" value="${subjectFilter}">
+                     ${subjectButtons}
                  </div>
                  <div class="acp-row">
                      <input type="hidden" id="admin-lb-limit" value="${limitFilter}">
@@ -197,7 +219,7 @@
             const container = document.getElementById('admin-lb-table-container');
             if (container) container.innerHTML = tableHtml;
         },
-        renderAdminHistory(box, classFilter = 'Tất cả', studentFilter = '', fromDate = '', toDate = '', updateTableOnly = false) {
+        renderAdminHistory(box, classFilter = 'Tất cả', studentFilter = '', fromDate = '', toDate = '', updateTableOnly = false, subjectFilter = 'all') {
             const cols = [
                 { label: 'Cấp lớp', filterable: false },
                 { label: 'Học sinh', filterable: false },
@@ -223,6 +245,9 @@
                 const cls = classFilter.replace('Lớp ', '');
                 allHist = allHist.filter(h => String(h.classlevel) === cls);
                 classFilteredUsers = classFilteredUsers.filter(u => String(u.classlevel) === cls);
+            }
+            if (subjectFilter === 'math' || subjectFilter === 'vietnamese') {
+                allHist = allHist.filter(h => this.detectRoundSubjectKey(h) === subjectFilter);
             }
 
             let searchStr = studentFilter.trim().toLowerCase();
@@ -252,6 +277,8 @@
                  <div class="acp-row">
                      <input type="hidden" id="admin-hist-class" value="${classFilter}">
                      ${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(c => `<button class="${c === classFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-hist-class').value='${c}'; document.getElementById('admin-hist-student').value=''; app.treasure.applyFilters('history', false)">${c}</button>`).join('')}
+                     <input type="hidden" id="admin-hist-subject" value="${subjectFilter}">
+                     ${[['all', 'Tất cả môn'], ['math', 'Toán'], ['vietnamese', 'Tiếng Việt']].map(([val, lbl]) => `<button type="button" class="${val === subjectFilter ? 'btn-primary' : 'btn-opt'}" onclick="document.getElementById('admin-hist-subject').value='${val}'; app.treasure.applyFilters('history', false)">${lbl}</button>`).join('')}
                  </div>
                  <div class="acp-row">
                      <input list="admin-hist-student-list" id="admin-hist-student" class="form-input" placeholder="🔍 Nhập tìm kiếm học sinh..." value="${studentFilter}" style="width:100%; max-width:300px; padding:5px;" oninput="app.treasure.applyFilters('history', true)">
@@ -341,16 +368,24 @@
         getStudentLearningSummary(history) {
             const attempts = history || [];
             const totalScore = attempts.reduce((sum, item) => sum + Number(item.score || 0), 0);
+            const mathAttempts = attempts.filter(item => this.detectRoundSubjectKey(item) === 'math');
+            const vnAttempts = attempts.filter(item => this.detectRoundSubjectKey(item) === 'vietnamese');
+            const avgOf = list => list.length ? (list.reduce((s, x) => s + Number(x.score || 0), 0) / list.length).toFixed(1) : '0';
             const weakTopics = {};
             attempts.forEach(item => {
                 if (Number(item.score || 0) < 8) {
-                    const topic = item.topic || 'Đề kiểm tra/Tổng hợp';
+                    const subTag = this.detectRoundSubjectKey(item) === 'vietnamese' ? 'Tiếng Việt · ' : (this.detectRoundSubjectKey(item) === 'math' ? 'Toán · ' : '');
+                    const topic = `${subTag}${item.topic || 'Đề kiểm tra/Tổng hợp'}`;
                     weakTopics[topic] = (weakTopics[topic] || 0) + 1;
                 }
             });
             return {
                 attempts: attempts.length,
                 average: attempts.length ? (totalScore / attempts.length).toFixed(1) : '0',
+                mathCount: mathAttempts.length,
+                mathAvg: avgOf(mathAttempts),
+                vnCount: vnAttempts.length,
+                vnAvg: avgOf(vnAttempts),
                 lastAttempt: attempts[0]?.date || 'Chưa có',
                 weakTopics: Object.entries(weakTopics).sort((left, right) => right[1] - left[1]).slice(0, 5)
             };
@@ -382,7 +417,7 @@
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
                     <div class="glass-container" style="padding:14px;"><h4>Thông tin tài khoản</h4><p>Username: <b>${app.data.sanitizeHTML(student.username)}</b><br>Mật khẩu: <b>Không hiển thị (có thể đặt lại)</b><br>Phân lớp: <b>${app.data.sanitizeHTML(app.data.getStudentClassLabel(student))}</b><br>Giới tính: <b>${app.data.sanitizeHTML(app.data.genderLabel(student.gender))}</b><br>Trạng thái: <b>${student.approved ? 'Đã duyệt' : 'Chờ duyệt'}</b>${window.supabase && !student.auth_user_id ? '<br><span style="color:#f59e0b;font-weight:700;">⚠ Chưa liên kết Auth</span>' : ''}</p></div>
-                    <div class="glass-container" style="padding:14px;"><h4>Học tập</h4><p>Số bài: <b>${summary.attempts}</b><br>Điểm trung bình: <b>${summary.average}/10</b><br>Lần gần nhất: <b>${app.data.sanitizeHTML(summary.lastAttempt)}</b><br>Câu đã gặp: <b>${seenQuestions.length}</b></p></div>
+                    <div class="glass-container" style="padding:14px;"><h4>Học tập</h4><p>Tổng số bài: <b>${summary.attempts}</b> (TB: <b>${summary.average}/10</b>)<br>Toán: <b>${summary.mathCount} bài</b> (${summary.mathAvg}/10)<br>Tiếng Việt: <b>${summary.vnCount} bài</b> (${summary.vnAvg}/10)<br>Lần gần nhất: <b>${app.data.sanitizeHTML(summary.lastAttempt)}</b><br>Câu đã gặp: <b>${seenQuestions.length}</b></p></div>
                     <div class="glass-container" style="padding:14px;"><h4>Phần thưởng</h4><p>Sao hiện có: <b>${student.stars || 0}</b><br>Thú cưng: ${petRows}</p></div>
                     <div class="glass-container" style="padding:14px;"><h4>Nội dung cần bồi dưỡng</h4><p>${summary.weakTopics.length ? summary.weakTopics.map(([topic, count]) => `${app.data.sanitizeHTML(topic)} (${count} lượt dưới 8 điểm)`).join('<br>') : 'Chưa có dữ liệu cần bồi dưỡng.'}</p></div>
                 </div>
@@ -406,7 +441,12 @@
             ];
             (student.history || []).forEach(item => {
                 rows.push({ 'Nhóm dữ liệu': 'Lịch sử làm bài', 'Nội dung': item.title || item.module || 'Bài tập', 'Chủ đề': item.topic || '', 'Điểm': item.score || 0, 'Số câu': item.questionCount || item.details?.length || 0, 'Ngày': item.date || '' });
-                (item.details || []).filter(detail => !detail.isCorrect).forEach(detail => rows.push({ 'Nhóm dữ liệu': 'Câu cần bồi dưỡng', 'Nội dung': detail.q || '', 'Đã chọn': detail.selected ?? detail.userAns ?? '', 'Đáp án đúng': detail.correct ?? detail.correctAns ?? '', 'Ngày': item.date || '' }));
+                (item.details || []).filter(detail => !detail.isCorrect).forEach(detail => {
+                    const qContent = [detail.q, detail.questionPrompt].filter(Boolean).join(' — ');
+                    const selVal = Array.isArray(detail.selected) ? detail.selected.join(' | ') : (detail.selected ?? detail.userAns ?? '');
+                    const corVal = Array.isArray(detail.correct) ? detail.correct.join(' | ') : (detail.correct ?? detail.correctAns ?? '');
+                    rows.push({ 'Nhóm dữ liệu': 'Câu cần bồi dưỡng', 'Nội dung': qContent, 'Đã chọn': selVal, 'Đáp án đúng': corVal, 'Ngày': item.date || '' });
+                });
             });
             pets.forEach(pet => rows.push({ 'Nhóm dữ liệu': 'Thú cưng', 'Nội dung': pet.pet_name || pet.name || '', 'Ngày': pet.obtained_at || '' }));
             quests.forEach(progress => {
@@ -444,16 +484,18 @@
             myHist.sort((a, b) => new Date(b.date) - new Date(a.date));
             box.innerHTML = app.ui.renderTable(cols, myHist, (h, i) => {
                 const encoded = encodeURIComponent(JSON.stringify(h));
+                const esc = v => app.data.sanitizeHTML(v ?? '');
                 const s = parseFloat(h.score || 0);
-                let scoreColor = '#fff';
-                let scoreStyle = '';
+                const isLight = document.documentElement?.dataset?.theme === 'light';
+                let scoreColor = isLight ? '#334155' : '#e2e8f0';
+                let scoreStyle = 'font-weight:700;';
                 let star = '';
-                if (s < 5) scoreColor = '#ef4444';
-                else if (s >= 5 && s < 8) scoreColor = '#facc15';
-                else if (s >= 8 && s < 10) scoreColor = '#4ade80';
-                else if (s === 10) { scoreColor = '#22c55e'; scoreStyle = 'font-weight:bold; font-size:1.1em;'; star = ' ⭐'; }
+                if (s < 5) scoreColor = isLight ? '#dc2626' : '#ef4444';
+                else if (s >= 5 && s < 8) scoreColor = isLight ? '#b45309' : '#facc15';
+                else if (s >= 8 && s < 10) scoreColor = isLight ? '#15803d' : '#4ade80';
+                else if (s >= 10) { scoreColor = isLight ? '#15803d' : '#22c55e'; scoreStyle = 'font-weight:800; font-size:1.1em;'; star = ' ⭐'; }
                 const scoreHtml = `<span style="color: ${scoreColor}; ${scoreStyle}">${s}/10${star}</span>`;
-                return `<tr><td>${h.title || h.module || 'Bài tập'}</td><td>${h.topic || '---'}</td><td>${h.difficulty || '---'}</td><td>${h.questionCount || h.details?.length || 10}</td><td>${scoreHtml}</td><td>${h.date}</td>
+                return `<tr><td>${esc(h.title || h.module || 'Bài tập')}</td><td>${esc(h.topic || '---')}</td><td>${esc(h.difficulty || '---')}</td><td>${esc(h.questionCount || h.details?.length || 10)}</td><td>${scoreHtml}</td><td>${esc(h.date || '')}</td>
          <td><button class="btn-success action-btn" data-record="${encoded}" onclick="app.ui.showHistoryDetails(this)">Xem</button></td></tr>`;
             }, "Chưa có dữ liệu lịch sử");
         },
@@ -461,28 +503,28 @@
             this.closePrintModal();
             const type = window.printContext; // 'leaderboard' or 'history'
 
-            let fromDate = '', toDate = '', classFilter = 'Tất cả';
+            let fromDate = '', toDate = '', classFilter = 'Tất cả', subjectFilter = 'Tất cả';
             let studentNameStr = '';
 
             if (type === 'leaderboard') {
-                classFilter = document.getElementById('admin-lb-class').value;
-                fromDate = document.getElementById('admin-lb-from').value;
-                toDate = document.getElementById('admin-lb-to').value;
+                classFilter = document.getElementById('admin-lb-class')?.value || 'Tất cả';
+                subjectFilter = document.getElementById('admin-lb-subject')?.value || 'Tất cả';
+                fromDate = document.getElementById('admin-lb-from')?.value || '';
+                toDate = document.getElementById('admin-lb-to')?.value || '';
             } else {
-                classFilter = document.getElementById('admin-hist-class').value;
-                fromDate = document.getElementById('admin-hist-from').value;
-                toDate = document.getElementById('admin-hist-to').value;
-                const stu = document.getElementById('admin-hist-student').value;
+                classFilter = document.getElementById('admin-hist-class')?.value || 'Tất cả';
+                subjectFilter = document.getElementById('admin-hist-subject')?.value || 'Tất cả';
+                fromDate = document.getElementById('admin-hist-from')?.value || '';
+                toDate = document.getElementById('admin-hist-to')?.value || '';
+                const stu = document.getElementById('admin-hist-student')?.value || '';
                 if (stu) {
-                    studentNameStr = stu;
-                    if (stu.includes(' - ')) {
-                        studentNameStr = stu.split(' - ')[0]; // Extract fullname
-                    }
+                    studentNameStr = stu.includes(' - ') ? stu.split(' - ')[0] : stu;
                 }
             }
 
             const dateStr = (fromDate || toDate) ? `Từ ngày ${fromDate || '...'} đến ngày ${toDate || '...'}` : 'Tất cả thời gian';
-            const classStr = classFilter !== 'Tất cả' ? `Cấp ${classFilter}` : 'Tất cả cấp lớp';
+            const subjStr = subjectFilter === 'math' ? 'Môn Toán' : (subjectFilter === 'vietnamese' ? 'Môn Tiếng Việt' : 'Tất cả môn');
+            const classStr = `${classFilter !== 'Tất cả' ? `Cấp ${classFilter}` : 'Tất cả cấp lớp'} · ${subjStr}`;
 
             // Setup simple print vs graphic print
             if (mode === 'simple') {

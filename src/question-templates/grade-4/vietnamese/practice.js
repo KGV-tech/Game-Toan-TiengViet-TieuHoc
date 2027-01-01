@@ -686,19 +686,31 @@
         ).join('')}</div>`;
     }
 
-    function appendCatalog(host) {
-        const templates = [
+    function appendCatalog(host, filters = {}) {
+        if (filters?.subject && filters.subject !== 'Tiếng Việt') return;
+        const allTemplates = [
             ...(root.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []),
             ...(root.Grade4VietnameseHK2?.getDefaultTemplates?.() || [])
         ];
+        const templates = allTemplates.filter(t =>
+            (!filters?.classlevel || filters.classlevel === t.classlevel)
+            && (!filters?.topic || filters.topic === t.topic)
+            && (!filters?.lesson || filters.lesson === t.lesson)
+            && (!filters?.questionType || filters.questionType === t.question_type)
+            && (!filters?.generatorKey || filters.generatorKey === t.generator_key)
+        );
+        if (!templates.length) return;
         const section = document.createElement('section');
-        section.className = 'vietnamese-catalog';
+        section.className = 'vietnamese-catalog template-selection-library';
         section.setAttribute('aria-label', 'Bộ quy tắc & Template Tiếng Việt đã kiểm chứng');
-        section.innerHTML = '<h3>Bộ Quy Tắc & Kho Template Tiếng Việt Lớp 4 (Tập 1 & Tập 2 · 62 Bài Học)</h3>'
-            + '<p>Quy tắc riêng môn Tiếng Việt: <b>1 bài làm = 10 câu độc lập</b> (không có 4 câu con) · Khung trên hiển thị trực tiếp đoạn trích nguyên văn · 3 dạng: <b>Trắc nghiệm</b> (chủ đạo · 1,0đ), <b>Kéo thả</b> (4 ô trống × 0,25đ), <b>Đúng/Sai</b> (4 câu × 0,25đ).</p>'
-            + '<label>Bài đang học <select class="form-input" aria-label="Bài Tiếng Việt"></select></label>'
-            + '<label>Dạng & Kỹ năng <select class="form-input" aria-label="Kỹ năng Tiếng Việt"></select></label>'
-            + '<button type="button" class="btn-primary">Sinh câu mẫu khác</button>'
+        section.innerHTML = '<h3>Tiếng Việt Lớp 4 · Tập 1 & Tập 2 (62 Bài Học · 3 Dạng Câu Hỏi Chuẩn)</h3>'
+            + '<p>Quy tắc riêng môn Tiếng Việt: <b>1 bài làm = 10 câu độc lập</b> (không có 4 câu con) · Khung xanh trên hiển thị trực tiếp đoạn trích bài đọc · 3 dạng: <b>Trắc nghiệm</b> (1,0đ), <b>Kéo thả</b> (4 ô trống × 0,25đ), <b>Đúng/Sai</b> (4 câu × 0,25đ).</p>'
+            + '<label>Bài đang học <select class="form-input" id="vn-builtin-lesson" aria-label="Bài Tiếng Việt"></select></label>'
+            + '<label>Dạng & Kỹ năng <select class="form-input" id="vn-builtin-skill" aria-label="Kỹ năng Tiếng Việt"></select></label>'
+            + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;">'
+            + '<button type="button" class="btn btn-primary" data-vn-action="preview">Sinh câu mẫu khác</button>'
+            + '<button type="button" class="btn btn-opt" data-vn-action="customize">Xem và tùy chỉnh mẫu</button>'
+            + '</div>'
             + '<div class="vietnamese-catalog-preview"></div>'
             + '<p class="vietnamese-catalog-evidence"></p>';
         const [lessonSelect, skillSelect] = section.querySelectorAll('select');
@@ -707,8 +719,9 @@
             const semPrefix = id.includes('-hk2-') ? '[HK2 · Tập 2] ' : '[HK1 · Tập 1] ';
             lessonSelect.add(new Option(semPrefix + (root.app?.admin?.lessonLabel?.(id) || id), id));
         });
+        const currentTemplate = () => templates.find(t => t.lesson === lessonSelect.value && t.generator_key === skillSelect.value);
         const preview = () => {
-            const template = templates.find(t => t.lesson === lessonSelect.value && t.generator_key === skillSelect.value);
+            const template = currentTemplate();
             if (!template) return;
             let question;
             try { question = root.Grade4VietnameseTemplates.generateQuestion(template.generator_key, template.config); }
@@ -736,12 +749,18 @@
         lessonSelect.onchange = () => {
             skillSelect.replaceChildren();
             templates.filter(t => t.lesson === lessonSelect.value).forEach(t => {
-                skillSelect.add(new Option(t.name.replace(/^\[.*?\] /, ''), t.generator_key));
+                skillSelect.add(new Option(`${t.name.replace(/^\[.*?\] /, '')} (${t.question_type})`, t.generator_key));
             });
             preview();
         };
         skillSelect.onchange = preview;
-        section.querySelector('button').onclick = preview;
+        section.querySelector('[data-vn-action="preview"]').onclick = preview;
+        section.querySelector('[data-vn-action="customize"]').onclick = () => {
+            const tpl = currentTemplate();
+            if (tpl && root.app?.admin?.openVietnameseBuiltinTemplate) {
+                root.app.admin.openVietnameseBuiltinTemplate(tpl);
+            }
+        };
         host.append(section);
         lessonSelect.onchange();
     }

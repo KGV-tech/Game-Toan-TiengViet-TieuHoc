@@ -120,7 +120,7 @@
             const entries = readStoredEntries();
             return {
                 exportedAt: new Date().toISOString(),
-                appScope: 'Toán Lớp 4',
+                appScope: 'Cùng Em Vui Học · Toán & Tiếng Việt Lớp 4',
                 online: typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : true,
                 count: entries.length,
                 entryCount: entries.length,

@@ -108,9 +108,18 @@
                 }
 
                 const questExam = q.exam_id ? app.data.exams.find(exam => exam.id === q.exam_id) : null;
+                const rawTargetScore = Number(q.target_score ?? 0);
+                const displayTargetScore = rawTargetScore > 10 ? Number((rawTargetScore / 10).toFixed(2)) : rawTargetScore;
+                const cur = q.curriculum || {};
+                const scopeParts = [
+                    cur.semester,
+                    cur.topic,
+                    cur.lesson ? (app.curriculum?.getLessonLabel(cur.lesson) || cur.lesson) : ''
+                ].filter(Boolean).map(v => app.data.sanitizeHTML(v));
+                const scopeSuffix = scopeParts.length ? ` (${scopeParts.join(' · ')})` : '';
                 const requirement = questExam
-                    ? `Làm đề: ${app.data.sanitizeHTML(questExam?.name || 'Đề đã bị xóa')} đạt >= ${q.target_score} điểm`
-                    : `Yêu cầu: ${q.target_subject === 'any' ? 'Môn bất kỳ' : (q.target_subject === 'math' ? 'Môn Toán' : 'Môn Tiếng Việt')} đạt >= ${q.target_score} điểm`;
+                    ? `Làm đề: ${app.data.sanitizeHTML(questExam?.name || 'Đề đã bị xóa')} đạt >= ${displayTargetScore} điểm`
+                    : `Yêu cầu: ${q.target_subject === 'any' ? 'Môn bất kỳ' : (q.target_subject === 'math' ? 'Môn Toán' : 'Môn Tiếng Việt')}${scopeSuffix} đạt >= ${displayTargetScore} điểm`;
 
                 html += `<article class="quest-item-card">
                 <div class="quest-item-card__copy">
@@ -194,7 +203,8 @@
                     if (curriculum.classlevel && app.curriculum?.normalizeClassNumber(curriculum.classlevel) !== clLvl) return false;
                     if (curriculum.topic && !playedTopics.some(topic => same(topic, curriculum.topic))) return false;
                     if (curriculum.lesson && !playedLessons.some(lesson => same(lesson, curriculum.lesson))) return false;
-                    if (score >= q.target_score) return true;
+                    const targetScore = Number(q.target_score) > 10 ? Number(q.target_score) / 10 : Number(q.target_score || 0);
+                    if (score >= targetScore) return true;
                 }
                 return false;
             });

@@ -3366,10 +3366,10 @@
 #student-draft-error { color: #fda4af; margin: 0; }
 .admin-roster-sidebar button:focus-visible, .admin-roster-main :is(button, input):focus-visible { outline: 2px solid #f9a8d4; outline-offset: 3px; }
 
-#treasure-modal[data-ui-context="admin"][data-management-workspace="quests"] .station-shell__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; }
-#treasure-modal[data-management-workspace="quests"] .admin-management-brand { grid-column: 1; grid-row: 1; }
-#treasure-modal[data-management-workspace="quests"] .admin-management-nav-actions { grid-column: 1; grid-row: 2; justify-self: start; }
-#treasure-modal[data-management-workspace="quests"] #admin-management-tabs { grid-column: 2; grid-row: 1 / 3; border: 0; padding: 0; gap: 8px; justify-content: flex-end; }
+#treasure-modal[data-ui-context="admin"]:is([data-management-workspace="quests"], [data-management-workspace="learning-path"]) .station-shell__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; width: 100%; }
+#treasure-modal:is([data-management-workspace="quests"], [data-management-workspace="learning-path"]) .admin-management-brand { grid-column: 1; grid-row: 1; }
+#treasure-modal:is([data-management-workspace="quests"], [data-management-workspace="learning-path"]) .admin-management-nav-actions { grid-column: 1; grid-row: 2; justify-self: start; }
+#treasure-modal:is([data-management-workspace="quests"], [data-management-workspace="learning-path"]) #admin-management-tabs { grid-column: 2; grid-row: 1 / 3; border: 0; padding: 0; gap: 8px; justify-content: flex-end; }
 #admin-management-tabs .quest-workspace-tab { min-height: 44px; padding: 10px 12px; margin: 0; font-size: .78rem; text-transform: none; }
 #admin-management-tabs button:focus-visible { outline: 2px solid #fde68a; outline-offset: 3px; }
 .admin-weekly-placeholder { color: #dcefff; padding: 32px; }

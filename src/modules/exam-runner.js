@@ -63,7 +63,7 @@
                 : '';
             const paragraphs = String(question?.passage || '').split('\n').map(line => line.trim()).filter(Boolean);
             const bodyHtml = paragraphs.map(line => `<p style="margin:4px 0;">${esc(line)}</p>`).join('');
-            return `<div class="exam-vn-excerpt" style="margin:8px 0 12px; padding:10px 14px; border-radius:10px; border:1.5px solid rgba(147,197,253,0.55); background:rgba(15,43,78,0.45); line-height:1.55;">${titleHtml}${bodyHtml}</div>`;
+            return `<div class="exam-vn-excerpt">${titleHtml}${bodyHtml}</div>`;
         },
         renderQuestionInput(question, index) {
             if (question?.type === 'Hoàn thành Bảng') return window.CompleteTableTemplates.markup(question,index);
@@ -92,8 +92,8 @@
                         clozeHtml += ` <select class="form-input" data-exam-vn-slot="${index}" data-slot="${slotIdx}" aria-label="Ô trống số ${slotIdx + 1}" style="display:inline-block; width:auto; min-width:140px; margin:3px 4px; padding:4px 8px;"><option value="">(${slotIdx + 1}) -- Chọn --</option>${choices}</select> `;
                     }
                     if (segs[4]) clozeHtml += esc(segs[4]);
-                    const bankHtml = `<div style="margin-top:8px; font-size:0.92em; opacity:0.92;"><strong>Từ ngữ cho sẵn:</strong> ${tiles.map(t => `<span style="display:inline-block; margin:2px 4px; padding:2px 8px; border-radius:6px; border:1px solid rgba(251,191,36,0.6);">${esc(t)}</span>`).join('')}</div>`;
-                    return `<div class="exam-vn-excerpt" style="margin:8px 0 12px; padding:10px 14px; border-radius:10px; border:1.5px solid rgba(147,197,253,0.55); background:rgba(15,43,78,0.45); line-height:1.8;">${titleHtml}<div>${clozeHtml}</div>${bankHtml}</div>`;
+                    const bankHtml = `<div class="exam-vn-excerpt__bank"><strong>Từ ngữ cho sẵn:</strong> ${tiles.map(t => `<span class="exam-vn-drag-chip">${esc(t)}</span>`).join('')}</div>`;
+                    return `<div class="exam-vn-excerpt exam-vn-excerpt--cloze">${titleHtml}<div>${clozeHtml}</div>${bankHtml}</div>`;
                 }
                 if (question.vnFormat === 'true_false') {
                     const stmts = question.vnStatements || [];

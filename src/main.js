@@ -3623,7 +3623,7 @@ const app = {
                         <li><span class="student-learning-achievements__icon" aria-hidden="true">⏱️</span><span>Thời gian Luyện tập</span><strong data-practice-duration>${dailySummary.minutes} phút${dailySummary.seconds % 60 ? ` ${dailySummary.seconds % 60} giây` : ''}</strong></li>
                         <li><span class="student-learning-achievements__icon" aria-hidden="true">↗</span><span>Đủ điều kiện làm bài kế tiếp</span><strong data-practice-eligible>${dailySummary.eligible ? 'Đạt' : 'Chưa đạt'}</strong></li>
                       </ul>
-                      <p class="student-learning-teacher-mark">⚑ Giáo viên đã mở đến: ${esc(plan.release?.label || 'Bài 1')}</p>
+                      <p class="student-learning-teacher-mark">⚑ Giáo viên đã mở đến: ${esc(plan.release ? (isVietnameseLobby && plan.release.semester === 'hk2' ? `Tập 2 · ${plan.release.label}` : plan.release.label) : 'Bài 1')}</p>
                       <small>${policy.enabled ? `Mỗi lượt cần đạt ${policy.score}/10 để mở bài kế tiếp.` : 'Có thể chọn mọi bài trong mốc giáo viên đã mở.'}</small>
                     </aside>
                   </div>
@@ -6664,9 +6664,14 @@ const app = {
             }
             app.router.open('admin-compose-screen');
             this.renderComposer();
-            // Offline fixtures and local-only authoring already have their data in
-            // memory. Do not schedule a microtask that re-renders the workspace
-            // after a test/user has opened a detail form in the same turn.
+            // Avoid re-rendering offline fixtures after synchronous form navigation.
+            if (window.gameTemplatesReady && (!window.Grade4VietnameseTemplates || !window.Grade4MathTemplates)) {
+                const initBox = document.getElementById('admin-compose-module-content');
+                const initChild = initBox?.firstElementChild;
+                void window.gameTemplatesReady.then(() => {
+                    if (document.getElementById('admin-compose-screen')?.classList.contains('active') && initBox?.firstElementChild === initChild) this.renderComposer();
+                });
+            }
             if (window.supabase && !app.data.adminDataLoaded) {
                 const moduleContent = document.getElementById('admin-compose-module-content');
                 const initialSubArea = document.getElementById('admin-e-subarea');
@@ -6768,22 +6773,28 @@ const app = {
         },
         supportsAdminLessons(classlevel, subject) {
             const normalizedClasslevel = String(classlevel || '').replace('Lớp ', '').trim();
-            const normalizedSubject = app.data.normalizeQuestionPart(subject);
-            const isMathSubject = normalizedSubject === 'math'
-                || normalizedSubject === app.data.normalizeQuestionPart('Toán');
-            // The student catalog also supports Vietnamese lessons; Admin lesson selectors remain Math 4 only.
-            return normalizedClasslevel === '4'
-                && isMathSubject
-                && Boolean(app.curriculum?.supportsLessons(classlevel, subject));
+            return normalizedClasslevel === '4' && Boolean(app.curriculum?.supportsLessons(classlevel, subject));
         },
-        normalizeAdminLesson(value) {
+        normalizeAdminLesson(value, subjectHint = '', semesterHint = '') {
             const raw = String(value ?? '').trim();
             if (!raw || !app.curriculum) return '';
-            const direct = app.curriculum.findLesson(raw);
-            if (direct) return direct.id;
-            const byLabel = app.curriculum.getAllLessons({ classlevel: 'Lớp 4', subject: 'Toán' })
-                .find(lesson => app.data.normalizeQuestionPart(lesson.label) === app.data.normalizeQuestionPart(raw));
-            return byLabel?.id || '';
+            if (!subjectHint && !semesterHint) {
+                const direct = app.curriculum.findLesson(raw);
+                if (direct) return direct.id;
+            }
+            const clean = raw.replace(/^\[(HK[12][^[\]]*|Tập\s*[12])\]\s*/i, '').replace(/^Tập\s*[12]\s*·\s*/i, '');
+            const norm = app.data.normalizeQuestionPart(clean);
+            const semKey = app.curriculum.normalizeSemesterKey?.(semesterHint) || (/hk2|tập\s*2/i.test(raw) ? 'hk2' : (/hk1|tập\s*1/i.test(raw) ? 'hk1' : ''));
+            const numMatch = /^bài\s*0*(\d+)$/i.exec(clean.trim());
+            const subjects = subjectHint ? [subjectHint] : (app.scope?.getActiveSubjectLabels?.() || ['Toán', 'Tiếng Việt']);
+            for (const sub of subjects) {
+                const all = app.curriculum.getAllLessons({ classlevel: 'Lớp 4', subject: sub });
+                const pool = semKey ? all.filter(l => l.id.includes(`-${semKey}-`)) : all;
+                const exact = pool.find(l => l.id === raw || app.data.normalizeQuestionPart(l.label) === norm)
+                    || (numMatch && semKey && subjectHint ? pool.find(l => Number(l.id.match(/b(\d+)$/)?.[1]) === Number(numMatch[1])) : null);
+                if (exact) return exact.id;
+            }
+            return app.curriculum.findLesson(raw)?.id || '';
         },
         lessonLabel(value) {
             return app.curriculum?.getLessonLabel(value) || String(value || '');
@@ -6807,7 +6818,8 @@ const app = {
             const lessons = supported ? app.curriculum.getLessons({ classlevel, subject, semester, topic }) : [];
             lessonEl.innerHTML = this.getLessonOptions(lessons, selected);
             if (supported) {
-                lessonEl.value = this.normalizeAdminLesson(selected) || '';
+                const resolved = this.normalizeAdminLesson(selected, subject, semester);
+                lessonEl.value = lessons.some(l => l.id === resolved) ? resolved : '';
                 if (lessonEl.value) lessonEl.dataset.selected = lessonEl.value;
                 else delete lessonEl.dataset.selected;
             } else {
@@ -6879,7 +6891,8 @@ const app = {
             const lessons = supported ? app.curriculum.getLessons({ classlevel, subject, topic }) : [];
             lessonEl.innerHTML = this.getLessonOptions(lessons, selected);
             if (supported) {
-                lessonEl.value = this.normalizeAdminLesson(selected) || '';
+                const resolved = this.normalizeAdminLesson(selected, subject);
+                lessonEl.value = lessons.some(l => l.id === resolved) ? resolved : '';
                 if (lessonEl.value) lessonEl.dataset.selected = lessonEl.value;
                 else delete lessonEl.dataset.selected;
             } else {
@@ -7174,7 +7187,7 @@ const app = {
                          <span>Câu hỏi yêu cầu (Tiếng Việt)</span>
                          <input type="text" id="add-${mId}-q-vn-prompt-${i}" class="form-input" value="${app.data.sanitizeHTML(editorQuestion.questionPrompt || '')}">
                       </label>
-                      ${editorQuestion.vnFormat === 'true_false' ? `<div class="exam-form-field exam-form-field--full" style="font-size:0.9rem; opacity:0.92; padding:8px 10px; border-radius:8px; background:rgba(15,23,42,0.35);"><strong>4 câu nhận định Đúng/Sai:</strong><ol style="margin:4px 0 0 18px; padding:0;">${(editorQuestion.vnStatements || []).map(s => `<li>${app.data.sanitizeHTML(s.text)} <em>(${app.data.sanitizeHTML(s.answer)})</em></li>`).join('')}</ol></div>` : ''}` : '';
+                      ${editorQuestion.vnFormat === 'true_false' ? `<div class="exam-form-field exam-form-field--full exam-vn-tf-preview"><strong>4 câu nhận định Đúng/Sai:</strong><ol style="margin:4px 0 0 18px; padding:0;">${(editorQuestion.vnStatements || []).map(s => `<li>${app.data.sanitizeHTML(s.text)} <em>(${app.data.sanitizeHTML(s.answer)})</em></li>`).join('')}</ol></div>` : ''}` : '';
                       return `
                       <label class="exam-form-field exam-form-field--full">
                          <span>${isVnQuick ? 'Đoạn trích / Ngữ liệu khung xanh' : `Nội dung câu ${qHint ? `<em>— ${qHint}</em>` : ''}`}</span>
@@ -8138,35 +8151,69 @@ const app = {
             if (adminTabs) adminTabs.style.display = 'flex';
             this.switchTab(['players', 'quests', 'competitions', 'personal-quests', 'settings'].includes(tab) ? tab : 'settings');
         },
-        openLearningPath(subject = 'math') {
+        syncLearningPathHeader(subject = 'math') {
+            const subjectKey = subject === 'vietnamese' ? 'vietnamese' : 'math';
+            const modal = document.getElementById('treasure-modal');
+            if (modal) modal.dataset.learningSubject = subjectKey;
+            const treasureTitle = document.getElementById('treasure-title');
+            if (treasureTitle) treasureTitle.textContent = subjectKey === 'vietnamese' ? 'Quản lý lộ trình học · Môn Tiếng Việt' : 'Quản lý lộ trình học · Môn Toán';
+            const modeTabs = document.getElementById('admin-management-tabs');
+            const activeSubjects = app.scope?.getActiveSubjectKeys?.() || ['math', 'vietnamese'];
+            if (!modeTabs) return;
+            if (activeSubjects.length <= 1) { modeTabs.hidden = true; modeTabs.replaceChildren(); return; }
+            modeTabs.hidden = false;
+            modeTabs.setAttribute('role', 'group');
+            modeTabs.setAttribute('aria-label', 'Chọn môn học quản lý lộ trình');
+            modeTabs.innerHTML = activeSubjects.map(sub => {
+                const count = (app.learningPath?.getEntries({ classlevel: '4', subject: sub }) || []).length;
+                const label = `${sub === 'vietnamese' ? 'Môn Tiếng Việt' : 'Môn Toán'}${count ? ` · ${count} bài` : ''}`;
+                return `<button type="button" class="quest-workspace-tab${sub === subjectKey ? ' active' : ''}" data-learning-subject-tab="${sub}" aria-pressed="${sub === subjectKey}" onclick="app.admin.onLearningReleaseSubjectChange('${sub}')">${label}</button>`;
+            }).join('');
+        },
+        onLearningReleaseSubjectChange(subject = 'math') {
+            const subjectKey = subject === 'vietnamese' ? 'vietnamese' : 'math';
+            this.currentLearningPathSubject = subjectKey;
+            const subjectSelect = document.getElementById('learning-release-subject');
+            if (subjectSelect && subjectSelect.value !== subjectKey) subjectSelect.value = subjectKey;
+            const semesterSelect = document.getElementById('learning-release-semester');
+            if (semesterSelect) {
+                const hk1Opt = semesterSelect.querySelector('option[value="hk1"]');
+                const hk2Opt = semesterSelect.querySelector('option[value="hk2"]');
+                if (hk1Opt) hk1Opt.textContent = subjectKey === 'vietnamese' ? 'Học kỳ 1 (Tập 1)' : 'Học kỳ 1';
+                if (hk2Opt) hk2Opt.textContent = subjectKey === 'vietnamese' ? 'Học kỳ 2 (Tập 2)' : 'Học kỳ 2';
+            }
+            const lessonSelect = document.getElementById('learning-release-lesson');
+            if (lessonSelect) { lessonSelect.value = ''; lessonSelect.dataset.preservedRelease = ''; }
+            this.syncLearningPathHeader(subjectKey);
+            this.renderLessonReleaseEditor();
+        },
+        openLearningPath(subject) {
             if (app.data.currentUser?.role?.toLowerCase() !== 'admin') return;
+            const subjectKey = (subject === 'vietnamese' || subject === 'math') ? subject : (this.currentLearningPathSubject === 'vietnamese' ? 'vietnamese' : 'math');
             this.currentContext = 'learning-path';
-            this.currentLearningPathSubject = subject;
+            this.currentLearningPathSubject = subjectKey;
             document.getElementById('admin-compose-screen')?.classList.remove('active');
             const modal = document.getElementById('treasure-modal');
             if (!modal) return;
             this.syncManagementHeader('learning-path');
             modal.dataset.uiContext = 'admin';
             modal.dataset.adminMode = 'learning-path';
-            modal.dataset.learningSubject = subject;
             modal.style.display = 'flex';
             modal.classList.add('active');
             modal.classList.remove('team-board-fullscreen');
             modal.classList.remove('team-board-fullscreen-mode');
+            this.syncLearningPathHeader(subjectKey);
             app.modal?.open(modal, {
                 initialFocus: '#admin-management-back',
                 onEscape: () => app.treasure.close()
             });
-            const isVietnamese = subject === 'vietnamese';
-            const treasureTitle = document.getElementById('treasure-title');
-            if (treasureTitle) treasureTitle.textContent = isVietnamese ? 'Quản lý lộ trình học · Môn Tiếng Việt' : 'Quản lý lộ trình học · Môn Toán';
             document.getElementById('treasure-close-button')?.setAttribute('aria-label', 'Đóng Quản lý lộ trình');
             const adminTabs = document.getElementById('admin-tabs');
             if (adminTabs) adminTabs.style.display = 'none';
 
             const box = document.getElementById('treasure-content-area');
             if (box) box.setAttribute('aria-busy', 'false');
-            this.renderLearningPath(box, subject);
+            this.renderLearningPath(box, subjectKey);
         },
         switchTab(tab) {
             if (!this.isAdminUser()) return;
@@ -8646,7 +8693,7 @@ const app = {
                 <header class="team-form-hero"><div class="team-form-hero__copy"><span class="team-dashboard-kicker">Soạn nhiệm vụ nhóm</span><h3>Tạo trận thi đua nhóm</h3><p>Mỗi nhóm dùng chung một tablet; chỉ trưởng nhóm đăng nhập và nộp bài. Cô có thể chia nhóm đều hoặc linh hoạt theo lớp.</p></div><div class="team-form-hero__metrics"><div><strong>${teamCount}</strong><span>nhóm</span></div><div><strong>${students.length}</strong><span>học sinh phù hợp</span></div><div><strong>${draft.questionMode === 'different' ? 'Riêng' : 'Chung'}</strong><span>cách giao bài</span></div></div></header>
                 <nav class="team-form-steps" aria-label="Các bước soạn trận"><div class="team-form-step team-form-step--active"><span>01</span><div><strong>Khung trận</strong><small>Đặt tên và chọn lớp</small></div></div><div class="team-form-step"><span>02</span><div><strong>Chia nhóm</strong><small>Gắn học sinh và trưởng nhóm</small></div></div><div class="team-form-step"><span>03</span><div><strong>Giao bài</strong><small>Chọn đề và thời gian</small></div></div></nav>
                 <section class="team-form-section team-form-section--identity"><div class="team-section-heading"><div><span class="team-section-kicker">01 · Thông tin trận</span><h4>Khung trận</h4><p>Đặt ngữ cảnh để cô nhận ra trận ngay khi vào lớp; có thể loại học sinh vắng mặt trước khi chia nhóm.</p></div><span class="team-section-icon" aria-hidden="true">✦</span></div><div class="team-form-grid">
-                  <label class="team-field-label team-field-label--wide"><span>Tên trận</span><input id="team-comp-name" class="form-input" value="${esc(draft.name)}" placeholder="VD: Thử thách Toán nhanh"></label>
+                  <label class="team-field-label team-field-label--wide"><span>Tên trận</span><input id="team-comp-name" class="form-input" value="${esc(draft.name)}" placeholder="VD: Thử thách Toán & Tiếng Việt Lớp 4"></label>
                   <label class="team-field-label"><span>Cấp lớp</span><select id="team-comp-class" class="form-input" onchange="app.admin.switchTeamCompetitionMode()">${classOptions}</select></label>
                   <label class="team-field-label"><span>Lớp</span><select id="team-comp-class-name" class="form-input" onchange="app.admin.switchTeamCompetitionMode()">${classNameOptions}</select></label>
                   <label class="team-field-label"><span>Số lượng nhóm</span><input id="team-comp-team-count" class="form-input" type="number" min="2" max="8" value="${teamCount}" onchange="app.admin.switchTeamCompetitionMode()"></label>
@@ -9214,8 +9261,9 @@ const app = {
             lessonEl.disabled = !supportsLessons;
             const selectedLesson = lessonEl.value || lessonEl.dataset.selected || '';
             const lessons = supportsLessons ? app.curriculum.getLessons({ classlevel, subject: subjectKey, semester, topic }) : [];
-            lessonEl.innerHTML = this.getLessonOptions(lessons, selectedLesson);
-            lessonEl.value = supportsLessons ? (this.normalizeAdminLesson(selectedLesson) || '') : '';
+            const resolvedQuestLesson = supportsLessons ? this.normalizeAdminLesson(selectedLesson, subjectKey, semester) : '';
+            lessonEl.innerHTML = this.getLessonOptions(lessons, resolvedQuestLesson);
+            lessonEl.value = supportsLessons && lessons.some(l => l.id === resolvedQuestLesson) ? resolvedQuestLesson : '';
         },
         getQuestCurriculumSelection() {
             const subject = document.getElementById('quest-subject')?.value || '';
@@ -9244,18 +9292,18 @@ const app = {
                     <section class="quest-form-section quest-form-section--primary" aria-labelledby="quest-form-basic-title">
                         <header class="quest-form-section__header"><span class="quest-form-section__number">01</span><div><h4 id="quest-form-basic-title">Mục tiêu nhiệm vụ</h4><p>Đặt tên và chỉ số hoàn thành để cô dễ theo dõi tiến độ.</p></div></header>
                         <div class="quest-form-grid">
-                            <label class="quest-form-field quest-form-field--wide"><span>Tên nhiệm vụ</span><input type="text" id="quest-title" class="form-input" placeholder="Ví dụ: Hoàn thành 3 bài Toán xuất sắc"><small>Viết ngắn gọn, bắt đầu bằng một động từ rõ ràng.</small></label>
+                            <label class="quest-form-field quest-form-field--wide"><span>Tên nhiệm vụ</span><input type="text" id="quest-title" class="form-input" placeholder="Ví dụ: Hoàn thành 3 bài Toán hoặc Tiếng Việt xuất sắc"><small>Viết ngắn gọn, bắt đầu bằng một động từ rõ ràng.</small></label>
                             <label class="quest-form-field"><span>Cấp lớp</span><select id="quest-target-classlevel" class="form-input" onchange="app.admin.updateQuestAssignmentTarget()"><option value="">Tất cả cấp lớp</option>${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="${n}">Cấp lớp ${n}</option>`).join('')}</select><small>Chỉ học sinh thuộc cấp lớp này mới thấy nhiệm vụ.</small></label>
                             <label class="quest-form-field"><span>Môn học</span><select id="quest-subject" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="any">Bất kỳ</option>${(app.scope?.getActiveSubjectKeys?.() || ['math']).map(k => `<option value="${k}">${app.scope?.subjectLabelOf?.(k) || 'Toán'}</option>`).join('')}</select></label>
                             <label class="quest-form-field"><span>Thời gian bắt đầu <small>(tùy chọn)</small></span><input type="datetime-local" id="quest-start-at" class="form-input" step="60"><small>Để trống nếu nhiệm vụ có thể bắt đầu ngay.</small></label>
                             <label class="quest-form-field"><span>Thời gian kết thúc <small>(tùy chọn)</small></span><input type="datetime-local" id="quest-end-at" class="form-input" step="60"><small>Để trống nếu nhiệm vụ không có hạn kết thúc.</small></label>
-                            <label class="quest-form-field"><span>Điểm tối thiểu</span><div class="quest-form-input-with-unit"><input type="number" id="quest-score" class="form-input" value="80" min="0" max="100"><span>điểm</span></div></label>
+                            <label class="quest-form-field"><span>Điểm tối thiểu</span><div class="quest-form-input-with-unit"><input type="number" id="quest-score" class="form-input" value="8" min="0" max="100" step="any"><span>điểm</span></div></label>
                             <label class="quest-form-field"><span>Số lượt yêu cầu</span><div class="quest-form-input-with-unit"><input type="number" id="quest-count" class="form-input" value="3" min="1"><span>lượt</span></div></label>
                             <label class="quest-form-field"><span>Phần thưởng</span><div class="quest-form-input-with-unit"><input type="number" id="quest-reward" class="form-input" value="20" min="1"><span>⭐</span></div></label>
                         </div>
                     </section>
-                    <section id="quest-curriculum-fields" class="admin-curriculum-panel quest-form-section quest-form-curriculum" hidden aria-label="Phạm vi chương trình Toán">
-                        <header class="quest-form-section__header"><span class="quest-form-section__number quest-form-section__number--amber">02</span><div><h4>Phạm vi chương trình</h4><p>Chỉ hiện khi nhiệm vụ dành cho Toán; có thể đi sâu đến đúng Bài học.</p></div></header>
+                    <section id="quest-curriculum-fields" class="admin-curriculum-panel quest-form-section quest-form-curriculum" hidden aria-label="Phạm vi chương trình học">
+                        <header class="quest-form-section__header"><span class="quest-form-section__number quest-form-section__number--amber">02</span><div><h4>Phạm vi chương trình</h4><p>Hiện khi chọn môn Toán hoặc Tiếng Việt; có thể đi sâu đến đúng Bài học.</p></div></header>
                         <div class="quest-form-grid quest-form-grid--curriculum">
                             <label class="quest-form-field"><span>Cấp lớp nội dung</span><select id="quest-classlevel" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="">Tất cả cấp lớp</option>${(app.scope?.getActiveClassLabels?.() || ['Lớp 4']).map(lbl => `<option value="${lbl}">${lbl}</option>`).join('')}</select></label>
                             <label class="quest-form-field"><span>Học kỳ</span><select id="quest-semester" class="form-input" onchange="app.admin.updateQuestCurriculumFields()"><option value="Học kỳ 1">Học kỳ 1</option><option value="Học kỳ 2">Học kỳ 2</option></select></label>
@@ -9313,12 +9361,10 @@ const app = {
             const selectedExam = examId ? app.data.exams.find(exam => exam.id === examId) : null;
             if (examId && !selectedExam) return alert('Không tìm thấy đề kiểm tra đã chọn.');
             if (curriculum.classlevel && curriculum.topic) {
+                const questSubLabel = subject === 'vietnamese' ? 'Tiếng Việt' : 'Toán';
                 const curriculumError = app.data.validateQuestionMetadata({
-                    classlevel: curriculum.classlevel,
-                    subject: 'Toán',
-                    semester: curriculum.semester || 'Học kỳ 1',
-                    topic: curriculum.topic,
-                    lesson: curriculum.lesson
+                    classlevel: curriculum.classlevel, subject: questSubLabel,
+                    semester: curriculum.semester || 'Học kỳ 1', topic: curriculum.topic, lesson: curriculum.lesson
                 });
                 if (curriculumError) return alert(curriculumError);
             }
@@ -9442,18 +9488,29 @@ const app = {
                 : (entries.some(entry => entry.id === currentRelease?.id) ? currentRelease.id : '');
             const currentReleaseOutsideFilter = Boolean(currentRelease && !entries.some(entry => entry.id === currentRelease.id));
 
+            const isVnSubject = draft.subject === 'vietnamese';
+            const formatEntrySemester = sem => isVnSubject ? (sem === 'hk2' ? 'Học kỳ 2 (Tập 2)' : 'Học kỳ 1 (Tập 1)') : (sem === 'hk2' ? 'Học kỳ 2' : 'Học kỳ 1');
+            const formatBoundaryLabel = entry => !entry ? '' : (!isVnSubject ? entry.label : `${entry.semester === 'hk2' ? 'Tập 2' : 'Tập 1'} · ${entry.label}`);
+            const optionGroups = entries.reduce((acc, entry) => {
+                const key = `${entry.semester}:${entry.topic}`;
+                let group = acc.find(item => item.key === key);
+                if (!group) { group = { key, semesterLabel: formatEntrySemester(entry.semester), topic: entry.topic, entries: [] }; acc.push(group); }
+                group.entries.push(entry);
+                return acc;
+            }, []);
+
             lessonField.disabled = !supportsLessons;
             lessonField.dataset.preservedRelease = currentReleaseOutsideFilter ? currentRelease.id : '';
             lessonField.innerHTML = supportsLessons
-                ? `<option value="">${currentReleaseOutsideFilter ? `Giữ mốc hiện tại · ${app.data.sanitizeHTML(currentRelease.label)}` : 'Chưa đặt mốc · tạm mở Bài 1'}</option>${entries.map(entry => `<option value="${app.data.sanitizeHTML(entry.id)}" ${entry.id === selectedLesson ? 'selected' : ''}>${app.data.sanitizeHTML(entry.label)}</option>`).join('')}`
+                ? `<option value="">${currentReleaseOutsideFilter ? `Giữ mốc hiện tại · ${app.data.sanitizeHTML(formatBoundaryLabel(currentRelease))}` : 'Chưa đặt mốc · tạm mở Bài 1'}</option>${optionGroups.map(group => `<optgroup label="${app.data.sanitizeHTML(`${group.semesterLabel} · ${group.topic}`)}">${group.entries.map(entry => `<option value="${app.data.sanitizeHTML(entry.id)}" ${entry.id === selectedLesson ? 'selected' : ''}>${app.data.sanitizeHTML(entry.label)}</option>`).join('')}</optgroup>`).join('')}`
                 : '<option value="">Chưa có danh mục Bài học chính thức</option>';
             lessonField.value = supportsLessons ? selectedLesson : '';
 
             if (!supportsLessons) {
                 const cardBoundary = document.getElementById('learning-release-card-boundary');
                 if (cardBoundary) cardBoundary.textContent = 'Chưa có mốc Bài học';
-                summary.innerHTML = `<strong>Chưa thể đặt mốc Bài học cho ${draft.classlevel === '4' && draft.subject === 'math' ? 'phạm vi này' : 'khối/môn đang chọn'}.</strong><span>Danh mục Bài học chính thức chưa được khai báo. Hệ thống giữ nguyên luyện tập theo Chủ đề để không suy đoán nội dung giáo trình.</span>`;
-                preview.innerHTML = `<div class="learning-release-empty" role="status"><span aria-hidden="true">ℹ</span><p>Hãy chọn <strong>Lớp 4 → Toán</strong> để dùng mốc Bài học hiện có, hoặc cập nhật danh mục chính thức trước khi mở chi tiết cho phạm vi này.</p></div>`;
+                summary.innerHTML = `<strong>Chưa thể đặt mốc Bài học cho ${draft.classlevel === '4' && (draft.subject === 'math' || draft.subject === 'vietnamese') ? 'phạm vi này' : 'khối/môn đang chọn'}.</strong><span>Danh mục Bài học chính thức chưa được khai báo. Hệ thống giữ nguyên luyện tập theo Chủ đề để không suy đoán nội dung giáo trình.</span>`;
+                preview.innerHTML = `<div class="learning-release-empty" role="status"><span aria-hidden="true">ℹ</span><p>Hãy chọn <strong>Lớp 4 → Toán hoặc Tiếng Việt</strong> để dùng mốc Bài học hiện có, hoặc cập nhật danh mục chính thức trước khi mở chi tiết cho phạm vi này.</p></div>`;
                 return;
             }
 
@@ -9463,10 +9520,11 @@ const app = {
             const states = app.learningPath.getProgressStates({ entries, releaseId, subject: draft.subject,
                 settings: { practicePass: { [draft.subject]: { enabled: false } } } });
             const releaseEntry = states.find(entry => entry.id === releaseId);
+            const releaseDisplayLabel = formatBoundaryLabel(releaseEntry);
             const cardBoundary = document.getElementById('learning-release-card-boundary');
-            if (cardBoundary) cardBoundary.textContent = releaseEntry ? `Đã mở đến ${releaseEntry.label}` : 'Chưa đặt mốc · tạm mở Bài 1';
+            if (cardBoundary) cardBoundary.textContent = releaseEntry ? `Đã mở đến ${releaseDisplayLabel}` : 'Chưa đặt mốc · tạm mở Bài 1';
             summary.innerHTML = releaseEntry
-                ? `<strong>Học sinh được học đến ${app.data.sanitizeHTML(releaseEntry.label)}.</strong><span>Các Bài trước vẫn có thể được ôn lại; Bài sau mốc sẽ hiện khóa.</span>`
+                ? `<strong>Học sinh được học đến ${app.data.sanitizeHTML(releaseDisplayLabel)}.</strong><span>Các Bài trước vẫn có thể được ôn lại; Bài sau mốc sẽ hiện khóa.</span>`
                 : '<strong>Chưa đặt mốc Bài học.</strong><span>Hệ thống tạm chỉ mở Bài 1 để học sinh không làm trước nội dung chưa học.</span>';
 
             const groups = [];
@@ -9474,7 +9532,7 @@ const app = {
                 const key = `${entry.semester}:${entry.topic}`;
                 let group = groups.find(item => item.key === key);
                 if (!group) {
-                    group = { key, semesterLabel: entry.semesterLabel, topic: entry.topic, entries: [] };
+                    group = { key, semesterLabel: formatEntrySemester(entry.semester), topic: entry.topic, entries: [] };
                     groups.push(group);
                 }
                 group.entries.push(entry);
@@ -9527,16 +9585,21 @@ const app = {
         renderLearningPath(box, defaultSubject = 'math') {
             if (!box) return;
             const isVietnamese = defaultSubject === 'vietnamese';
+            const subjectOptions = (app.scope?.getActiveSubjectKeys?.() || ['math', 'vietnamese']).map(sub => {
+                const subLabel = sub === 'vietnamese' ? 'Tiếng Việt' : 'Toán';
+                const selected = (isVietnamese ? 'vietnamese' : 'math') === sub ? 'selected' : '';
+                return `<option value="${sub}" ${selected}>${subLabel}</option>`;
+            }).join('');
             box.innerHTML = `
                 <div class="learning-release-dashboard">
                 <aside class="learning-release-control-rail" aria-labelledby="learning-release-title">
                     <header class="learning-release-header">
-                        <div><span class="settings-workspace__kicker">Cài đặt lớp học</span><h3 id="learning-release-title">Quản lý lộ trình học</h3><p>Chọn lớp và thời gian để xem đúng danh sách Bài học. Mốc đã lưu sẽ giới hạn nội dung học sinh có thể học mới.</p></div>
+                        <div><span class="settings-workspace__kicker">Cài đặt lớp học</span><h3 id="learning-release-title">Quản lý lộ trình học</h3><p>Chọn môn học, lớp và thời gian để xem đúng danh sách Bài học. Mốc đã lưu sẽ giới hạn nội dung học sinh có thể học mới.</p></div>
                     </header>
                     <div class="learning-release-controls" aria-label="Phạm vi lớp học">
-                        <input type="hidden" id="learning-release-subject" value="${isVietnamese ? 'vietnamese' : 'math'}">
-                        <label><span>Lớp</span><select id="learning-release-class" class="form-input" onchange="app.admin.renderLessonReleaseEditor()">${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="${n}" ${n === '4' ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
-                        <label for="learning-release-semester"><span>Thời gian</span><select id="learning-release-semester" class="form-input" onchange="app.admin.renderLessonReleaseEditor()"><option value="all" selected>Cả năm</option><option value="hk1">Học kỳ 1</option><option value="hk2">Học kỳ 2</option></select></label>
+                        <label for="learning-release-subject"><span>Môn học</span><select id="learning-release-subject" class="form-input" onchange="app.admin.onLearningReleaseSubjectChange(this.value)">${subjectOptions}</select></label>
+                        <label for="learning-release-class"><span>Lớp</span><select id="learning-release-class" class="form-input" onchange="app.admin.renderLessonReleaseEditor()">${(app.scope?.getActiveClassNumbers?.() || ['4']).map(n => `<option value="${n}" ${n === '4' ? 'selected' : ''}>Lớp ${n}</option>`).join('')}</select></label>
+                        <label for="learning-release-semester"><span>Thời gian</span><select id="learning-release-semester" class="form-input" onchange="app.admin.renderLessonReleaseEditor()"><option value="all" selected>Cả năm</option><option value="hk1">${isVietnamese ? 'Học kỳ 1 (Tập 1)' : 'Học kỳ 1'}</option><option value="hk2">${isVietnamese ? 'Học kỳ 2 (Tập 2)' : 'Học kỳ 2'}</option></select></label>
                     </div>
                 </aside>
                 <section class="learning-release-list-panel" aria-labelledby="learning-release-list-title">
@@ -9739,9 +9802,13 @@ const app = {
             this.renderTemplateForm(null);
         },
         openHk2Template(id) {
-            const registry=window.Grade4MathTemplates;
-            const template = (registry?.getDefaultHk2Templates?.() || []).find(item => item.id === id)
-                || registry?.getDefaultHk1Templates?.().find(item=>item.id===id);
+            const registry = window.Grade4MathTemplates;
+            const template = (registry?.getDefaultHk2Templates?.() || []).find(item => item.id === id) || registry?.getDefaultHk1Templates?.().find(item => item.id === id);
+            if (!template) return;
+            this.selectionTemplateDraft = { ...template, id: undefined };
+            this.renderTemplateForm(null);
+        },
+        openVietnameseBuiltinTemplate(template) {
             if (!template) return;
             this.selectionTemplateDraft = { ...template, id: undefined };
             this.renderTemplateForm(null);
@@ -9768,12 +9835,11 @@ const app = {
         },
         renderTemplates(box) {
             if (!box) return;
-            // The library indexes are also used by edit/delete actions, so it must
-            // contain only persisted templates. Built-in Vietnamese templates are
-            // read-only practice fallbacks and are not admin-library records.
+            // Only persisted templates appear as editable cards; built-ins populate filters & catalog below.
             const templates = Array.isArray(app.data.questionTemplates) ? app.data.questionTemplates : [];
-            const hk1Defaults=window.Grade4MathTemplates?.getDefaultHk1Templates?.() || [];
-            const filterTemplates = [...templates, ...hk1Defaults, ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []), ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
+            const hk1Defaults = window.Grade4MathTemplates?.getDefaultHk1Templates?.() || [];
+            const vnDefaults = [...(window.Grade4VietnameseTemplates?.getDefaultTemplates?.() || []), ...(window.Grade4VietnameseHK2?.getDefaultTemplates?.() || [])];
+            const filterTemplates = [...templates, ...hk1Defaults, ...(window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []), ...vnDefaults, ...(window.Grade5PracticeTemplates?.getDefaultTemplates() || [])];
             const unique = key => [...new Set(filterTemplates.map(item => item[key]).filter(Boolean))].sort();
             const optionList = (values, selected, label) => `<option value="">${label}</option>${values.map(value => `<option value="${app.data.sanitizeHTML(value)}" ${value === selected ? 'selected' : ''}>${app.data.sanitizeHTML(value)}</option>`).join('')}`;
             const filters = this.templateFilters;
@@ -9872,7 +9938,7 @@ const app = {
                 box.insertAdjacentHTML('beforeend', `<section class="template-selection-library" id="hk2-worksheet-template-catalog"><h3>Toán Lớp 4 · Học kỳ 2 · Mẫu sinh Phiếu học tập (Bài 38 – Bài 73)</h3><p>${window.Grade4MathTemplates.hk2Catalog.length} cấu hình câu hỏi 1/2/4 ý phủ kín 6 Chủ đề và 36 Bài học Học kỳ 2, sẵn sàng cho Tạo Phiếu học tập tự động, Cơ cấu điểm tùy chỉnh và In A4.</p><select class="form-input" id="hk2-builtin-lesson" aria-label="Chọn mẫu câu hỏi Toán Lớp 4 Học kỳ 2">${hk2Groups}</select><button type="button" class="btn btn-primary" onclick="app.admin.openHk2Template(document.getElementById('hk2-builtin-lesson').value)">Xem và tùy chỉnh mẫu</button></section>`);
             }
             window.Grade4MathHK2?.appendCatalog(box, filters);
-            window.VietnameseQuickPractice?.appendCatalog(box);
+            window.VietnameseQuickPractice?.appendCatalog(box, filters);
             this.renderGrade5TemplateCatalog(box);
         },
         renderGrade5TemplateCatalog(box) {
@@ -9943,7 +10009,8 @@ const app = {
             const lessons = supported ? app.curriculum.getLessons({ classlevel, subject, semester, topic }) : [];
             lesson.innerHTML = this.getLessonOptions(lessons, selected);
             if (supported) {
-                lesson.value = this.normalizeAdminLesson(selected) || '';
+                const resolved = this.normalizeAdminLesson(selected, subject, semester);
+                lesson.value = lessons.some(l => l.id === resolved) ? resolved : (subject === 'Tiếng Việt' ? (lessons[0]?.id || '') : '');
                 if (lesson.value) lesson.dataset.selected = lesson.value;
                 else delete lesson.dataset.selected;
             } else {
@@ -10171,7 +10238,7 @@ const app = {
                 <label class="template-editor__field"><span>Môn học</span><select id="template-subject" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()">${(app.scope?.getActiveSubjectLabels?.() || ['Toán']).map(sub => `<option value="${sub}" ${(existing?.subject || 'Toán') === sub ? 'selected' : ''}>${sub}</option>`).join('')}</select></label>
                 <label class="template-editor__field"><span>Học kỳ</span><select id="template-semester" class="form-input" onchange="app.admin.refreshTemplateTopics(); app.admin.syncTemplateSubject()"><option value="Học kỳ 1" ${(existing?.semester || 'Học kỳ 1') === 'Học kỳ 1' ? 'selected' : ''}>Học kỳ 1</option><option value="Học kỳ 2" ${existing?.semester === 'Học kỳ 2' ? 'selected' : ''}>Học kỳ 2</option></select></label>
                 <label class="template-editor__field template-editor__field--wide"><span>Chủ đề</span><select id="template-topic" class="form-input" onchange="app.admin.refreshTemplateLessons()"></select></label>
-                <label id="template-lesson-field" class="template-editor__field template-editor__field--wide" hidden><span>Bài học</span><select id="template-lesson" class="form-input" data-selected="${app.data.sanitizeHTML(selectedTemplateLesson)}" onchange="app.admin.refreshTemplateLessons(); app.admin.syncTemplateLessonRules()"></select><small>Chọn bài học để áp dụng đúng kiến thức đã học; Tiếng Việt cần chọn bài cụ thể.</small></label>
+                <label id="template-lesson-field" class="template-editor__field template-editor__field--wide" hidden><span>Bài học</span><select id="template-lesson" class="form-input" data-selected="${app.data.sanitizeHTML(selectedTemplateLesson)}" onchange="if(this.value)this.dataset.selected=this.value;else delete this.dataset.selected;app.admin.syncTemplateTrueFalseControls();app.admin.syncTemplateLessonRules()"></select><small>Chọn bài học để áp dụng đúng kiến thức đã học; Tiếng Việt cần chọn bài cụ thể.</small></label>
                 <label class="template-editor__field"><span>Loại câu hỏi</span><select id="template-question-type" class="form-input">${templateQuestionTypes.map(type => `<option value="${type}" ${selectedQuestionType === type ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
                 <label class="template-editor__field"><span>Cấu hình Câu hỏi</span><select id="template-generator" class="form-input" onchange="app.admin.showTemplateExample()"><option value="number.digit_at_place" ${!isMatching && (existing?.generator_key || 'number.digit_at_place') === 'number.digit_at_place' ? 'selected' : ''}>Nhận biết chữ số theo hàng</option><option value="number.smallest_of_four" ${existing?.generator_key === 'number.smallest_of_four' ? 'selected' : ''}>Tìm số bé nhất trong 4 số</option><option value="number.largest_of_four" ${existing?.generator_key === 'number.largest_of_four' ? 'selected' : ''}>Tìm số lớn nhất trong 4 số</option><option value="number.compose_from_places" ${existing?.generator_key === 'number.compose_from_places' ? 'selected' : ''}>Lập số từ các hàng</option><option value="number.missing_expanded_addend" ${existing?.generator_key === 'number.missing_expanded_addend' ? 'selected' : ''}>Điền thành phần còn thiếu</option><option value="number.four_operations_practice" ${existing?.generator_key === 'number.four_operations_practice' ? 'selected' : ''}>Bốn phép tính: điền khuyết và tính biểu thức</option><option value="number.four_arithmetic_blanks" ${existing?.generator_key === 'number.four_arithmetic_blanks' ? 'selected' : ''}>Bốn phép tính điền khuyết</option><option value="number.four_arithmetic_comparisons" ${existing?.generator_key === 'number.four_arithmetic_comparisons' ? 'selected' : ''}>Bốn phép tính so sánh kéo thả</option><option value="number.neighbor_numbers" ${existing?.generator_key === 'number.neighbor_numbers' ? 'selected' : ''}>Số liền trước, liền sau</option><option value="number.compare_number_forms" ${existing?.generator_key === 'number.compare_number_forms' ? 'selected' : ''}>So sánh số và dạng tổng</option><option value="number.place_value_true_false" ${existing?.generator_key === 'number.place_value_true_false' ? 'selected' : ''}>Đúng/Sai về vị trí chữ số</option><option value="number.safe_password_by_place_value" ${existing?.generator_key === 'number.safe_password_by_place_value' ? 'selected' : ''}>Mật khẩu két sắt theo hàng</option><option value="number.match_number_words" ${isMatching ? 'selected' : ''}>Đối chiếu số với cách đọc</option></select></label>
               </div></div>
@@ -11822,7 +11889,8 @@ const app = {
             if (!Object.prototype.hasOwnProperty.call(this.questionFilters, key)) return;
             this.questionFilters[key] = value;
             this.questionLibraryLimit = 24;
-            this.filterQuestionLibrary();
+            if (['classlevel', 'subject', 'semester', 'topic'].includes(key)) this.renderQSubTab('lib');
+            else this.filterQuestionLibrary();
         },
         clearQuestionFilters() {
             this.questionFilters = { query: '', classlevel: '', subject: '', semester: '', topic: '', lesson: '', type: '' };
@@ -11905,7 +11973,7 @@ const app = {
             const resultHeading = document.getElementById('question-library-result-heading');
             if (resultHeading) resultHeading.innerHTML = `<div><strong>Hiển thị ${visible.length} câu hỏi</strong><span> · ${visible.length === questions.length ? 'Đang xem toàn bộ kho' : `đã lọc từ ${matches.length} câu phù hợp`}</span></div><span class="question-library__hint">Mỗi thẻ giữ đủ dữ liệu để rà soát nhanh</span>`;
             if (!visible.length) {
-                result.innerHTML = `<div class="question-library__empty" role="status"><span class="question-library__empty-icon" aria-hidden="true">Q</span><h4>${questions.length ? 'Không có câu hỏi phù hợp' : 'Kho câu hỏi đang chờ câu đầu tiên'}</h4><p>${questions.length ? 'Thử đổi từ khóa hoặc bộ lọc để xem thêm nội dung.' : 'Soạn một câu hỏi mới để bắt đầu xây ngân hàng nội dung cho các đề Toán lớp 4.'}</p><button type="button" class="question-library__create question-library__create--empty" onclick="app.admin.renderQSubTab('add')">＋ Soạn câu hỏi</button></div>`;
+                result.innerHTML = `<div class="question-library__empty" role="status"><span class="question-library__empty-icon" aria-hidden="true">Q</span><h4>${questions.length ? 'Không có câu hỏi phù hợp' : 'Kho câu hỏi đang chờ câu đầu tiên'}</h4><p>${questions.length ? 'Thử đổi từ khóa hoặc bộ lọc để xem thêm nội dung.' : 'Soạn một câu hỏi mới để bắt đầu xây ngân hàng nội dung cho các đề Toán và Tiếng Việt lớp 4.'}</p><button type="button" class="question-library__create question-library__create--empty" onclick="app.admin.renderQSubTab('add')">＋ Soạn câu hỏi</button></div>`;
             } else {
                 const moreMarkup = visible.length < matches.length ? `<button type="button" class="question-library__more" onclick="app.admin.showMoreQuestionCards()">Hiện thêm ${Math.min(24, matches.length - visible.length)} câu hỏi</button>` : '';
                 result.innerHTML = `<div class="question-library__grid">${visible.map(cardMarkup).join('')}</div>${moreMarkup}`;
@@ -11953,19 +12021,26 @@ const app = {
             if (!subBox) return;
 
             if (tab === 'lib') {
-                const questions = Array.isArray(app.data.libraryQuestions) ? app.data.libraryQuestions : [];
-                const unique = key => [...new Set(questions.map(question => question[key]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi'));
-                const esc = value => app.data.sanitizeHTML(value ?? '');
                 const filters = this.questionFilters;
+                const questions = Array.isArray(app.data.libraryQuestions) ? app.data.libraryQuestions : [];
+                const scopedQuestions = questions.filter(q => (!filters.subject || q.subject === filters.subject) && (!filters.semester || q.semester === filters.semester));
+                const unique = key => [...new Set(scopedQuestions.map(q => q[key]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi'));
+                const esc = value => app.data.sanitizeHTML(value ?? '');
                 const optionList = (values, selected, label) => `<option value="">${label}</option>${values.map(value => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(value)}</option>`).join('')}`;
-                const lessonValues = [...new Set(questions.map(question => question.lesson).filter(Boolean))].sort();
-                const lessonOptions = `<option value="">Bài học: tất cả</option>${lessonValues.map(value => `<option value="${esc(value)}" ${value === filters.lesson ? 'selected' : ''}>${esc(this.lessonLabel(value) || value)}</option>`).join('')}`;
+                const activeSubjects = filters.subject ? [filters.subject] : (app.scope?.getActiveSubjectLabels?.() || ['Toán', 'Tiếng Việt']);
+                const catalogTopics = activeSubjects.flatMap(sub => (app.curriculum?.getTopicEntries({ classlevel: 'Lớp 4', subject: sub, semester: filters.semester }) || []).map(e => e.topic));
+                const allTopicValues = [...new Set([...catalogTopics, ...unique('topic')])];
+                if (filters.topic && !allTopicValues.includes(filters.topic)) filters.topic = '';
+                const catalogLessons = activeSubjects.flatMap(sub => (app.curriculum?.getTopicEntries({ classlevel: 'Lớp 4', subject: sub, semester: filters.semester }) || []).filter(e => !filters.topic || e.topic === filters.topic).flatMap(e => e.lessons.map(l => l.id)));
+                const lessonValues = [...new Set([...catalogLessons, ...scopedQuestions.filter(q => !filters.topic || q.topic === filters.topic).map(q => q.lesson).filter(Boolean)])];
+                if (filters.lesson && !lessonValues.includes(filters.lesson)) filters.lesson = '';
+                const lessonOptions = `<option value="">Bài học: tất cả</option>${lessonValues.map(value => `<option value="${esc(value)}" ${value === filters.lesson ? 'selected' : ''}>${esc((value.includes('-vietnamese-hk2-') ? '[Tập 2] ' : value.includes('-vietnamese-hk1-') ? '[Tập 1] ' : '') + (this.lessonLabel(value) || value))}</option>`).join('')}`;
                 subBox.innerHTML = `<div class="question-library__filters" aria-label="Bộ lọc kho câu hỏi">
                   <label class="question-library__filter--search"><span>Tìm trong kho câu hỏi</span><input type="search" aria-label="Tìm trong kho câu hỏi" value="${esc(filters.query)}" placeholder="Tên, nội dung, đáp án, chủ đề…" oninput="app.admin.setQuestionFilter('query', this.value)"></label>
                   <label><span>Cấp lớp</span><select class="question-library__select" aria-label="Lọc cấp lớp" onchange="app.admin.setQuestionFilter('classlevel', this.value)">${optionList(app.scope?.getActiveClassLabels?.() || ['Lớp 4'], filters.classlevel, 'Tất cả cấp lớp')}</select></label>
                   <label><span>Môn học</span><select class="question-library__select" aria-label="Lọc môn học" onchange="app.admin.setQuestionFilter('subject', this.value)">${optionList(app.scope?.getActiveSubjectLabels?.() || ['Toán'], filters.subject, 'Tất cả môn học')}</select></label>
                   <label><span>Học kỳ</span><select class="question-library__select" aria-label="Lọc học kỳ" onchange="app.admin.setQuestionFilter('semester', this.value)">${optionList(['Học kỳ 1', 'Học kỳ 2'], filters.semester, 'Tất cả học kỳ')}</select></label>
-                  <label><span>Chủ đề</span><select class="question-library__select" aria-label="Lọc chủ đề" onchange="app.admin.setQuestionFilter('topic', this.value)">${optionList(unique('topic'), filters.topic, 'Tất cả chủ đề')}</select></label>
+                  <label><span>Chủ đề</span><select class="question-library__select" aria-label="Lọc chủ đề" onchange="app.admin.setQuestionFilter('topic', this.value)">${optionList(allTopicValues, filters.topic, 'Tất cả chủ đề')}</select></label>
                   <label><span>Bài học</span><select class="question-library__select" aria-label="Lọc Bài học" onchange="app.admin.setQuestionFilter('lesson', this.value)">${lessonOptions}</select></label>
                   <label><span>Loại câu hỏi</span><select class="question-library__select" aria-label="Lọc loại câu hỏi" onchange="app.admin.setQuestionFilter('type', this.value)">${optionList(unique('type'), filters.type, 'Tất cả loại câu')}</select></label>
                   <label class="question-library__select-all"><span>Chọn nhanh</span><span><input type="checkbox" id="q-select-all" onchange="app.admin.toggleAllQSelect(this)"> Chọn tất cả câu đang hiển thị</span></label>
@@ -12009,7 +12084,7 @@ const app = {
                <div id="add-q-lesson-field" class="admin-curriculum-field" hidden>
                   <label for="add-q-lesson">Bài học</label>
                   <select id="add-q-lesson" class="form-input" data-selected="${app.data.sanitizeHTML(q?.lesson || '')}"></select>
-                  <small>Chỉ dùng cho Lớp 4 – Toán; để trống nếu câu hỏi áp dụng cho cả Chủ đề.</small>
+                  <small>Áp dụng cho Lớp 4 (Toán 73 bài &amp; Tiếng Việt 62 bài); để trống nếu câu hỏi áp dụng cho cả Chủ đề.</small>
                </div>
 
                </div>
@@ -12114,162 +12189,52 @@ const app = {
             }
         },
         downloadQTemplate(type) {
-            let data = [];
-            
-            const divider = (text) => ({ "Cấp lớp": text, "Môn học": "", "Học kỳ": "", "Chủ đề": "", "Bài học": "", "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": "" });
-
+            const data = [];
+            const divider = text => ({ "Cấp lớp": text, "Môn học": "", "Học kỳ": "", "Chủ đề": "", "Bài học": "", "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": "" });
             if (type) {
                 data.push(divider("--- HƯỚNG DẪN CÁCH ĐIỀN CÁC CỘT ---"));
-                let guide = {
-                    "Cấp lớp": "Nhập chính xác: Lớp 1, Lớp 2, Lớp 3, Lớp 4 hoặc Lớp 5",
-                    "Môn học": "Nhập chính xác: Toán hoặc Tiếng Việt",
-                    "Học kỳ": "Nhập chính xác: Học kỳ 1 hoặc Học kỳ 2",
-                    "Chủ đề": "Phải thuộc danh sách các chủ đề hợp lệ (xem phần dưới cùng của file)",
-                    "Bài học": "Tùy chọn; chỉ dành cho Lớp 4 – Toán, nhập tên Bài học hoặc mã Bài học",
-                    "Loại câu hỏi": type,
-                    "Câu hỏi": "",
-                    "Lựa chọn": "",
-                    "Đáp án đúng": "",
-                    "Lời giải chi tiết": "Không bắt buộc (có thể bỏ trống)"
-                };
-                
-                let sample1 = {}, sample2 = {};
-
-                switch (type) {
-                    case 'Trắc nghiệm':
-                        guide["Câu hỏi"] = "Nội dung câu hỏi trắc nghiệm";
-                        guide["Lựa chọn"] = "Nhập các đáp án ngăn cách nhau bằng dấu phẩy (VD: 1, 2, 3, 4)";
-                        guide["Đáp án đúng"] = "Nhập chính xác 1 lựa chọn đúng trong số các lựa chọn đã ghi";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Các số đến 10", "Loại câu hỏi": type, "Câu hỏi": "Số nào lớn nhất trong các số sau?", "Lựa chọn": "1, 5, 9, 3",
-                            "Đáp án đúng": "9", "Lời giải chi tiết": "Vì 9 > 5 > 3 > 1"
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "Chữ cái", "Loại câu hỏi": type, "Câu hỏi": "Từ nào sau đây có chứa chữ a?", "Lựa chọn": "con cò, con cá, con ong",
-                            "Đáp án đúng": "con cá", "Lời giải chi tiết": "Từ con cá có chữ cá chứa chữ a"
-                        };
-                        break;
-                    case 'Điền khuyết':
-                        guide["Câu hỏi"] = "Câu hỏi cần điền, bắt buộc phải có ___ (3 dấu gạch dưới) để làm chỗ trống";
-                        guide["Lựa chọn"] = "BỎ TRỐNG (Không cần điền)";
-                        guide["Đáp án đúng"] = "Nhập chính xác từ cần điền vào chỗ trống";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "Chữ cái", "Loại câu hỏi": type, "Câu hỏi": "Con bò kêu rống ___ ___", "Lựa chọn": "",
-                            "Đáp án đúng": "ò ó", "Lời giải chi tiết": ""
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Phép cộng", "Loại câu hỏi": type, "Câu hỏi": "Kết quả của 5 + ___ = 10", "Lựa chọn": "",
-                            "Đáp án đúng": "5", "Lời giải chi tiết": "10 - 5 = 5"
-                        };
-                        break;
-                    case 'Đúng/Sai':
-                        guide["Câu hỏi"] = "Đưa ra một nhận định để học sinh phán đoán Đúng hay Sai";
-                        guide["Lựa chọn"] = "BỎ TRỐNG";
-                        guide["Đáp án đúng"] = "Ghi chính xác: Đúng hoặc Sai";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 3", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Bảng nhân", "Loại câu hỏi": type, "Câu hỏi": "5 x 3 = 15", "Lựa chọn": "",
-                            "Đáp án đúng": "Đúng", "Lời giải chi tiết": "Vì 5 x 3 = 15 là phép tính chính xác"
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "Từ ngữ", "Loại câu hỏi": type, "Câu hỏi": "Từ 'mặt trời' viết sai chính tả.", "Lựa chọn": "",
-                            "Đáp án đúng": "Sai", "Lời giải chi tiết": "Từ 'mặt trời' viết đúng chính tả."
-                        };
-                        break;
-                    case 'So sánh':
-                        guide["Câu hỏi"] = "Đưa ra 2 vế cần so sánh. Bắt buộc có ___ (3 gạch dưới) ở giữa (VD: 5 ___ 3)";
-                        guide["Lựa chọn"] = "BỎ TRỐNG";
-                        guide["Đáp án đúng"] = "Ghi 1 trong 3 dấu: <, > hoặc =";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Các số đến 10", "Loại câu hỏi": type, "Câu hỏi": "5 ___ 3", "Lựa chọn": "",
-                            "Đáp án đúng": ">", "Lời giải chi tiết": "Vì 5 lớn hơn 3"
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Phép cộng", "Loại câu hỏi": type, "Câu hỏi": "10 + 5 ___ 15", "Lựa chọn": "",
-                            "Đáp án đúng": "=", "Lời giải chi tiết": "Vì 10 + 5 = 15"
-                        };
-                        break;
-                    case 'Chuỗi Quy luật':
-                        guide["Câu hỏi"] = "Ghi chuỗi quy luật, dùng ___ (3 gạch dưới) cho vị trí cần điền (VD: 2, 4, ___, 8)";
-                        guide["Lựa chọn"] = "BỎ TRỐNG";
-                        guide["Đáp án đúng"] = "Nhập giá trị cần điền. Nếu có nhiều chỗ trống thì ngăn cách bằng dấu phẩy";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Dãy số", "Loại câu hỏi": type, "Câu hỏi": "2, 4, ___, 8, 10", "Lựa chọn": "",
-                            "Đáp án đúng": "6", "Lời giải chi tiết": "Mỗi số cách nhau 2 đơn vị"
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 3", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Dãy số", "Loại câu hỏi": type, "Câu hỏi": "1, 2, 4, 7, ___", "Lựa chọn": "",
-                            "Đáp án đúng": "11", "Lời giải chi tiết": "Khoảng cách tăng dần: +1, +2, +3, +4"
-                        };
-                        break;
-                    case 'Kéo thả':
-                        guide["Câu hỏi"] = "Ghi câu hỏi, dùng ___ (3 gạch dưới) cho những chỗ cần kéo thả từ vào";
-                        guide["Lựa chọn"] = "Nhập tất cả các từ khóa cần dùng (ngăn cách bằng phẩy). Có thể nhập từ khóa dư thừa để gây nhiễu";
-                        guide["Đáp án đúng"] = "Nhập các từ ĐÚNG, theo đúng thứ tự các chỗ trống, ngăn cách bằng dấu phẩy";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "Từ ngữ", "Loại câu hỏi": type, "Câu hỏi": "Con chó sủa ___ ___, con mèo kêu ___ ___.", "Lựa chọn": "gâu, meo, quác, chiếp",
-                            "Đáp án đúng": "gâu, gâu, meo, meo", "Lời giải chi tiết": ""
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Phép cộng", "Loại câu hỏi": type, "Câu hỏi": "2 + 3 = ___. 4 + 1 = ___.", "Lựa chọn": "5, 6, 7",
-                            "Đáp án đúng": "5, 5", "Lời giải chi tiết": ""
-                        };
-                        break;
-                    case 'Đối chiếu trùng khớp':
-                        guide["Câu hỏi"] = "Nội dung yêu cầu (VD: Hãy nối các từ có nghĩa giống nhau)";
-                        guide["Lựa chọn"] = "Phân tách Cột Trái và Cột Phải bằng ký tự |. Các ô mỗi bên ngăn cách bằng dấu phẩy (Tối đa 5 ô mỗi bên). VD: Mèo, Chó | Gâu gâu, Meo meo";
-                        guide["Đáp án đúng"] = "Ghi các cặp đáp án, mỗi cặp nối với nhau bằng dấu : (hai chấm). Các cặp ngăn cách bằng dấu phẩy. VD: Mèo:Meo meo, Chó:Gâu gâu";
-                        
-                        sample1 = {
-                            "Cấp lớp": "Lớp 1", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "Từ ngữ", "Loại câu hỏi": type, "Câu hỏi": "Nối con vật với tiếng kêu của nó", "Lựa chọn": "Mèo, Chó, Bò | Rống, Gâu gâu, Meo meo",
-                            "Đáp án đúng": "Mèo:Meo meo, Chó:Gâu gâu, Bò:Rống", "Lời giải chi tiết": ""
-                        };
-                        sample2 = {
-                            "Cấp lớp": "Lớp 2", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "Phép cộng", "Loại câu hỏi": type, "Câu hỏi": "Nối phép tính với kết quả đúng", "Lựa chọn": "2+3, 4+5, 1+1 | 9, 2, 5",
-                            "Đáp án đúng": "2+3:5, 4+5:9, 1+1:2", "Lời giải chi tiết": ""
-                        };
-                        break;
-                }
-                
-                data.push(guide);
-                data.push(divider("--- CÁC VÍ DỤ MẪU (BẠN CÓ THỂ XÓA/SỬA CÁC DÒNG NÀY ĐỂ NHẬP CÂU HỎI MỚI) ---"));
-                data.push(sample1);
-                data.push(sample2);
-            }
-            
-            data.push(divider("--- DANH SÁCH CÁC CHỦ ĐỀ HỢP LỆ THEO TỪNG MÔN/LỚP (DÙNG ĐỂ THAM KHẢO) ---"));
-
-            for (let i = 1; i <= 5; i++) {
-                const t = app.constants.topics[String(i)];
-                if (t) {
-                    const mathTopics = [...(t.math.hk1 || []), ...(t.math.hk2 || [])].join(", ");
-                    const vietTopics = [...(t.vietnamese.hk1 || []), ...(t.vietnamese.hk2 || [])].join(", ");
+                const mBase = { "Cấp lớp": "Lớp 4", "Môn học": "Toán", "Học kỳ": "Học kỳ 1", "Chủ đề": "1. Ôn tập và bổ sung", "Bài học": "Bài 1. Ôn tập các số đến 100 000", "Loại câu hỏi": type };
+                const vBase = { "Cấp lớp": "Lớp 4", "Môn học": "Tiếng Việt", "Học kỳ": "Học kỳ 1", "Chủ đề": "1. Mỗi người một vẻ", "Bài học": "Bài 1. Điều kì diệu", "Loại câu hỏi": type };
+                const specs = {
+                    'Trắc nghiệm': ['Nội dung câu hỏi trắc nghiệm', 'Các phương án cách nhau bằng dấu phẩy', 'Ghi đúng 1 phương án đã liệt kê',
+                        { ...mBase, "Câu hỏi": "Số nào lớn nhất trong các số sau?", "Lựa chọn": "12500, 54000, 98200, 31000", "Đáp án đúng": "98200", "Lời giải chi tiết": "98 200 lớn nhất" },
+                        { ...vBase, "Câu hỏi": "Từ nào dưới đây là danh từ chỉ người ở trường học?", "Lựa chọn": "cô giáo, trang nghiêm, ấm áp, rung động", "Đáp án đúng": "cô giáo", "Lời giải chi tiết": "Cô giáo là danh từ chỉ người" }],
+                    'Điền khuyết': ['Câu hỏi bắt buộc có ___ làm chỗ trống', 'BỎ TRỐNG', 'Giá trị điền vào chỗ trống',
+                        { ...mBase, "Câu hỏi": "Kết quả của 25000 + ___ = 60000", "Lựa chọn": "", "Đáp án đúng": "35000", "Lời giải chi tiết": "60000 - 25000 = 35000" },
+                        { ...vBase, "Câu hỏi": "Dưới mái trường mới, tiếng ___ trang nghiêm mà ấm áp.", "Lựa chọn": "", "Đáp án đúng": "cô giáo", "Lời giải chi tiết": "" }],
+                    'Đúng/Sai': ['Nhận định để học sinh chọn Đúng hoặc Sai', 'BỎ TRỐNG', 'Ghi chính xác: Đúng hoặc Sai',
+                        { ...mBase, "Câu hỏi": "Số 45 000 là số tròn nghìn.", "Lựa chọn": "", "Đáp án đúng": "Đúng", "Lời giải chi tiết": "" },
+                        { ...vBase, "Câu hỏi": "Từ 'thước kẻ' là danh từ chỉ đồ vật.", "Lựa chọn": "", "Đáp án đúng": "Đúng", "Lời giải chi tiết": "" }],
+                    'So sánh': ['Hai vế cần so sánh, có ___ ở giữa', 'BỎ TRỐNG', 'Ghi 1 trong 3 dấu: <, > hoặc =',
+                        { ...mBase, "Câu hỏi": "45 200 ___ 45 020", "Lựa chọn": "", "Đáp án đúng": ">", "Lời giải chi tiết": "" },
+                        { ...mBase, "Câu hỏi": "30 000 + 5 000 ___ 35 000", "Lựa chọn": "", "Đáp án đúng": "=", "Lời giải chi tiết": "" }],
+                    'Chuỗi Quy luật': ['Dãy quy luật dùng ___ tại vị trí cần điền', 'BỎ TRỐNG', 'Giá trị cần điền (nhiều ô cách bằng dấu phẩy)',
+                        { ...mBase, "Câu hỏi": "10 000, 20 000, ___, 40 000", "Lựa chọn": "", "Đáp án đúng": "30000", "Lời giải chi tiết": "Tăng thêm 10 000" },
+                        { ...mBase, "Câu hỏi": "2, 4, 6, ___, 10", "Lựa chọn": "", "Đáp án đúng": "8", "Lời giải chi tiết": "Dãy số chẵn liên tiếp" }],
+                    'Kéo thả': ['Dùng ___ tại các chỗ trống cần kéo thả (1, 2 hoặc 4 ô)', 'Các từ ngữ lựa chọn cách nhau bằng dấu phẩy', 'Các đáp án đúng theo thứ tự ô trống, cách bằng dấu phẩy',
+                        { ...vBase, "Câu hỏi": "Ban đầu bạn nhỏ cảm thấy ___, sợ sự khác biệt làm các bạn ___, nhưng mỗi ___ đều mang màu sắc riêng nên ai cũng ___.", "Lựa chọn": "lo lắng, cách xa, bông hoa, đáng mến", "Đáp án đúng": "lo lắng, cách xa, bông hoa, đáng mến", "Lời giải chi tiết": "" },
+                        { ...mBase, "Câu hỏi": "20 000 + 30 000 = ___. 90 000 - 40 000 = ___.", "Lựa chọn": "50000, 60000", "Đáp án đúng": "50000, 50000", "Lời giải chi tiết": "" }],
+                    'Đối chiếu trùng khớp': ['Nội dung yêu cầu nối hai cột', 'Cột Trái | Cột Phải (các mục mỗi cột cách bằng dấu phẩy)', 'Cặp Trái:Phải cách nhau bằng dấu phẩy',
+                        { ...vBase, "Câu hỏi": "Nối từ ngữ với nhóm danh từ phù hợp", "Lựa chọn": "cô giáo, bút chì | Danh từ chỉ người, Danh từ chỉ vật", "Đáp án đúng": "cô giáo:Danh từ chỉ người, bút chì:Danh từ chỉ vật", "Lời giải chi tiết": "" },
+                        { ...mBase, "Câu hỏi": "Nối phép tính với kết quả đúng", "Lựa chọn": "2000+3000, 4000+5000 | 9000, 5000", "Đáp án đúng": "2000+3000:5000, 4000+5000:9000", "Lời giải chi tiết": "" }]
+                }[type];
+                if (specs) {
                     data.push({
-                        "Cấp lớp": "LỚP " + i,
-                        "Môn học": "TOÁN",
-                        "Học kỳ": "",
-                        "Chủ đề": mathTopics,
-                        "Bài học": "",
-                        "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": ""
+                        "Cấp lớp": "Nhập: Lớp 4", "Môn học": "Nhập: Toán hoặc Tiếng Việt", "Học kỳ": "Nhập: Học kỳ 1 hoặc Học kỳ 2",
+                        "Chủ đề": "Thuộc danh sách Chủ đề hợp lệ bên dưới", "Bài học": "Tùy chọn; dành cho Lớp 4 – Toán (73 bài) và Tiếng Việt (62 bài)",
+                        "Loại câu hỏi": type, "Câu hỏi": specs[0], "Lựa chọn": specs[1], "Đáp án đúng": specs[2], "Lời giải chi tiết": "Không bắt buộc"
                     });
-                    data.push({
-                        "Cấp lớp": "LỚP " + i,
-                        "Môn học": "TIẾNG VIỆT",
-                        "Học kỳ": "",
-                        "Chủ đề": vietTopics,
-                        "Bài học": "",
-                        "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": ""
-                    });
+                    data.push(divider("--- CÁC VÍ DỤ MẪU LỚP 4 (XÓA HOẶC SỬA ĐỂ NHẬP CÂU HỎI MỚI) ---"), specs[3], specs[4]);
                 }
             }
-
-            const fileName = type ? `Mau_Nhap_${type.replace(/[\/\s]/g, '_')}.xlsx` : "Mau_Nhap_Cau_Hoi.xlsx";
-            app.ui.exportToExcel(data, fileName);
+            data.push(divider("--- DANH SÁCH CHỦ ĐỀ HỢP LỆ THEO MÔN (THAM KHẢO) ---"));
+            for (const cls of (app.scope?.getActiveClassNumbers?.() || ['4'])) {
+                const t = app.constants.topics[String(cls)];
+                if (!t) continue;
+                data.push({ "Cấp lớp": `LỚP ${cls}`, "Môn học": "TOÁN", "Học kỳ": "HK1 & HK2", "Chủ đề": [...(t.math?.hk1 || []), ...(t.math?.hk2 || [])].join(", "), "Bài học": "Bài 1 – Bài 73", "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": "" });
+                data.push({ "Cấp lớp": `LỚP ${cls}`, "Môn học": "TIẾNG VIỆT", "Học kỳ": "HK1 (Tập 1) & HK2 (Tập 2)", "Chủ đề": [...(t.vietnamese?.hk1 || []), ...(t.vietnamese?.hk2 || [])].join(", "), "Bài học": "Tập 1: Bài 1–32; Tập 2: Bài 1–30", "Loại câu hỏi": "", "Câu hỏi": "", "Lựa chọn": "", "Đáp án đúng": "", "Lời giải chi tiết": "" });
+            }
+            app.ui.exportToExcel(data, type ? `Mau_Nhap_${type.replace(/[\/\s]/g, '_')}.xlsx` : "Mau_Nhap_Cau_Hoi.xlsx");
         },
         exportQuestions() {
             const data = app.data.libraryQuestions.map(q => ({
@@ -12288,36 +12253,11 @@ const app = {
         },
         downloadETemplate() {
             const data = [
-                {
-                    "Cấp lớp": "--- HƯỚNG DẪN CÁCH ĐIỀN ---",
-                    "Môn": "",
-                    "Thời gian": "",
-                    "Tên đề": ""
-                },
-                {
-                    "Cấp lớp": "Nhập: Lớp 1, Lớp 2, Lớp 3, Lớp 4 hoặc Lớp 5",
-                    "Môn": "Nhập: Toán hoặc Tiếng Việt",
-                    "Thời gian": "Nhập: Học Kỳ 1, Học Kỳ 2 hoặc Cả Năm",
-                    "Tên đề": "Tên đề (ví dụ: Đề thi thử Học Kỳ 1 Toán 5)"
-                },
-                {
-                    "Cấp lớp": "--- CÁC VÍ DỤ (VUI LÒNG XÓA ĐỂ NHẬP MỚI) ---",
-                    "Môn": "",
-                    "Thời gian": "",
-                    "Tên đề": ""
-                },
-                {
-                    "Cấp lớp": "Lớp 5",
-                    "Môn": "Toán",
-                    "Thời gian": "Học Kỳ 1",
-                    "Tên đề": "Đề thi Học Kỳ 1 Môn Toán Lớp 5"
-                },
-                {
-                    "Cấp lớp": "Lớp 3",
-                    "Môn": "Tiếng Việt",
-                    "Thời gian": "Cả Năm",
-                    "Tên đề": "Đề ôn tập Cả Năm Tiếng Việt 3"
-                }
+                { "Cấp lớp": "--- HƯỚNG DẪN CÁCH ĐIỀN ---", "Môn": "", "Thời gian": "", "Tên đề": "" },
+                { "Cấp lớp": "Nhập: Lớp 4", "Môn": "Nhập: Toán hoặc Tiếng Việt", "Thời gian": "Nhập: Học Kỳ 1, Học Kỳ 2 hoặc Cả Năm", "Tên đề": "Tên đề (ví dụ: Đề ôn tập Học Kỳ 1 Tiếng Việt Lớp 4)" },
+                { "Cấp lớp": "--- CÁC VÍ DỤ (VUI LÒNG XÓA ĐỂ NHẬP MỚI) ---", "Môn": "", "Thời gian": "", "Tên đề": "" },
+                { "Cấp lớp": "Lớp 4", "Môn": "Toán", "Thời gian": "Học Kỳ 1", "Tên đề": "Đề kiểm tra Học Kỳ 1 Môn Toán Lớp 4" },
+                { "Cấp lớp": "Lớp 4", "Môn": "Tiếng Việt", "Thời gian": "Học Kỳ 1", "Tên đề": "Đề kiểm tra Học Kỳ 1 Môn Tiếng Việt Lớp 4" }
             ];
             app.ui.exportToExcel(data, "Mau_Nhap_De_Kiem_Tra.xlsx");
         },
@@ -12326,7 +12266,8 @@ const app = {
                 { "Cấp lớp": "--- HƯỚNG DẪN CÁCH ĐIỀN ---", "Môn": "", "Thời gian": "", "Tên phiếu": "" },
                 { "Cấp lớp": "Nhập: Lớp 1, Lớp 2, Lớp 3, Lớp 4 hoặc Lớp 5", "Môn": "Nhập: Toán hoặc Tiếng Việt", "Thời gian": "Nhập: Học Kỳ 1, Học Kỳ 2 hoặc Cả Năm", "Tên phiếu": "Tên phiếu (ví dụ: Phiếu luyện tập phân số Lớp 5)" },
                 { "Cấp lớp": "--- CÁC VÍ DỤ (VUI LÒNG XÓA ĐỂ NHẬP MỚI) ---", "Môn": "", "Thời gian": "", "Tên phiếu": "" },
-                { "Cấp lớp": "Lớp 5", "Môn": "Toán", "Thời gian": "Học Kỳ 1", "Tên phiếu": "Phiếu luyện tập phân số Lớp 5" }
+                { "Cấp lớp": "Lớp 4", "Môn": "Toán", "Thời gian": "Học Kỳ 1", "Tên phiếu": "Phiếu ôn tập số có nhiều chữ số Lớp 4" },
+                { "Cấp lớp": "Lớp 4", "Môn": "Tiếng Việt", "Thời gian": "Học Kỳ 1", "Tên phiếu": "Phiếu đọc hiểu và luyện từ câu Lớp 4" }
             ];
             app.ui.exportToExcel(data, "Mau_Nhap_Phieu_Hoc_Tap.xlsx");
         },
@@ -12470,7 +12411,7 @@ const app = {
                             explanation: row['Lời giải chi tiết'] || ''
                         };
                         const lessonInput = String(row['Bài học'] ?? '').trim();
-                        if (lessonInput) question.lesson = this.normalizeAdminLesson(lessonInput) || lessonInput;
+                        if (lessonInput) question.lesson = this.normalizeAdminLesson(lessonInput, question.subject, question.semester) || lessonInput;
                         const location = `${files[fileIndex].name}, dòng ${rowIndex + 2}`;
                         const metadataError = app.data.validateQuestionMetadata(question);
                         const scoringError = app.data.validateQuestionScoring(question);
@@ -12558,8 +12499,10 @@ const app = {
             if (statsBox) statsBox.innerHTML = stats.map(([key, count, label, hint]) => `<div class="exam-library-stat exam-library-stat--${key}"><span>${label}</span><strong>${count}</strong><small>${hint}</small></div>`).join('');
             const indicator = document.getElementById(`${mId}-count-indicator`);
             if (indicator) indicator.textContent = `${exams.length} ${label} trong kho`;
-            const options = field => [...new Set(exams.map(exam => exam[field] || (field === 'classlevel' ? (app.scope?.defaultClassLabel || 'Lớp 4') : '')).filter(Boolean))]
-                .sort().map(value => `<option value="${escape(value)}">${escape(value)}</option>`).join('');
+            const options = field => [...new Set([
+                ...(field === 'classlevel' ? (app.scope?.getActiveClassLabels?.() || ['Lớp 4']) : field === 'subject' ? (app.scope?.getActiveSubjectLabels?.() || ['Toán', 'Tiếng Việt']) : []),
+                ...exams.map(exam => exam[field] || '').filter(Boolean)
+            ])].sort((a, b) => a.localeCompare(b, 'vi')).map(value => `<option value="${escape(value)}">${escape(value)}</option>`).join('');
             box.innerHTML = `<section class="exam-library" aria-label="Thư viện ${label}">
               <div class="exam-library-filters">
                 <label class="exam-library-search">Tìm trong thư viện ${label}<input id="${mPrefix}library-search" type="search" placeholder="Tên ${label}, chủ đề, nội dung phân loại…" oninput="app.admin.filterExamLibrary(12, ${isW})"></label>
@@ -12730,7 +12673,7 @@ const app = {
                    </label>
                    <label class="exam-form-field exam-form-field--wide">
                       <span>Tên ${fullLabel} <em aria-hidden="true">*</em></span>
-                      <input type="text" id="add-${mId}-name" placeholder="${isW ? 'Tên Phiếu (VD: Phiếu luyện tập phân số Lớp 4)' : 'Tên Đề (VD: Đề kiểm tra học kì 1 Toán)'}" class="form-input" value="${e ? app.data.sanitizeHTML(e.name) : ''}" required aria-describedby="add-${mId}-form-error">
+                      <input type="text" id="add-${mId}-name" placeholder="${isW ? 'Tên Phiếu (VD: Phiếu ôn tập Toán / Tiếng Việt Lớp 4)' : 'Tên Đề (VD: Đề kiểm tra học kì 1 Toán / Tiếng Việt Lớp 4)'}" class="form-input" value="${e ? app.data.sanitizeHTML(e.name) : ''}" required aria-describedby="add-${mId}-form-error">
                    </label>
                    <div id="add-${mId}-form-error" class="exam-composer__form-error" role="alert" aria-live="assertive" hidden></div>
                   <div class="exam-form-field exam-form-field--full exam-composer__topics-field">
@@ -12741,7 +12684,7 @@ const app = {
                    <div id="add-${mId}-lessons-field" class="exam-form-field exam-form-field--full exam-composer__topics-field" hidden>
                       <span>Bài học áp dụng</span>
                       <div id="add-${mId}-lessons" class="exam-composer__lessons-panel" data-selected='${app.data.sanitizeHTML(JSON.stringify(initialLessonFilters))}' data-selection-mode="${initialLessonFilters.length ? 'selected' : 'all'}"></div>
-                      <small>Chỉ dành cho Lớp 4 – Toán. Sau khi chọn Chủ đề, bỏ chọn các Bài học chưa học để thu hẹp nguồn câu hỏi.</small>
+                      <small>Áp dụng cho Lớp 4 (Toán 73 bài &amp; Tiếng Việt 62 bài). Sau khi chọn Chủ đề, bỏ chọn các Bài học chưa học để thu hẹp nguồn câu hỏi.</small>
                    </div>
                   <div class="exam-composer__meta-action">
                      <p>Đã có ngân hàng câu hỏi hoặc template phù hợp? Hãy chọn chủ đề rồi để hệ thống tạo câu theo cơ cấu điểm bên dưới cho bạn chỉnh sửa.</p>

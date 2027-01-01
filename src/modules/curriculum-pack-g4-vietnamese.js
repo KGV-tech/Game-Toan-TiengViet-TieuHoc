@@ -15,7 +15,7 @@
                             vietnameseLesson('hk1', 2, 'Thi nhạc', 'Đọc: Thi nhạc', 'Viết: Tìm hiểu cách viết đoạn văn nêu ý kiến', 'Nói và nghe: Tôi và bạn'),
                             vietnameseLesson('hk1', 3, 'Anh em sinh đôi', 'Đọc: Anh em sinh đôi', 'Luyện từ và câu: Danh từ chung, danh từ riêng', 'Viết: Tìm ý cho đoạn văn nêu ý kiến'),
                             vietnameseLesson('hk1', 4, 'Công chúa và người dẫn chuyện', 'Đọc: Công chúa và người dẫn chuyện', 'Viết: Viết đoạn văn nêu ý kiến', 'Đọc mở rộng'),
-                            vietnameseLesson('hk1', 5, 'Thần lằn xanh và tắc kè', 'Đọc: Thần lằn xanh và tắc kè', 'Luyện từ và câu: Luyện tập về danh từ', 'Viết: Trả bài viết đoạn văn nêu ý kiến'),
+                            vietnameseLesson('hk1', 5, 'Thằn lằn xanh và tắc kè', 'Đọc: Thằn lằn xanh và tắc kè', 'Luyện từ và câu: Luyện tập về danh từ', 'Viết: Trả bài viết đoạn văn nêu ý kiến'),
                             vietnameseLesson('hk1', 6, 'Nghệ sĩ trống', 'Đọc: Nghệ sĩ trống', 'Viết: Tìm hiểu cách viết báo cáo thảo luận nhóm', 'Nói và nghe: Kể chuyện Bốn anh tài'),
                             vietnameseLesson('hk1', 7, 'Những bức chân dung', 'Đọc: Những bức chân dung', 'Luyện từ và câu: Quy tắc viết tên cơ quan, tổ chức', 'Viết: Lập dàn ý cho báo cáo thảo luận nhóm'),
                             vietnameseLesson('hk1', 8, 'Đò ngang', 'Đọc: Đò ngang', 'Viết: Viết báo cáo thảo luận nhóm', 'Đọc mở rộng')

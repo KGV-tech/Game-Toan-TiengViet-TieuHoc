@@ -114,7 +114,7 @@
       const excerpt=[q.passageTitle,q.passage].filter(Boolean).join('\n');
       if(q.vnFormat==='mcq') parts=[{...common,type:'Trắc nghiệm',q:[excerpt,q.questionPrompt].filter(Boolean).join('\n'),options:[...(q.options||[])],ans:String(q.ans||''),answerMode:'single',partAnswerCounts:[1]}];
       else if(q.vnFormat==='true_false') parts=(q.vnStatements||[]).map(s=>({...common,type:'Đúng/Sai',q:[excerpt,s.text].filter(Boolean).join('\n'),options:['Đúng','Sai'],ans:s.answer}));
-      else if(q.vnFormat==='drag_drop') parts=[{...common,type:'Kéo thả',q:[excerpt.replace(/\(\d\)\s*\.{3,}/g,'___'),q.questionPrompt].filter(Boolean).join('\n'),options:[...(q.dragTiles||q.blanks||[])],partAnswerCounts:[1,1,1,1],ans:(q.blanks||[]).join(', ')}];
+      else if(q.vnFormat==='drag_drop'){const opts=[...(q.dragTiles||q.blanks||[])];parts=(q.blanks||[]).map((blank,idx)=>({...common,type:'Trắc nghiệm',q:[excerpt,`Chọn từ ngữ thích hợp điền vào vị trí (${idx+1}):`].filter(Boolean).join('\n'),options:opts,ans:String(blank||''),answerMode:'single',partAnswerCounts:[1]}));}
       else parts=[];
     }
     else if(q.angleItems||q.angleCountRows||app.admin.getExamQuestionStructureKind(q)) return [];
