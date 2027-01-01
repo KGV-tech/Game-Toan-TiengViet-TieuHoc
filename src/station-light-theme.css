@@ -140,6 +140,8 @@
     html[data-theme="light"] #treasure-modal[data-ui-context="admin"]:has(.learning-release-workspace) .settings-workspace__kicker,
     html[data-theme="light"] #treasure-modal[data-ui-context="admin"]:has(.learning-release-workspace) .learning-release-list-panel > header span { color: #465d76 !important; }
     html[data-theme="light"] #treasure-modal[data-ui-context="admin"]:has(.learning-release-workspace) .learning-release-row.is-boundary { background: #ffedbd; color: #67420c; }
+    html[data-theme="light"] #treasure-modal[data-ui-context="admin"] #admin-management-tabs .quest-workspace-tab { background: #d9f1fb; color: #123b52; border-color: #79abc2; box-shadow: none; }
+    html[data-theme="light"] #treasure-modal[data-ui-context="admin"] #admin-management-tabs .quest-workspace-tab.active { background: linear-gradient(135deg, #0e7490, #0284c7); color: #ffffff; border-color: #0369a1; box-shadow: 0 4px 12px rgba(3, 105, 161, .22); }
 
     /* Composer tools, checked lessons and structured parts need matching paint. */
     html[data-theme="light"] #admin-compose-screen :is(.exam-library-tools summary, .question-library__tools summary, .exam-workspace__tabs button) {
@@ -172,4 +174,20 @@
     html[data-theme="light"] #admin-compose-screen .template-editor__part-selection.has-selection-error { background: #fbe0e6; border-color: #b64c63; }
     html[data-theme="light"] #admin-compose-screen .template-editor__part-selection-status { color: #186448; }
     html[data-theme="light"] #admin-compose-screen .template-editor__part-selection.has-selection-error .template-editor__part-selection-status { color: #a32342; }
+
+    html[data-theme="light"] .exam-vn-excerpt {
+        background: #eff6ff !important;
+        border-color: #60a5fa !important;
+        color: #0f172a !important;
+    }
+    html[data-theme="light"] .exam-vn-drag-chip {
+        background: #fef3c7 !important;
+        border-color: #d97706 !important;
+        color: #78350f !important;
+    }
+    html[data-theme="light"] .exam-vn-tf-preview {
+        background: #f1f5f9 !important;
+        border-color: #94a3b8 !important;
+        color: #0f172a !important;
+    }
 }

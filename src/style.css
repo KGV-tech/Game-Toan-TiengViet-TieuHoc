@@ -9122,3 +9122,35 @@ html.ws-print-window, .ws-print-window body { position: static !important; heigh
     padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Ensure built-in template catalog selects & labels have crisp contrast in Dark & Light modes */
+#admin-compose-screen .template-selection-library label,
+#admin-compose-screen .vietnamese-catalog label {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0;
+    color: #dbeafe;
+    font-weight: 700;
+}
+#admin-compose-screen .template-selection-library select.form-input,
+#admin-compose-screen .vietnamese-catalog select.form-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #07192c !important;
+    color: #f0f9ff !important;
+    border: 1px solid rgba(103, 232, 249, 0.38) !important;
+    color-scheme: dark;
+}
+html[data-theme="light"] #admin-compose-screen .template-selection-library label,
+html[data-theme="light"] #admin-compose-screen .vietnamese-catalog label {
+    color: #163a59 !important;
+}
+html[data-theme="light"] #admin-compose-screen .template-selection-library select.form-input,
+html[data-theme="light"] #admin-compose-screen .vietnamese-catalog select.form-input {
+    background: #ffffff !important;
+    color: #0f2942 !important;
+    border-color: #79abc2 !important;
+    color-scheme: light;
+}

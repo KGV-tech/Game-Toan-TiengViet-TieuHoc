@@ -105,29 +105,48 @@
         showHistoryDetails(btn) {
             const recordStr = decodeURIComponent(btn.getAttribute('data-record'));
             const record = JSON.parse(recordStr);
+            const esc = v => app.data?.sanitizeHTML ? app.data.sanitizeHTML(String(v ?? '')) : String(v ?? '');
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const okColor = isLight ? '#15803d' : '#4ade80';
+            const errColor = isLight ? '#b91c1c' : '#f87171';
+            const cardBg = isLight ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.08)';
+            const subColor = isLight ? '#334155' : '#cbd5e1';
             let html = `<div style="text-align:left;">
-        <h3 style="margin-bottom: 15px;">Chi tiết: ${record.title}</h3>
-        <p><strong>Ngày làm:</strong> ${record.date} | <strong>Điểm:</strong> ${record.score}</p>
-        <hr style="border-color: rgba(255,255,255,0.2); margin: 15px 0;">
-        <div class="scroll-box" style="max-height: 400px; padding-right: 10px;">
-      `;
-            if (record.details && record.details.length > 0) {
+        <h3 style="margin-bottom: 10px;">Chi tiết: ${esc(record.title || record.module || 'Bài làm')}</h3>
+        <p style="margin-bottom: 12px;"><strong>Ngày làm:</strong> ${esc(record.date || '')}${record.topic ? ` | <strong>Chủ đề:</strong> ${esc(record.topic)}` : ''} | <strong>Điểm:</strong> ${esc(record.score ?? 0)}/10</p>
+        <div class="scroll-box" style="max-height: 430px; padding-right: 10px;">`;
+            if (Array.isArray(record.details) && record.details.length > 0) {
                 record.details.forEach((d, i) => {
-                    const isOk = d.isCorrect;
-                    const color = isOk ? '#4ade80' : '#f87171';
-                    html += `<div style="margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; border-left: 5px solid ${color};">
-              <p style="margin-bottom: 5px;"><strong>Câu ${i + 1}:</strong> ${d.q}</p>
-              <p style="margin-bottom: 5px; color: #ccc;">Đã chọn: <span style="color:${color}">${d.userAns}</span></p>
-              ${!isOk ? `<p style="margin-bottom: 0; color: #4ade80;">Đáp án đúng: ${d.correctAns}</p>` : ''}
+                    const isOk = Boolean(d.isCorrect);
+                    const color = isOk ? okColor : errColor;
+                    const qHtml = app.game?.formatHistoryQuestion ? app.game.formatHistoryQuestion(d) : esc(d.q || '');
+                    const rawSelected = d.selected !== undefined ? d.selected : d.userAns;
+                    const rawCorrect = d.correct !== undefined ? d.correct : d.correctAns;
+                    let chosenHtml = '';
+                    if (d.quickPractice && (d.vnFormat === 'drag_drop' || d.vnFormat === 'true_false')) {
+                        const parts = Array.isArray(rawSelected) ? rawSelected : String(rawSelected || '').split('|').map(s => s.trim());
+                        chosenHtml = [0, 1, 2, 3].map(idx => {
+                            const ok = d.partScores?.[idx] === 0.25;
+                            const prefix = d.vnFormat === 'drag_drop' ? `(${idx + 1})` : `${idx + 1})`;
+                            return `<span style="color:${ok ? okColor : errColor};font-weight:700;">${prefix} ${esc(parts[idx] || 'Bỏ trống')} (${ok ? '0,25đ' : '0đ'})</span>`;
+                        }).join(' · ');
+                    } else {
+                        const chosenText = Array.isArray(rawSelected) ? rawSelected.filter(Boolean).join(' | ') : String(rawSelected ?? '').trim();
+                        chosenHtml = `<span style="color:${color};font-weight:700;">${esc(chosenText || 'Bỏ trống')}</span>`;
+                    }
+                    const correctText = Array.isArray(rawCorrect) ? rawCorrect.join(' | ') : String(rawCorrect ?? '').trim();
+                    html += `<div style="margin-bottom: 12px; padding: 12px 14px; background: ${cardBg}; border-radius: 12px; border-left: 5px solid ${color};">
+              <div style="margin-bottom: 6px;"><strong>Câu ${i + 1}:</strong> ${qHtml}</div>
+              <p style="margin: 4px 0; color: ${subColor};">Đã chọn: ${chosenHtml}</p>
+              ${!isOk && correctText ? `<p style="margin: 4px 0 0; color: ${okColor}; font-weight: 700;">Đáp án đúng: ${esc(correctText)}</p>` : ''}
            </div>`;
                 });
             } else {
                 html += `<p>Không có dữ liệu chi tiết cho bài làm này.</p>`;
             }
             html += `</div></div>`;
-
             const box = document.getElementById('treasure-content-area');
-            box.innerHTML = html + `<br><button class="btn-primary" onclick="app.treasure.switchTab('history')">Quay lại</button>`;
+            box.innerHTML = html + `<div style="margin-top:14px;"><button type="button" class="btn-primary" onclick="app.treasure.switchTab('history')">← Quay lại Lịch sử</button></div>`;
         },
         async exportToExcel(dataArray, filename) {
             if (!window.XLSX) {

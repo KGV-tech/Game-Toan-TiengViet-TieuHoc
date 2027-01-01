@@ -375,3 +375,64 @@ test('giáo viên đặt mốc Bài học trong tab Quản lý lộ trình học
   expect(supabaseRequests).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
+
+test('Admin mở Quản Lý Lộ trình học từ Trang chủ Quản lý, chuyển sang Tiếng Việt 62 bài và đặt mốc mở bài độc lập với Toán', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { consoleErrors } = await openOfflineHomepage(page);
+  await mockSettingsPersistence(page);
+
+  await page.evaluate(() => {
+    app.data.currentUser = { username: 'teacher', fullname: 'Cô Giáo Lớp 4', role: 'admin', classlevel: '4' };
+    app.data.settings = {
+      hardTimeLimit: 10,
+      examTimeLimit: 30,
+      lessonReleaseByClass: { '4': { math: 'g4-math-hk1-b12' } },
+      practicePass: { math: { enabled: false, score: 8 }, vietnamese: { enabled: false, score: 8 } }
+    };
+    app.admin.renderAdminHomeDashboard();
+    app.router.open('map-screen');
+  });
+
+  await expect(page.locator('#admin-home-dashboard')).toBeVisible();
+  await page.locator('[data-admin-home-card="learning-path"]').click();
+
+  await expect(page.locator('#treasure-modal')).toHaveClass(/active/);
+  await expect(page.locator('#treasure-title')).toContainText('Quản lý lộ trình học · Môn Toán');
+  await expect(page.locator('[data-learning-subject-tab="math"]')).toBeVisible();
+  await expect(page.locator('[data-learning-subject-tab="vietnamese"]')).toBeVisible();
+  await expect(page.locator('#learning-release-subject')).toBeVisible();
+  await expect(page.locator('#learning-release-lesson option')).toHaveCount(74);
+
+  // Chuyển sang Tiếng Việt bằng tab tiêu đề
+  await page.locator('[data-learning-subject-tab="vietnamese"]').click();
+  await expect(page.locator('#treasure-title')).toContainText('Quản lý lộ trình học · Môn Tiếng Việt');
+  expect(await page.locator('#learning-release-subject').inputValue()).toBe('vietnamese');
+  await expect(page.locator('#learning-release-lesson option')).toHaveCount(63);
+
+  // Đặt mốc mở Tiếng Việt đến Bài 8 (Tập 1)
+  await page.locator('#learning-release-lesson').selectOption('g4-vietnamese-hk1-b08');
+  await expect(page.locator('#learning-release-card-boundary')).toContainText('Tập 1 · Bài 8. Đò ngang');
+  await expect(page.locator('.learning-release-row.is-boundary')).toContainText('Bài 8. Đò ngang');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#learning-release-save-button').click();
+  await expect.poll(() => page.evaluate(() => app.data.settings.lessonReleaseByClass['4'])).toEqual({
+    math: 'g4-math-hk1-b12',
+    vietnamese: 'g4-vietnamese-hk1-b08'
+  });
+
+  // Kiểm tra phía học sinh Lớp 4 mở Luyện Tiếng Việt: mở đến Bài 8, khóa từ Bài 9
+  const studentCheck = await page.evaluate(() => {
+    app.treasure.close();
+    app.data.currentUser = { id: 'hs-tv', username: 'minh-tv', fullname: 'Bé Minh', role: 'student', classlevel: '4', history: [] };
+    app.game.state.subject = 'vietnamese';
+    const plan = app.game.getLearningPlan();
+    return {
+      b08: plan.states.find(item => item.id === 'g4-vietnamese-hk1-b08')?.state,
+      b09: plan.states.find(item => item.id === 'g4-vietnamese-hk1-b09')?.state
+    };
+  });
+  expect(studentCheck.b08).not.toBe('locked');
+  expect(studentCheck.b09).toBe('locked');
+  expect(consoleErrors).toEqual([]);
+});
