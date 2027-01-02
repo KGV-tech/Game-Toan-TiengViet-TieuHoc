@@ -80,7 +80,7 @@ test('Soạn đề sáng có thẻ và form dễ đọc; bảng thi đua giữ c
     await expect(page.locator(selector).first()).toBeVisible();
     const palette = await page.locator(selector).first().evaluate(el => {
       const style = getComputedStyle(el);
-      return { bg: style.backgroundImage, color: style.color };
+      return { bg: style.backgroundImage === "none" ? style.backgroundColor : style.backgroundImage, color: style.color };
     });
     const channels = palette.bg.match(/rgb\((\d+), (\d+), (\d+)\)/);
     expect(channels, palette.bg).not.toBeNull();

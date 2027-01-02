@@ -339,6 +339,7 @@ const app = {
                 ? query.eq(filterCol, filterVal)
                 : query.ilike(filterCol, `%${filterVal}%`);
             if (filters.length) query = this.applySupabaseScopeQuery(query, filters);
+            if (typeof query.order === 'function') query = query.order(table === 'pet_inventory' ? 'pet_id' : 'id');
             const { data, error } = await query.range(from, from + safePageSize - 1);
             if (error) {
                 console.error(`Error fetching ${table}:`, error);
@@ -353,15 +354,25 @@ const app = {
             const allData = [];
             let page = 0;
             while (true) {
-                const result = await this.fetchPageFromSupabase(table, {
-                    page,
-                    pageSize,
-                    filterCol,
-                    filterVal,
+                const request = {
+                    page, pageSize, filterCol, filterVal,
                     filters: options.filters || app.scope?.getSupabaseScopeFilters?.(table) || [],
                     columns: options.columns
-                });
-                if (result.error || result.data.length === 0) break;
+                };
+                const required = ['question_templates', 'game_questions', 'game_quests', 'game_users', 'game_exams', 'game_worksheets'].includes(table);
+                let result;
+                for (let attempt = 0; ; attempt++) {
+                    try {
+                        result = await this.fetchPageFromSupabase(table, request);
+                        if (!result.error) break;
+                        throw result.error;
+                    } catch (error) {
+                        if (!required) return [];
+                        if (attempt >= 2) throw error;
+                        await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+                    }
+                }
+                if (!result.data.length) break;
                 allData.push(...result.data);
                 if (!result.hasMore) break;
                 page += 1;
@@ -3831,6 +3842,15 @@ const app = {
             btn.classList.add('active');
         },
         async startPlay() {
+            const chosen = this.state.subject;
+            if (window.retrySubjectAssets && ['math', 'vietnamese'].includes(chosen) && !window.isSubjectReady(chosen)) {
+                const loaded = await window.retrySubjectAssets(chosen);
+                if (chosen !== this.state.subject) return;
+                if (!loaded) {
+                    alert('Chưa tải được câu hỏi môn này. Em hãy thử lại hoặc chọn môn còn lại.');
+                    return;
+                }
+            }
             const isAdmin = app.data.currentUser && app.data.currentUser.role?.toLowerCase() === 'admin';
 
             if (!isAdmin && this.state.selectedTopics.length === 0) {
@@ -3961,15 +3981,8 @@ const app = {
             }) : [];
             const selectionTemplates = [...dynamicTemplates.filter(template => window.MultiSelectTemplates?.templateIds.includes(template.generator_key)), ...builtInSelectionTemplates];
             if (this.state.subject === 'math') {
-                const same = (left, right) => app.data.normalizeQuestionPart(left) === app.data.normalizeQuestionPart(right);
-                const builtInHk2Templates = clLevel === '4'
-                    ? (window.Grade4MathTemplates?.getDefaultHk2Templates?.() || []).filter(template =>
-                        this.state.selectedTopics.some(topic => same(template.topic, topic))
-                        && (!selectedLessonId || same(template.lesson, selectedLessonId))
-                        && !(app.data.questionTemplates || []).some(saved => saved.generator_key === template.generator_key && same(this.getTemplateLessonId(saved), template.lesson))
-                    )
-                    : [];
-                dynamicTemplates.push(...builtInHk2Templates, ...builtInSelectionTemplates);
+                // practiceTemplates already merges HK2 defaults with saved overrides.
+                dynamicTemplates.push(...builtInSelectionTemplates);
             }
 
             // Tiếng Việt lớp 4 có catalog nội bộ theo từng Bài học. Khi chưa
@@ -4116,7 +4129,9 @@ const app = {
                 usedQuestionContentKeys.add(contentKey);
                 return true;
             });
-            const staticTarget = dynamicTemplates.length ? Math.min(pool.length, Math.floor(targetCount / 2)) : targetCount;
+            const reviewLessons = selectedLessonId === 'g4-math-hk2-b48'
+                ? window.Grade4MathTemplates.review48Lessons : null;
+            const staticTarget = reviewLessons ? 0 : dynamicTemplates.length ? Math.min(pool.length, Math.floor(targetCount / 2)) : targetCount;
             let selected = uniqueQuestions(pickDiverse(unseenPool, staticTarget));
             if (selected.length < staticTarget) {
                 let needed = staticTarget - selected.length;
@@ -4128,6 +4143,20 @@ const app = {
             const templateQuestions = [];
             const shuffledTemplates = [...dynamicTemplates].sort(() => Math.random() - 0.5)
                 .sort((left, right) => Number(window.MultiSelectTemplates?.templateIds.includes(left.generator_key) || window.CompleteTableTemplates?.templateIds.includes(left.generator_key)) - Number(window.MultiSelectTemplates?.templateIds.includes(right.generator_key) || window.CompleteTableTemplates?.templateIds.includes(right.generator_key)));
+            if (reviewLessons) {
+                for (const lesson of reviewLessons.slice(0, targetCount)) {
+                    const candidates = shuffledTemplates.filter(t => this.getTemplateLessonId(t) === lesson);
+                    for (const template of candidates) {
+                        const question = app.data.generateTemplateQuestion(template);
+                        if (!question || question.lesson !== lesson || app.data.validateQuestionScoring(question)) continue;
+                        const key = app.data.getQuestionSemanticKey(question);
+                        if (usedQuestionContentKeys.has(key)) continue;
+                        usedQuestionContentKeys.add(key);
+                        templateQuestions.push(question);
+                        break;
+                    }
+                }
+            }
             let attempts = 0;
             while (templateQuestions.length < targetCount - staticQuestions.length && shuffledTemplates.length && attempts < targetCount * 4) {
                 const template = shuffledTemplates[attempts % shuffledTemplates.length];
@@ -8389,6 +8418,7 @@ const app = {
             const section = app.data.normalizeClassName(className);
             const students = (app.data.users || []).filter(user => {
                 if (String(user.role || '').toLowerCase() === 'admin' || user.approved === false) return false;
+                if (app.scope && !app.scope.isClassActive(user.classlevel)) return false;
                 if (cls && app.data.normalizeClassLevel(user.classlevel) !== cls) return false;
                 return !section || app.data.normalizeClassName(user.class_name) === section;
             });
@@ -9158,7 +9188,8 @@ const app = {
             const students = (app.data.users || []).filter(user => {
                 if (!user || String(user.role || '').toLowerCase() === 'admin' || user.approved === false) return false;
                 if (!String(user.username || '').trim()) return false;
-                return !targetLevel || app.data.normalizeClassLevel(user.classlevel) === targetLevel;
+                return (!app.scope || app.scope.isClassActive(user.classlevel))
+                    && (!targetLevel || app.data.normalizeClassLevel(user.classlevel) === targetLevel);
             });
             return app.data.sortUsersByVietnameseName(students);
         },
@@ -13837,7 +13868,8 @@ const app = {
             this.syncStudentRosterNavigation();
             const subBox = document.getElementById('admin-subcontent-area');
             if (!subBox) return;
-            const allStudents = (app.data.users || []).filter(u => u.role?.toLowerCase() !== 'admin');
+            const allStudents = (app.data.users || []).filter(u => u.role?.toLowerCase() !== 'admin'
+                && (!app.scope || app.scope.isClassActive(u.classlevel)));
             const approvedStudents = allStudents.filter(u => u.approved !== false);
             const pendingStudents = allStudents.filter(u => u.approved === false);
             const unlinkedStudents = window.supabase ? allStudents.filter(u => !u.auth_user_id) : [];

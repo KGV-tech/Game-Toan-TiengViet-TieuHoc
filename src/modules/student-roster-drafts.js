@@ -6,7 +6,7 @@ Object.assign(app.admin, {
         for (const user of app.data.users || []) {
             if (user.role?.toLowerCase() === 'admin' || user.approved === false) continue;
             const classlevel = app.data.normalizeClassLevel(user.classlevel);
-            if (/^[1-5]$/.test(classlevel)) classes.set(this.studentClassKey(user), { classlevel, className: app.data.normalizeClassName(user.className ?? user.class_name) });
+            if (app.scope ? app.scope.isClassActive(classlevel) : classlevel === '4') classes.set(this.studentClassKey(user), { classlevel, className: app.data.normalizeClassName(user.className ?? user.class_name) });
         }
         return [...classes].sort((a, b) => a[0].localeCompare(b[0], 'vi', { numeric: true }));
     },

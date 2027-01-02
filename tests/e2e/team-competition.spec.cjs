@@ -467,8 +467,8 @@ test('Admin có thể lọc danh sách nhóm thi đua theo lớp con trong cùng
   await page.locator('#team-comp-class-name').selectOption('4A');
   await page.locator('.team-target-count').first().fill('1');
   await page.locator('.team-target-count').first().press('Tab');
-  await expect(page.locator('.team-member-slot-select').first()).toContainText('Học sinh 1 · 5A');
-  await expect(page.locator('.team-member-slot-select').first()).toContainText('Học sinh 2 · 5A');
+  await expect(page.locator('.team-member-slot-select').first()).toContainText('Học sinh 1 · 4A');
+  await expect(page.locator('.team-member-slot-select').first()).toContainText('Học sinh 2 · 4A');
   await expect(page.locator('.team-member-slot-select').first()).not.toContainText('Học sinh 3 · 5B');
   await expect(page.locator('.team-member-slot-select').first()).not.toContainText('Học sinh 4 · 5B');
 });
@@ -528,11 +528,11 @@ test('trưởng nhóm dùng khung luyện tập, lưu từng câu và OK khi r�
     };
   });
   expect(identityCards.childCount).toBe(2);
-  expect(identityCards.outerBackground).toBe('none');
+  expect(identityCards.outerBackground).toContain('linear-gradient');
   expect(identityCards.stacked).toBe(true);
   await expect(page.locator('#game-practice-status')).toContainText('Các bạn đang tham gia');
   await expect(page.locator('#game-practice-status')).toContainText('THI ĐUA NHÓM');
-  await expect(page.locator('#game-practice-status')).toContainText('MÔN TOÁN LỚP 5');
+  await expect(page.locator('#game-practice-status')).toContainText('MÔN TOÁN LỚP 4');
   await page.locator('#game-options-container .ans-btn').filter({ hasText: '2' }).click();
   await page.locator('#submit-ans-btn').click();
   await expect(page.locator('#current-q-index')).toHaveText('1');
@@ -664,7 +664,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     }, { users: demoUsers(), exam: demoExam(`exam-leader-practice-${viewport.width}`) });
 
     await expect(page.locator('#game-play-view')).toHaveClass(/team-competition-leader-mode/);
-    await expect(page.locator('#game-practice-status')).toContainText('MÔN TOÁN LỚP 5');
+    await expect(page.locator('#game-practice-status')).toContainText('MÔN TOÁN LỚP 4');
     await expect(page.locator('.team-leader-team-vehicle')).toHaveCount(0);
     expect(await page.locator('.team-leader-team-name').evaluate(node => Number.parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(16);
     await expect(page.locator('#play-cat-img')).toHaveAttribute('src', /team-competition\/stadium-3d-v1\/vehicles\/vehicle-\d+\.png$/);

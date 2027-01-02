@@ -45,12 +45,19 @@ for (const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1
       await page.screenshot({path:info.outputPath(`angle-${theme}.png`)});
     }
     const items = page.locator('.drag-inventory .drag-item');
-    for (let i=0;i<4;i++) await items.nth(i).click();
+    const choose = async item => {
+      if (!test.info().project.use.hasTouch) return item.click();
+      await expect(item).toBeInViewport();
+      const box = await item.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    for (let i=0;i<4;i++) await choose(items.nth(i));
     await expect(page.locator('.drag-inventory')).toBeHidden();
     await page.locator('#slot-0').click();
     await expect(page.locator('.drag-inventory')).toBeVisible();
     await expect(items.first()).toBeVisible();
-    await items.first().dragTo(page.locator('#slot-0'));
+    if (info.project.use.hasTouch) await choose(items.first());
+    else await items.first().dragTo(page.locator('#slot-0'));
     await expect(page.locator('.drag-inventory')).toBeHidden();
     await page.evaluate(() => app.game.submitAnswer());
     await expect(page.locator('.drag-inventory')).toBeHidden();

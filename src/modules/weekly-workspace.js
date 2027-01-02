@@ -5,9 +5,10 @@ Object.assign(app.admin, {
         for (const student of app.data.users || []) {
             if (student.role?.toLowerCase() === 'admin' || student.approved === false) continue;
             const key = this.studentClassKey(student), [level, name] = JSON.parse(key);
-            if (level) classes.set(key, name ? `Lớp ${name}` : `Cấp lớp ${level}`);
+            if (level && (!app.scope || app.scope.isClassActive(level))) classes.set(key, name ? `Lớp ${name}` : `Cấp lớp ${level}`);
         }
         for (const week of app.classroom.weeks) {
+            if (app.scope && !app.scope.isClassActive(week.classlevel)) continue;
             const key = this.studentClassKey({ classlevel: week.classlevel, class_name: week.className });
             if (!classes.has(key)) classes.set(key, week.className ? `Lớp ${week.className}` : `Cấp lớp ${week.classlevel}`);
         }

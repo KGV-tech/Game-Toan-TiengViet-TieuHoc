@@ -138,11 +138,14 @@ test('Form nhiệm vụ dùng danh sách chính xác cho cấp lớp, lớp và 
   const classLevelOptions = await page.locator('#quest-target-classlevel option').evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent.trim() })));
   expect(classLevelOptions).toEqual([
     { value: '', label: 'Tất cả cấp lớp' },
-    { value: '4', label: 'Cấp lớp 4' }
+    { value: '4', label: 'Cấp lớp 4' },
   ]);
+
+  await expect(page.locator('#quest-target-classlevel option[value="2"]')).toHaveCount(0);
 
   await page.locator('#quest-target-classlevel').selectOption('4');
   expect(await page.locator('#quest-assign-target').evaluate(element => element.tagName)).toBe('SELECT');
+  await page.locator('#quest-assign-type').selectOption('class');
   await expect(page.locator('#quest-assign-target')).toBeEnabled();
   await page.locator('#quest-assign-type').selectOption('class');
   const classOptions = await page.locator('#quest-assign-target option').evaluateAll(options => options.map(option => ({ value: option.value, label: option.textContent.trim() })));
@@ -258,7 +261,7 @@ test('Danh sách học sinh khôi phục bộ lọc, thẻ hồ sơ và thứ t�
       { username: 'nguyen-alpha', fullname: 'Nguyễn Minh Alpha', role: 'student', approved: true, classlevel: '4', class_name: '', gender: 'female', stars: 0, avatar_key: 'girl-long' },
       { username: 'tran-alpha', fullname: 'Trần Quang Alpha', role: 'student', approved: true, classlevel: '4', class_name: '', gender: 'male', stars: 8, avatar_key: 'boy-reader' },
       { username: 'bui-alpha', fullname: 'Bùi Cát Vy Alpha', role: 'student', approved: true, classlevel: '4', class_name: '4/4', gender: 'female', stars: 18, avatar_key: 'girl-inventor' },
-      { username: 'pham-beta', fullname: 'Phạm Ngọc Minh Beta', role: 'student', approved: true, classlevel: '5', class_name: '5/1', gender: 'female', stars: 33, avatar_key: 'girl-artist' }
+      { username: 'pham-beta', fullname: 'Phạm Ngọc Minh Beta', role: 'student', approved: true, classlevel: '4', class_name: '4/1', gender: 'female', stars: 33, avatar_key: 'girl-artist' }
     ];
     app.admin.renderPlayersList(false);
   });
@@ -287,7 +290,7 @@ test('Danh sách học sinh khôi phục bộ lọc, thẻ hồ sơ và thứ t�
   await expect(page.locator('.admin-student-card').nth(2).locator('.admin-student-card__actions button')).toHaveText(['Sửa', 'Xóa']);
 
   await page.locator('#admin-roster-filter-class').selectOption('4');
-  await expect(page.locator('.admin-student-card')).toHaveCount(3);
+  await expect(page.locator('.admin-student-card')).toHaveCount(4);
   await page.locator('#admin-roster-filter-section').selectOption('4/4');
   await expect(page.locator('.admin-student-card')).toHaveCount(1);
   await expect(page.locator('.admin-student-card__class-label')).toHaveText('Lớp 4/4');
@@ -302,7 +305,7 @@ test('Danh sách học sinh khôi phục bộ lọc, thẻ hồ sơ và thứ t�
   await expect(page.locator('.admin-student-card h4')).toHaveText('Phạm Ngọc Minh Beta');
 
   const teamOrder = await page.evaluate(() => {
-    app.data.users = app.data.users.filter(user => user.classlevel === '4');
+    app.data.users = app.data.users.filter(user => user.username !== 'pham-beta');
     return app.admin.getTeamCompetitionStudents('4').map(user => user.fullname);
   });
   expect(teamOrder).toEqual(['Nguyễn Minh Alpha', 'Trần Quang Alpha', 'Bùi Cát Vy Alpha']);
@@ -439,7 +442,7 @@ test('Form hồ sơ chỉ cho chọn lớp cụ thể đúng cấp lớp và gi�
   await expect(page.locator('#add-class-name option')).toHaveText(['Không khai báo lớp cụ thể', 'Lớp 4/1', 'Lớp 4/2', 'Lớp 4/3']);
   await expect(page.locator('#add-class-name')).toHaveValue('4/1');
 
-  await expect(page.locator('#add-class option')).toHaveText(['Cấp lớp 4']);
+  await expect(page.locator('#add-class option')).toHaveText(['Lớp 4']);
 
   await page.locator('#add-class').selectOption('4');
   await expect(page.locator('#add-class-name option')).toHaveText(['Không khai báo lớp cụ thể', 'Lớp 4/1', 'Lớp 4/2', 'Lớp 4/3']);
@@ -483,7 +486,7 @@ test('Bộ lọc roster giữ empty state, chờ duyệt và tương tác access
     app.data.users = [
       { username: 'echo-student', fullname: 'Lê Ngọc Echo', role: 'student', approved: true, classlevel: '4', class_name: '', gender: 'female' },
       { username: 'delta-student', fullname: 'Võ Quang Delta', role: 'student', approved: true, classlevel: '4', class_name: '4/2', gender: 'male' },
-      { username: 'pending-student', fullname: 'Trần Minh Pending', role: 'student', approved: false, classlevel: '5', class_name: '', gender: 'male' }
+      { username: 'pending-student', fullname: 'Trần Minh Pending', role: 'student', approved: false, classlevel: '4', class_name: '', gender: 'male' }
     ];
     app.admin.renderPlayersList(false);
   });
