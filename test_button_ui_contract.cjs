@@ -2,49 +2,48 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const html = fs.readFileSync('index.html', 'utf8');
-const css = fs.readFileSync('src/style.css', 'utf8');
+const unifiedCss = fs.readFileSync('src/unified-design-system.css', 'utf8');
 const main = require('./scripts/read-app-source.cjs')(__dirname);
 const ui = fs.readFileSync('src/modules/ui.js', 'utf8');
+const questRuntime = fs.readFileSync('src/modules/quest-runtime.js', 'utf8');
+const shopVault = fs.readFileSync('src/modules/shop-vault.js', 'utf8');
 
-const groupOneAssets = [
-  'login-start.png', 'register.png', 'check.png',
-  'continue.png', 'score.png', 'exit.png', 'start-adventure.png', 'start-exam.png',
-];
-const groupTwoAssets = [
-  'start-mission-exam.png', 'activate-pet.png',
-  'deactivate-pet.png',
-  'shop-pets-tab.png', 'shop-my-pets-tab.png', 'shop-lucky-tab.png', 'spin-lucky.png',
-];
+// 1. Unified Design System stylesheet must be loaded at the end of index.html
+assert.match(html, /href="\.\/src\/unified-design-system\.css"/, 'index.html must load unified-design-system.css.');
 
-for (const asset of groupOneAssets) {
-  assert.ok(fs.existsSync(`public/ui/buttons/group1/${asset}`), `Missing group 1 button asset: ${asset}`);
-}
-for (const asset of groupTwoAssets) {
-  assert.ok(fs.existsSync(`public/ui/buttons/group2/${asset}`), `Missing group 2 button asset: ${asset}`);
+// 2. Unified CSS button roles & back-navigation pill must be defined
+for (const selector of ['.ui-btn', '.ui-btn--gold', '.ui-btn--emerald', '.ui-btn--cyan', '.ui-btn--coral', '.ui-back-pill', '.admin-studio-rail']) {
+  assert.ok(unifiedCss.includes(selector), `Missing unified design-system class: ${selector}`);
 }
 
-assert.match(css, /\.asset-button/, 'Group 1 must use an image-button layout class.');
-assert.doesNotMatch(css, /\.sci-fi-button\s*\{/, 'The CSS-drawn sci-fi button frame must be removed.');
-assert.doesNotMatch(html, /id="logout-btn"/, 'The map must no longer include a logout button (removed by design).');
-assert.match(html, /id="game-start-btn"[^>]*asset-button--wide/, 'Exploration must use the wide image-button variant.');
-assert.match(html, /id="submit-ans-btn"[^>]*class="[^"]*asset-button/, 'Check and continue must use image buttons.');
-assert.match(html, /id="submit-ans-img"[^>]*src="\.\/public\/ui\/buttons\/group1\/check\.png"/, 'Check must start with the approved check asset.');
-assert.match(main, /submit-ans-img'\)\.src = '\.\/public\/ui\/buttons\/group1\/continue\.png'/, 'The next-question action must swap to the approved continue asset.');
-assert.doesNotMatch(html, /sci-fi-button/, 'Group 1 markup must no longer use CSS-drawn sci-fi buttons.');
-assert.doesNotMatch(main, /getElementById\('start-adv-icon'\)/, 'Subject selection must not reference the removed torch icon from the old button.');
-assert.match(main, /btn-claim-star/, 'Quest reward must use the claim-star button.');
-assert.match(main, /group2\/start-mission-exam\.png/, 'Quest exam must use the approved mission-exam asset.');
-assert.match(main, /isEquipped \? 'deactivate-pet\.png' : 'activate-pet\.png'/, 'Pet state must choose the approved activation artwork.');
-assert.match(html, /group2\/shop-pets-tab\.png/, 'Shop pet tab must use its approved image asset.');
-assert.match(html, /group2\/shop-my-pets-tab\.png/, 'My-pets tab must use its approved image asset.');
-assert.match(html, /group2\/shop-lucky-tab\.png/, 'Lucky-shop tab must use its approved image asset.');
-assert.match(html, /utility-close-button/, 'Treasure, quest, and shop panels must use lightweight X close buttons.');
-assert.match(main, /group2\/spin-lucky\.png/, 'Lucky spin must use the approved image asset.');
-assert.match(ui, /compactAction\(label, onClick/, 'Admin utilities must use compact CSS buttons.');
-assert.doesNotMatch(ui, /assetButton\s*\(/, 'The unused image-button helper must be removed.');
-assert.match(main, /question-library__action--primary[^>]*onclick="app\.admin\.addToExamPrompt/, 'Add-to-exam actions must use the question-library card action style.');
-assert.match(css, /\.quest-empty-state/, 'Empty quest state must be centered.');
-assert.match(html, /utility-close-button/, 'Close and return controls must use the lightweight X button.');
-assert.doesNotMatch(main, /group4|group5/, 'Admin controls must not load raster Group 4 or Group 5 assets.');
+// 3. Zero raster PNG button images may remain in active markup or runtime modules
+for (const [label, source] of [
+  ['index.html', html],
+  ['main bundle', main],
+  ['quest-runtime.js', questRuntime],
+  ['shop-vault.js', shopVault]
+]) {
+  assert.doesNotMatch(source, /ui\/buttons\/group1\/|ui\/buttons\/group2\/|student-learning-practice-button\.png/, `${label} must not use legacy raster PNG buttons.`);
+}
 
-console.log('Image-button contract verified for gameplay and compact admin controls.');
+// 4. Key actions across Auth, Practice, Exam, Result, and Quests use crisp CSS .ui-btn controls
+assert.match(html, /id="login-btn"[^>]*class="[^"]*ui-btn ui-btn--gold/, 'Login must use unified CSS gold button.');
+assert.match(html, /id="register-btn"[^>]*class="[^"]*ui-btn ui-btn--gold/, 'Register must use unified CSS gold button.');
+assert.match(html, /id="game-start-btn"[^>]*class="[^"]*ui-btn ui-btn--gold/, 'Exploration start must use unified CSS gold button.');
+assert.match(html, /id="submit-ans-btn"[^>]*class="[^"]*ui-btn ui-btn--gold/, 'Gameplay Check/Continue must use unified CSS button.');
+assert.match(html, /class="btn-start-massive ui-btn ui-btn--gold/, 'Exam select start must use unified CSS gold button.');
+assert.match(html, /class="ui-btn ui-btn--emerald[^"]*exam-submit-btn"/, 'Exam submit must use unified CSS emerald button.');
+assert.match(html, /class="[^"]*ui-btn ui-btn--gold result-return-btn"/, 'Result return button must use unified CSS gold button.');
+assert.match(main, /class="student-learning-continue ui-btn ui-btn--gold/, 'Learning-path primary CTA must use unified CSS gold button.');
+assert.match(questRuntime, /class="ui-btn ui-btn--gold[^"]*quest-action-btn"/, 'Quest exam action must use unified CSS gold button.');
+assert.match(questRuntime, /btn-claim-star ui-btn ui-btn--emerald/, 'Quest reward must use unified CSS emerald button.');
+
+// 5. Shared Admin Studio Sidebar Rail is mounted across all 3 Admin surfaces
+assert.match(html, /id="admin-studio-rail-home"[^>]*data-admin-studio-rail/, 'Admin Home must mount shared Admin Studio rail.');
+assert.match(html, /id="admin-studio-rail-compose"[^>]*data-admin-studio-rail/, 'Admin Composer must mount shared Admin Studio rail.');
+assert.match(html, /id="admin-studio-rail-modal"[^>]*data-admin-studio-rail/, 'Admin Operations workspace must mount shared Admin Studio rail.');
+assert.match(ui, /syncAdminStudioRail\(/, 'app.ui must synchronize active state across Admin Studio rails.');
+assert.match(ui, /openAdminStudioTarget\(/, 'app.ui must route between Admin Studio destinations.');
+assert.match(ui, /compactAction\(label, onClick/, 'Admin utilities must preserve compact CSS buttons.');
+
+console.log('Unified CSS button, Temple station, and Admin Studio rail contracts verified.');

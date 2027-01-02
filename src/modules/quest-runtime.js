@@ -79,7 +79,7 @@
                             <h4>Hộp Quà Hằng Ngày 🎁</h4>
                             <p>Vào và làm ít nhất 1 lượt luyện tập hôm nay để nhận 1 Sao. Mở hộp quà để nhận phần quà hôm nay!</p>
                         </div>
-                        <button class="btn-claim-star" onclick="app.daily.claimDailyGift()">Nhận Quà 🎁</button>
+                        <button type="button" class="btn-claim-star ui-btn ui-btn--emerald ui-btn--sm" onclick="app.daily.claimDailyGift()"><span class="ui-btn__label">Nhận Quà 🎁</span></button>
                     </div>`;
             }
 
@@ -96,15 +96,13 @@
 
                 let btnHtml = '';
                 if (isCompleted) {
-                    btnHtml = `<button class="btn-success" style="opacity:0.5; cursor:not-allowed;" disabled>Đã nhận</button>`;
+                    btnHtml = `<button type="button" class="btn-success ui-btn ui-btn--emerald ui-btn--sm" disabled><span class="ui-btn__label">Đã nhận ✓</span></button>`;
                 } else if (progress >= q.target_count) {
-                    btnHtml = `<button class="btn-claim-star" onclick="app.quest.claimReward('${q.id}')" aria-label="Nhận ${q.reward_stars} sao">Nhận ${q.reward_stars} Sao ⭐</button>`;
+                    btnHtml = `<button type="button" class="btn-claim-star ui-btn ui-btn--emerald ui-btn--sm" onclick="app.quest.claimReward('${q.id}')" aria-label="Nhận ${q.reward_stars} sao"><span class="ui-btn__label">Nhận ${q.reward_stars} Sao ⭐</span></button>`;
                 } else {
                     btnHtml = q.exam_id
-                        ? `<button class="asset-button asset-button--pet" onclick="app.quest.startExam('${q.id}')" aria-label="Làm đề, tiến độ ${progress}/${q.target_count}">
-                            <img src="./public/ui/buttons/group2/start-mission-exam.png" alt="" aria-hidden="true">
-                        </button>`
-                        : `<button class="btn-primary" style="opacity:0.5; cursor:not-allowed;" disabled>${progress}/${q.target_count}</button>`;
+                        ? `<button type="button" class="ui-btn ui-btn--gold ui-btn--sm quest-action-btn" onclick="app.quest.startExam('${q.id}')" aria-label="Làm đề, tiến độ ${progress}/${q.target_count}"><span class="ui-btn__label">Làm đề ngay</span></button>`
+                        : `<button type="button" class="btn-primary ui-btn ui-btn--cyan ui-btn--sm" disabled><span class="ui-btn__label">Tiến độ ${progress}/${q.target_count}</span></button>`;
                 }
 
                 const questExam = q.exam_id ? app.data.exams.find(exam => exam.id === q.exam_id) : null;

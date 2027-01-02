@@ -114,10 +114,10 @@
                         </ul>
                     </div>
                     
-                    <button id="btn-spin-lucky" class="asset-button asset-button--wide lucky-spin-button"
+                    <button type="button" id="btn-spin-lucky" class="ui-btn ui-btn--gold lucky-spin-button"
                         onclick="app.shop.spinWheel()"
                         ${cannotSpin ? 'disabled' : ''} aria-label="${remainingSpins === 0 ? 'Đã hết lượt quay hôm nay' : 'Quay may mắn, giá 2 sao'}">
-                        <img src="./public/ui/buttons/group2/spin-lucky.png" alt="" aria-hidden="true">
+                        <span class="ui-btn__label">${remainingSpins === 0 ? 'Đã hết lượt hôm nay' : 'Quay May Mắn (2 ⭐)'}</span>
                     </button>
                 </div>
             </div>
@@ -502,8 +502,8 @@
                                 
                                 <div style="display:flex; flex-direction:column; gap:10px; width: 100%; align-items:center;">
                                     <div style="display:flex; gap:10px; width: 100%; justify-content:center;">
-                                        <button class="asset-button asset-button--pet" style="width:60%;" onclick="app.shop.equipPet('${p.pet_image}')" aria-label="${isEquipped ? 'Tắt khoang' : 'Kích hoạt'}">
-                                            <img src="./public/ui/buttons/group2/${isEquipped ? 'deactivate-pet.png' : 'activate-pet.png'}" alt="" aria-hidden="true">
+                                        <button type="button" class="ui-btn ${isEquipped ? 'ui-btn--coral' : 'ui-btn--emerald'} ui-btn--sm" style="width:72%;" onclick="app.shop.equipPet('${p.pet_image}')" aria-label="${isEquipped ? 'Tắt khoang' : 'Kích hoạt'}">
+                                            <span class="ui-btn__label">${isEquipped ? 'Tắt khoang' : 'Kích hoạt'}</span>
                                         </button>
                                     </div>
                                     ${(() => {

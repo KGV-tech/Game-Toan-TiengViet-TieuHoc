@@ -118,7 +118,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   expect(sandLayout.route.bottom).toBeLessThanOrEqual(900);
   await expect(page.locator('[data-achievements-toggle] img')).toHaveAttribute('src', './public/practice_sign_achievements.webp');
   await expect(page.locator('[data-learning-path-toggle] img')).toHaveAttribute('src', './public/practice_sign_route.webp');
-  await expect(page.locator('.student-learning-continue__art')).toHaveCSS('filter', /22px/);
+  await expect(page.locator('.student-learning-continue__label')).toHaveText('Vào luyện tập ngay');
   await expect(page.locator('.topic-mode-toggle')).toBeHidden();
   await expect(page.locator('#game-start-btn')).toBeHidden();
 

@@ -4,15 +4,16 @@
     const app = root.app;
     const routeAssetSelectors = {
         'map-screen': ['.map-bg', '.station-img', '#map-cat'],
-        'game-config-view': ['.cat-avatar', '#game-start-btn img'],
+        'game-config-view': ['.cat-avatar'],
         'game-play-view': ['#play-cat-img'],
-        'exam-select-screen': ['.subject-box img', '.exam-guide-mascot', '.btn-start-massive img'],
-        'shop-modal': ['.shop-tabs img']
+        'exam-select-screen': ['.subject-box img', '.exam-guide-mascot'],
+        'shop-modal': []
     };
 
     const GAMEPLAY_UI_SPRITES = [
-        './public/ui/plaque_emerald_cta.webp',
-        './public/ui/plaque_gold_cta.webp',
+        './public/station_exam_temple_bg.webp',
+        './public/station_quest_temple_bg.webp',
+        './public/station_treasure_temple_bg.webp',
         './public/ui/plaque_question_counter.webp',
         './public/ui/gem_current.webp',
         './public/ui/gem_done.webp',
