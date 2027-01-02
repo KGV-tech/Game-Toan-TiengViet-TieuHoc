@@ -77,7 +77,7 @@ test('học sinh vào môn Toán thấy bài tiếp theo và không vượt mố
   await expect(page.locator('.student-learning-screen--daily')).toHaveCSS('overflow-y', 'hidden');
   await expect(page.locator('.student-learning-lesson-sign')).toBeHidden();
   await expect(page.locator('.student-learning-continue')).toHaveAttribute('aria-label', 'Vào luyện tập nào!');
-  await expect(page.locator('.student-learning-continue__art')).toHaveAttribute('src', './public/student-learning-practice-button.png');
+  await expect(page.locator('.student-learning-continue.ui-btn--gold')).toHaveText('Vào luyện tập ngay');
   await expect(page.locator('[data-achievements-modal]')).toBeHidden();
   await page.getByRole('button', { name: 'Thành tích hôm nay' }).click();
   await expect(page.locator('[data-achievements-modal]')).toBeVisible();

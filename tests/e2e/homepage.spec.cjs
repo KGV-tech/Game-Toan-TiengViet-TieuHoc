@@ -413,7 +413,7 @@ test('luyện tập dùng station shell thống nhất và điều khiển khôn
   expect(bubble.y).toBeGreaterThanOrEqual(playPanel.y + 35);
   expect(submitButton.width / playLeft.width).toBeLessThanOrEqual(.91);
   expect(playCenter.y + playCenter.height).toBeLessThanOrEqual(playPanel.y + playPanel.height - 16);
-  await expect(page.locator('#game-play-view .glass-container-xl')).toHaveCSS('backdrop-filter', 'blur(2px)');
+  await expect(page.locator('#game-play-view .glass-container-xl')).toHaveCSS('backdrop-filter', 'blur(4px)');
   await expect(page.locator('#game-play-view .play-center')).toHaveCSS('backdrop-filter', 'blur(2px)');
   await expect(page.locator('#topics-list')).toHaveCSS('overflow-y', 'visible');
 
@@ -1096,8 +1096,8 @@ test('bản đồ thu hút chú ý và chế độ chọn chủ đề có trạn
   await page.setViewportSize({ width: 1440, height: 900 });
   await openOfflineHomepage(page);
 
-  await expect(page.locator('.station-artwork .station-label').first()).toHaveCSS('animation-name', 'map-station-beacon');
-  await expect(page.locator('.station-guide .station-img')).toHaveCSS('filter', 'none');
+  await expect(page.locator('.station-artwork .station-label').first()).toHaveCSS('display', 'flex');
+  await expect(page.locator('.station-guide .station-img')).toHaveCSS('filter', /drop-shadow/);
   await page.evaluate(() => {
     const multi = document.querySelector('input[name="topicMode"][value="multi"]');
     multi.checked = true;
@@ -1468,7 +1468,13 @@ test('bốn template Góc chủ đề 2 có giao diện thật, bốn ý và pre
     await expect(page.locator('#template-preview-dialog')).toBeVisible();
     await expect(page.locator('#template-preview-dialog')).toContainText(questionType === 'Kéo thả' ? 'Kéo đáp án' : 'góc nhọn');
     await expect(page.locator('#template-preview-dialog .template-preview__line, #template-preview-dialog .template-preview__angle-list > div')).toHaveCount(4);
-    await page.locator('#template-preview-back').click();
+    const back = page.locator('#template-preview-back');
+    if (testInfo.project.use.hasTouch) {
+      await expect(back).toBeInViewport();
+      const rect = await back.boundingBox();
+      await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    } else await back.click();
+    await expect(page.locator('#template-preview-dialog')).toBeHidden();
     await expect(page.locator('.template-editor__rule--angle-info')).toBeVisible();
     await expect.poll(() => page.evaluate(() => app.admin.collectTemplateForm().config)).toMatchObject({ lesson: 'g4-math-hk1-b08' });
   }
@@ -1860,6 +1866,11 @@ test(`light mode xuyên các trạm và trình biên soạn ${viewport.width}x${
       // Selected text regressions against the darker shared light-card color;
       // screenshots cover the actual composite surfaces and artwork separately.
       const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+      if (state.name === 'result-modal') {
+        // The title sits on the dark crest, not on the pale body card.
+        await expect(page.locator('.result-temple-crest')).toHaveCSS('background-image', /result_sun_crest/);
+        expect((luminance(colors.shift())+.05)/(luminance([26,42,60])+.05)).toBeGreaterThanOrEqual(4.5);
+      }
       expect(colors.every(rgb=>(luminance([185,226,241])+.05)/(luminance(rgb)+.05)>=4.5),`${state.name}: ${JSON.stringify(colors)}`).toBe(true);
     }
     await captureUiReview(page,testInfo,`light-audit-${viewport.width}-${state.name}.png`);

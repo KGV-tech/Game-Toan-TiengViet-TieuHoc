@@ -58,7 +58,16 @@ test('giáo viên đã xác thực ghi điểm khi mất mạng; tải lại kh�
   await expect(page.locator('.weekly-status')).toContainText('đăng nhập lại');
   expect(await page.evaluate(() => window.offlineRpcs.length)).toBe(3);
   await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(async () => Boolean(navigator.serviceWorker.controller && await caches.match('/index.html')))).toBe(true);
+  if (test.info().project.use.browserName === 'webkit') {
+    // WebKit's offline emulation aborts navigation before the service worker.
+    // Drop just the document request at the local server and require a cached response.
+    await context.setOffline(false);
+    const response = await page.goto('/?weekly-offline-reload', { waitUntil: 'domcontentloaded' });
+    expect(response.ok()).toBe(true);
+  } else {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  }
   await expect(page.locator('#login-screen')).toHaveClass(/active/);
   await expect(page.locator('#weekly-open-offline, .weekly-offline-entry')).toHaveCount(0);
   expect(await page.evaluate(() => app.data.currentUser)).toBeNull();

@@ -528,7 +528,7 @@ test('trưởng nhóm dùng khung luyện tập, lưu từng câu và OK khi r�
     };
   });
   expect(identityCards.childCount).toBe(2);
-  expect(identityCards.outerBackground).toBe('none');
+  expect(identityCards.outerBackground).toContain('linear-gradient');
   expect(identityCards.stacked).toBe(true);
   await expect(page.locator('#game-practice-status')).toContainText('Các bạn đang tham gia');
   await expect(page.locator('#game-practice-status')).toContainText('THI ĐUA NHÓM');

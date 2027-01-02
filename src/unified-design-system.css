@@ -1113,3 +1113,14 @@ html[data-theme="light"] #guide-modal[data-ui-context="admin"] .sci-fi-panel {
   color: #182a42 !important;
   box-shadow: 0 20px 48px rgba(15, 41, 66, 0.18) !important;
 }
+
+/* Keep student profile text legible on Admin Studio light surfaces. */
+html[data-theme="light"] #treasure-modal #student-profile-detail .glass-container,
+html[data-theme="light"] #treasure-modal #student-profile-select {
+  background: #ffffff !important;
+  color: #182a42 !important;
+}
+html[data-theme="light"] #treasure-modal #student-profile-detail :is(h3, h4, p, li, strong) {
+  color: #173c56 !important;
+  text-shadow: none !important;
+}

@@ -41,6 +41,11 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // Simulate a lost connection for one navigation without affecting parallel tests.
+  if (request.url === '/?weekly-offline-reload') {
+    request.socket.destroy();
+    return;
+  }
   const filePath = resolveRequestPath(request.url ?? '/');
   if (!filePath || !existsSync(filePath) || statSync(filePath).isDirectory()) {
     response.writeHead(404).end('Not found');
