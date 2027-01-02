@@ -133,6 +133,7 @@ const app = {
                 onEscape: () => this.hideGuide()
             });
             const isAdmin = app.data.currentUser?.role?.toLowerCase() === 'admin';
+            modal.dataset.uiContext = isAdmin ? 'admin' : 'student';
             document.getElementById('guide-title').textContent = isAdmin ? 'Hướng dẫn Giáo viên' : 'Hướng dẫn Học sinh';
             const intro = modal.querySelectorAll('.guide-intro span');
             intro[0].textContent = isAdmin ? 'Chuẩn bị lớp, soạn nội dung và theo dõi kết quả của học sinh.' : 'Chào mừng em đến với hành trình cùng Robot Mèo!';
@@ -3632,7 +3633,7 @@ const app = {
                     <h3 id="student-learning-mission-title">${esc(missionTitle)}</h3>
                     <p>${esc(recommended.kind === 'lesson' ? `${recommended.topic} · ${recommended.semesterLabel}` : 'Luyện tập theo Chủ đề')} · ${esc(missionStatus)}</p>
                     <div class="student-learning-practice-robot" aria-hidden="true"><img src="./public/student-practice-robot.png" alt=""></div>
-                    <button type="button" class="student-learning-continue" data-learning-entry="${esc(recommended.id)}" aria-label="${esc(missionAction)}"><img class="student-learning-continue__art" src="./public/student-learning-practice-button.png" alt=""></button>
+                    <button type="button" class="student-learning-continue ui-btn ui-btn--gold ui-btn--xl" data-learning-entry="${esc(recommended.id)}" aria-label="${esc(missionAction)}"><span class="student-learning-continue__label ui-btn__label">Vào luyện tập ngay</span></button>
                   </section>` : ''}
 
                   ${isFallbackTopicPlan ? `<aside class="student-learning-notice" role="note"><span aria-hidden="true">ℹ</span><p>Môn này chưa có danh mục Bài học chính thức trong hệ thống. Bạn vẫn được luyện theo Chủ đề hiện tại; khi giáo viên cập nhật danh mục, lộ trình sẽ tự hiển thị theo từng Bài.</p></aside>` : (!plan.release ? `<aside class="student-learning-notice student-learning-notice--guardrail" role="note"><span aria-hidden="true">🛡</span><p>Giáo viên chưa đặt mốc tiến độ. Hệ thống tạm mở Bài 1 để bạn không làm trước nội dung chưa học.</p></aside>` : '')}
@@ -4761,7 +4762,6 @@ const app = {
             btnCheck.classList.remove('is-next');
             btnCheck.classList.add('is-check');
             document.getElementById('submit-ans-text').textContent = 'Kiểm Tra';
-            document.getElementById('submit-ans-img').src = './public/ui/buttons/group1/check.png';
             btnCheck.setAttribute('aria-label', 'Kiểm tra');
             btnCheck.onclick = () => this.submitAnswer();
 
@@ -5931,7 +5931,6 @@ const app = {
             btnCheck.classList.remove('is-check');
             btnCheck.classList.add('is-next');
             document.getElementById('submit-ans-text').textContent = nextActionLabel;
-            document.getElementById('submit-ans-img').src = './public/ui/buttons/group1/continue.png';
             btnCheck.setAttribute('aria-label', nextActionLabel);
 
             btnCheck.onclick = () => {
@@ -6278,6 +6277,10 @@ const app = {
             const admin = this.isAdminUser();
             dashboard.hidden = !admin;
             if (!admin) return;
+            if (!document.getElementById('admin-compose-screen')?.classList.contains('active')
+                && !document.getElementById('treasure-modal')?.classList.contains('active')) {
+                app.ui?.syncAdminStudioRail?.('home');
+            }
 
             const profile = document.getElementById('admin-home-profile');
             if (profile) {
@@ -6633,6 +6636,7 @@ const app = {
         },
         renderComposer() {
             if (!this.isAdminUser()) return false;
+            app.ui?.syncAdminStudioRail?.(['templates', 'questions'].includes(this.composerState.module) ? 'question-bank' : 'assessments');
             this.syncRoleAwareLabels();
             this.renderComposerProfile();
             this.syncComposerContextUI();
@@ -8095,9 +8099,22 @@ const app = {
             if (themeToggle) themeToggle.hidden = !tab || app.data.currentUser?.role?.toLowerCase() !== 'admin';
             if (modal) {
                 if (!isQuestFamily) { modal.removeAttribute('data-quest-detail'); modal.setAttribute('aria-labelledby', 'treasure-title'); }
-                if (management) modal.dataset.managementWorkspace = isQuestFamily ? 'quests' : tab;
-                else delete modal.dataset.managementWorkspace;
+                if (management) {
+                    modal.dataset.uiContext = 'admin';
+                    modal.dataset.managementWorkspace = isQuestFamily ? 'quests' : tab;
+                } else {
+                    delete modal.dataset.managementWorkspace;
+                }
                 if (tab !== 'learning-path') delete modal.dataset.learningSubject;
+            }
+            if (management) {
+                const studioKey = tab === 'quests'
+                    ? (this.questScope === 'personal-quests' || (this.questMode === 'personal' && this.questWorkspaceOpen) ? 'personal-quests' : 'competitions')
+                    : tab;
+                app.ui?.syncAdminStudioRail?.(studioKey);
+            } else {
+                const modalRail = document.getElementById('admin-studio-rail-modal');
+                if (modalRail) modalRail.hidden = true;
             }
             const close = document.getElementById('treasure-close-button');
             if (close) close.hidden = management;

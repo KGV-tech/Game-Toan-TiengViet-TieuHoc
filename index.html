@@ -7,8 +7,6 @@
   <title>Cùng Em Vui Học · Lớp 4</title>
   <link rel="icon" type="image/svg+xml" href="./public/star-gold-3d.svg">
   <link rel="preload" as="image" href="./public/login_reference_bg.webp" fetchpriority="high">
-  <link rel="preload" as="image" href="./public/ui/plaque_emerald_cta.webp">
-  <link rel="preload" as="image" href="./public/ui/plaque_gold_cta.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
@@ -120,6 +118,7 @@
   <link rel="stylesheet" href="./src/weekly-workspace.css" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <link rel="stylesheet" href="./src/station-light-theme.css" media="print" onload="this.media='all';this.onload=null" onerror="this.dataset.loadError='true'">
   <link rel="stylesheet" href="./src/phase1-cyan-neon-map.css">
+  <link rel="stylesheet" href="./src/unified-design-system.css">
 </head>
 
 <body>
@@ -145,8 +144,8 @@
             <circle cx="12" cy="12" r="3"/>
             <path class="eye-slash" d="M3 3L21 21"/>
           </svg></button></label>
-          <button id="login-btn" type="submit" class="login-action asset-button asset-button--auth" aria-label="Bắt đầu">
-            <img src="./public/ui/buttons/group1/login-start.png" alt="" aria-hidden="true">
+          <button id="login-btn" type="submit" class="login-action ui-btn ui-btn--gold ui-btn--lg" aria-label="Bắt đầu">
+            <span class="ui-btn__label">Bắt đầu</span>
           </button>
           <p id="login-error" class="auth-feedback" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
         </form>
@@ -183,7 +182,7 @@
           <input type="password" id="change-password-confirm" name="new_password_confirmation" class="input-glass" autocomplete="new-password" minlength="8" required aria-required="true" aria-describedby="change-password-note change-password-error">
           <p id="change-password-note" class="auth-password-note">Mật khẩu mới cần có ít nhất 8 ký tự.</p>
           <p id="change-password-error" class="auth-feedback" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
-          <button type="submit" id="change-password-submit" class="auth-password-submit">Lưu mật khẩu mới</button>
+          <button type="submit" id="change-password-submit" class="auth-password-submit ui-btn ui-btn--gold"><span class="ui-btn__label">Lưu mật khẩu mới</span></button>
         </form>
       </section>
     </div>
@@ -265,8 +264,8 @@
               <label title="Chim phi công"><input aria-label="Chim phi công" type="radio" name="reg-avatar" value="cartoon-pilot-bird"><span class="avatar-art avatar-art--cartoon-pilot-bird" aria-hidden="true"></span></label>
             </div>
           </fieldset>
-          <button id="register-btn" type="submit" class="register-action asset-button asset-button--auth" aria-label="Đăng ký">
-            <img src="./public/ui/buttons/group1/register.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <button id="register-btn" type="submit" class="register-action ui-btn ui-btn--gold ui-btn--lg" aria-label="Đăng ký">
+            <span class="ui-btn__label">Đăng ký</span>
           </button>
           <p id="register-error" class="auth-feedback" role="alert" aria-live="assertive" aria-atomic="true" hidden></p>
           </form>
@@ -299,6 +298,8 @@
 
       <!-- Trang chủ Quản trị dành riêng cho Admin (thay thế hoàn toàn ảnh Bản đồ để tải cực nhẹ & vào thẳng 9 phân mục) -->
       <section id="admin-home-dashboard" class="admin-home-dashboard admin-surface" aria-labelledby="admin-home-title" hidden>
+        <nav id="admin-studio-rail-home" class="admin-studio-rail" data-admin-studio-rail aria-label="Điều hướng Admin Studio"></nav>
+        <div class="admin-home-main">
         <header class="admin-home-header">
           <div class="admin-home-brand">
             <span class="admin-compose-brand__mark admin-home-brand__mark" aria-hidden="true">✦</span>
@@ -391,6 +392,7 @@
             <p>Xem bảng thành tích xếp hạng Sao, tra cứu lịch sử chi tiết từng lượt làm bài và hồ sơ thành tích học sinh.</p>
           </button>
         </div>
+        </div>
       </section>
 
       <div class="map-container map-v2">
@@ -476,6 +478,7 @@
     <!-- Màn hình Soạn Đề (Admin) -->
     <div id="admin-compose-screen" class="screen admin-compose-screen" aria-labelledby="admin-compose-title">
       <div class="admin-compose-shell">
+        <nav id="admin-studio-rail-compose" class="admin-studio-rail" data-admin-studio-rail aria-label="Điều hướng Admin Studio"></nav>
         <aside class="admin-compose-sidebar" aria-label="Điều hướng Soạn Đề">
           <header class="admin-compose-brand">
             <span class="admin-compose-brand__mark" aria-hidden="true">✦</span>
@@ -659,9 +662,9 @@
               <div class="config-left">
                 <div class="student-learning-mascot-bubble" aria-hidden="true">Cùng khám phá!</div>
                 <img src="./public/robot_cat_normal.webp" alt="Robot mèo thám hiểm" class="cat-avatar heartbeat" loading="lazy" decoding="async" style="width: 170px;">
-                <button id="game-start-btn" class="btn-start-adventure asset-button asset-button--wide"
+                <button id="game-start-btn" class="btn-start-adventure ui-btn ui-btn--gold ui-btn--wide"
                   onclick="app.game.startPlay()" aria-label="Bắt đầu khám phá">
-                  <img src="./public/ui/buttons/group1/start-adventure.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+                  <span class="ui-btn__label">Bắt đầu khám phá</span>
                 </button>
               </div>
 
@@ -765,9 +768,9 @@
                 </div>
               </div>
 
-              <button id="submit-ans-btn" class="btn-action btn-check asset-button asset-button--wide" onclick="app.game.submitAnswer()" disabled style="margin-top: 15px; width: 100%;" aria-label="Kiểm tra">
-                <img id="submit-ans-img" src="./public/ui/buttons/group1/check.png" alt="" aria-hidden="true" decoding="async" width="1024" height="368">
-                <span id="submit-ans-text" class="sr-only">Kiểm tra</span>
+              <button id="submit-ans-btn" class="btn-action btn-check ui-btn ui-btn--gold ui-btn--wide" onclick="app.game.submitAnswer()" disabled style="margin-top: 15px; width: 100%;" aria-label="Kiểm tra">
+                <img id="submit-ans-img" alt="" aria-hidden="true" hidden style="display:none;">
+                <span id="submit-ans-text" class="ui-btn__label">Kiểm Tra</span>
               </button>
 
               <div id="game-progress-content" class="game-progress-content">
@@ -832,8 +835,8 @@
             onclick="app.exam.setFilter('period', 'Cuối kỳ 2', this)">Cuối kỳ 2</button>
         </div>
 
-        <button class="btn-start-massive asset-button asset-button--wide" style="margin-top:20px;" onclick="app.exam.start()" aria-label="Bắt đầu làm bài">
-          <img src="./public/ui/buttons/group1/start-exam.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <button class="btn-start-massive ui-btn ui-btn--gold ui-btn--xl" style="margin-top:20px;" onclick="app.exam.start()" aria-label="Bắt đầu làm bài">
+          <span class="ui-btn__label">Bắt đầu làm đề</span>
         </button>
       </div>
     </div>
@@ -842,17 +845,19 @@
     <div id="exam-play-screen" class="screen exam-bg"
       style="overflow-y:auto; align-items:flex-start; padding-top: 50px;">
       <div class="exam-paper" id="exam-paper">
-        <button id="exam-btn-back" class="utility-close-button admin-compose-back" style="position:absolute; top:-40px; right:0;"
-          onclick="app.exam.confirmExit()" aria-label="Thoát đề kiểm tra"><span aria-hidden="true">←</span> Thoát</button>
+        <div class="exam-paper__topbar">
+          <button id="exam-btn-back" class="utility-close-button admin-compose-back ui-back-pill ui-back-pill--danger"
+            onclick="app.exam.confirmExit()" aria-label="Thoát đề kiểm tra"><span aria-hidden="true">←</span> Thoát đề</button>
+        </div>
         <div class="exam-header">
           <h1 id="exam-title">Đề Kiểm tra</h1>
           <p id="exam-meta">Họ tên: <span id="exam-student-name"></span> <span id="exam-timer-display"
               style="color:#ff4444; font-weight:bold; margin-left:15px; font-size:1.2rem; display:none;"></span></p>
         </div>
         <div id="exam-questions-container" class="exam-scroll-area"></div>
-        <div style="text-align:center; margin-top: 30px;">
-          <button class="asset-button asset-button--score" onclick="app.exam.submit()" aria-label="Chấm điểm">
-            <img src="./public/ui/buttons/group1/score.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <div class="exam-submit-row">
+          <button type="button" class="ui-btn ui-btn--emerald ui-btn--xl exam-submit-btn" onclick="app.exam.submit()" aria-label="Chấm điểm">
+            <span class="ui-btn__label">Nộp bài &amp; Chấm điểm</span>
           </button>
         </div>
       </div>
@@ -909,9 +914,8 @@
             <div id="result-unlock-badge" class="result-unlock-badge" hidden></div>
           </div>
           <p id="result-msg" class="msg-text"></p>
-          <button type="button" class="btn-exit-gray asset-button asset-button--exit result-return-btn" onclick="app.game.closeResult()" aria-label="Quay về Luyện tập">
-            <img src="./public/ui/buttons/group1/exit.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
-            <span class="result-return-btn__label">Quay về Luyện tập</span>
+          <button type="button" class="btn-exit-gray ui-btn ui-btn--gold result-return-btn" onclick="app.game.closeResult()" aria-label="Quay về Luyện tập">
+            <span class="result-return-btn__label ui-btn__label">Quay về Luyện tập</span>
           </button>
         </div>
         <div class="result-right">
@@ -949,6 +953,7 @@
         </div>
 
         <div id="treasure-content-area" class="admin-content scroll-box admin-surface"></div>
+        <nav id="admin-studio-rail-modal" class="admin-studio-rail" data-admin-studio-rail aria-label="Điều hướng Admin Studio" hidden></nav>
       </div>
     </div>
   </div>
@@ -1002,14 +1007,14 @@
 
       <!-- Notebook Tabs (Left) -->
       <div class="admin-tabs shop-tabs">
-        <button class="notebook-tab active asset-button asset-button--shop-tab" data-shop-tab="pets" onclick="app.shop.switchTab('pets', this)" aria-label="Trạm Thú Cưng">
-          <img src="./public/ui/buttons/group2/shop-pets-tab.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <button type="button" class="notebook-tab active ui-btn ui-btn--cyan" data-shop-tab="pets" onclick="app.shop.switchTab('pets', this)" aria-label="Trạm Thú Cưng">
+          <span class="ui-btn__label">Trạm Thú Cưng</span>
         </button>
-        <button class="notebook-tab asset-button asset-button--shop-tab" data-shop-tab="mypets" onclick="app.shop.switchTab('mypets', this)" aria-label="Thú Cưng Của Tôi">
-          <img src="./public/ui/buttons/group2/shop-my-pets-tab.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <button type="button" class="notebook-tab ui-btn ui-btn--cyan" data-shop-tab="mypets" onclick="app.shop.switchTab('mypets', this)" aria-label="Thú Cưng Của Tôi">
+          <span class="ui-btn__label">Thú Cưng Của Tôi</span>
         </button>
-        <button class="notebook-tab asset-button asset-button--shop-tab" data-shop-tab="lucky" onclick="app.shop.switchTab('lucky', this)" aria-label="Trạm May Mắn">
-          <img src="./public/ui/buttons/group2/shop-lucky-tab.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <button type="button" class="notebook-tab ui-btn ui-btn--gold" data-shop-tab="lucky" onclick="app.shop.switchTab('lucky', this)" aria-label="Trạm May Mắn">
+          <span class="ui-btn__label">Trạm May Mắn</span>
         </button>
       </div>
 

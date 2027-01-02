@@ -24,7 +24,9 @@ const assets = {
     vietnameseExplorer: webpBytes('public/subject_vietnamese_explorer.webp'),
     shopAdventure: webpBytes('public/shop_adventure_bg.webp'),
     vietnameseAdventure: webpBytes('public/vietnamese_adventure_bg.webp'),
-    practiceExamTitanium: webpBytes('public/practice_exam_titanium_bg.webp')
+    stationExamTemple: webpBytes('public/station_exam_temple_bg.webp'),
+    stationQuestTemple: webpBytes('public/station_quest_temple_bg.webp'),
+    stationTreasureTemple: webpBytes('public/station_treasure_temple_bg.webp')
 };
 
 assert(assets.teacher.width <= 256 && assets.teacher.height <= 256, 'Teacher avatar must not exceed its 256px delivery size.');
@@ -38,6 +40,8 @@ assert(assets.mathExplorer < 200_000, 'Math subject artwork must stay below 200K
 assert(assets.vietnameseExplorer < 200_000, 'Vietnamese subject artwork must stay below 200KB.');
 assert(assets.shopAdventure < 500_000, 'Shop background must stay below 500KB.');
 assert(assets.vietnameseAdventure < 500_000, 'Vietnamese world background must stay below 500KB.');
-assert(assets.practiceExamTitanium < 500_000, 'Practice-exam background must stay below 500KB.');
+assert(assets.stationExamTemple < 250_000, 'Exam temple station background must stay below 250KB.');
+assert(assets.stationQuestTemple < 250_000, 'Quest temple station background must stay below 250KB.');
+assert(assets.stationTreasureTemple < 250_000, 'Treasure temple station background must stay below 250KB.');
 
 console.log('Image asset delivery budget verified.');

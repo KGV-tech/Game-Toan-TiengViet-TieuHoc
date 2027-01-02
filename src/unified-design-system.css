@@ -1,0 +1,1115 @@
+/* ============================================================================
+   UNIFIED DESIGN SYSTEM — CÙNG EM VUI HỌC · LỚP 4
+   Architecture:
+     1. One Token Core (Typography, Radii, Elevation, Semantic Colors)
+     2. One Crisp CSS Button Family (.ui-btn & .ui-back-pill — Zero Raster PNGs)
+     3. Student World: "Quần Đảo & Đền Cổ Bánh Răng Ngọc Lam" (Dark & 3-Tier Light)
+     4. Teacher World: "Admin Studio" Flat Modern Portal + Persistent Left Rail
+   ============================================================================ */
+
+:root {
+  --ds-font-sans: 'Nunito', 'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ds-font-display: 'Coiny', 'Nunito', sans-serif;
+
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 20px;
+  --ds-radius-xl: 24px;
+  --ds-radius-pill: 999px;
+
+  /* Student Ancient Gear-Temple Tokens (Dark Default) */
+  --temple-bg-deep: #061a2c;
+  --temple-surface: rgba(8, 33, 54, 0.90);
+  --temple-surface-raised: rgba(12, 45, 72, 0.93);
+  --temple-card: rgba(9, 36, 58, 0.86);
+  --temple-gold-line: rgba(235, 189, 84, 0.56);
+  --temple-gold-strong: #f2c14e;
+  --temple-cyan-rune: rgba(66, 224, 245, 0.28);
+  --temple-cyan-strong: #38d9f5;
+  --temple-jade-rune: rgba(52, 211, 153, 0.32);
+  --temple-text: #e9f5fb;
+  --temple-text-muted: #a6cadf;
+  --temple-shadow: 0 20px 48px rgba(2, 12, 23, 0.56);
+
+  /* Teacher Admin Studio Tokens (Dark Default — Crisp Flat Modern) */
+  --admin-rail-w: 178px;
+  --admin-studio-bg: #0b1624;
+  --admin-studio-rail-bg: #08121e;
+  --admin-studio-sidebar-bg: #0f1e31;
+  --admin-studio-card: #13253b;
+  --admin-studio-card-alt: #172c46;
+  --admin-studio-border: #263f5c;
+  --admin-studio-border-strong: #385c82;
+  --admin-studio-ink: #eaf3fc;
+  --admin-studio-muted: #9bb4cc;
+  --admin-studio-accent: #0ea5e9;
+  --admin-studio-accent-soft: rgba(14, 165, 233, 0.16);
+}
+
+@media (max-width: 1359px) {
+  :root {
+    --admin-rail-w: 74px;
+  }
+}
+
+html[data-theme="light"] {
+  /* Student Temple Light Mode — 3-Layer High-Contrast EdTech Palette */
+  --temple-bg-deep: #dff1fa;
+  --temple-surface: rgba(231, 246, 253, 0.94);
+  --temple-surface-raised: #ffffff;
+  --temple-card: #ffffff;
+  --temple-gold-line: #d49b2a;
+  --temple-gold-strong: #b45309;
+  --temple-cyan-rune: rgba(14, 116, 144, 0.22);
+  --temple-cyan-strong: #0369a1;
+  --temple-text: #0f253e;
+  --temple-text-muted: #425c77;
+  --temple-shadow: 0 18px 40px rgba(15, 41, 66, 0.16);
+
+  /* Teacher Admin Studio Light Mode — Crisp 3-Layer Slate & Pure White Cards */
+  --admin-studio-bg: #edf3f9;
+  --admin-studio-rail-bg: #e2ecf5;
+  --admin-studio-sidebar-bg: #e8f1f8;
+  --admin-studio-card: #ffffff;
+  --admin-studio-card-alt: #f7fafd;
+  --admin-studio-border: #cbdbe9;
+  --admin-studio-border-strong: #94b4cf;
+  --admin-studio-ink: #182a42;
+  --admin-studio-muted: #4a627d;
+  --admin-studio-accent: #0284c7;
+  --admin-studio-accent-soft: rgba(2, 132, 199, 0.13);
+}
+
+/* ============================================================================
+   1. UNIFIED TYPOGRAPHY (No stray Arial/Helvetica outside A4 print previews)
+   ============================================================================ */
+body,
+#app :is(button, input, select, textarea):not(.ws-page *):not(.exam-print *) {
+  font-family: var(--ds-font-sans);
+}
+
+/* ============================================================================
+   2. UNIFIED CSS BUTTON SYSTEM (.ui-btn & .ui-back-pill — Zero Raster PNGs)
+   ============================================================================ */
+.ui-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: var(--ds-radius-md);
+  font-family: var(--ds-font-sans) !important;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ui-btn > img {
+  display: none !important;
+}
+
+.ui-btn__label {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Role 1: Carved Sunlit Gold (Primary CTA — overrides plaque_*.webp in both Dark & Light) */
+.ui-btn--gold,
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn:not(.is-next),
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-check,
+html[data-theme="light"] #game-play-view #submit-ans-btn:not(.is-next),
+html[data-theme="light"] #game-play-view #submit-ans-btn.is-check {
+  border: 1.5px solid #fef08a !important;
+  background-color: #f59e0b !important;
+  background-image: linear-gradient(180deg, #ffe694 0%, #f59e0b 54%, #d97706 100%) !important;
+  background-size: 100% 100% !important;
+  color: #2d1604 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 4px 0 #92400e, 0 10px 22px rgba(15, 23, 42, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Role 2: Carved Jade Emerald (Confirm / Continue / Claim / Submit Exam) */
+.ui-btn--emerald,
+html:not([data-theme="light"]) #game-play-view #submit-ans-btn.is-next,
+html[data-theme="light"] #game-play-view #submit-ans-btn.is-next,
+.btn-claim-star,
+.daily-gift-claim {
+  border: 1.5px solid #a7f3d0 !important;
+  background-color: #10b981 !important;
+  background-image: linear-gradient(180deg, #6ee7b7 0%, #10b981 52%, #059669 100%) !important;
+  background-size: 100% 100% !important;
+  color: #042f24 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  box-shadow: 0 4px 0 #065f46, 0 10px 20px rgba(6, 78, 59, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.58) !important;
+}
+
+/* Role 3: Carved Turquoise Cyan (Secondary / Filter / Info) */
+.ui-btn--cyan {
+  border: 1.5px solid rgba(125, 211, 252, 0.65) !important;
+  background-color: #0e4a6f !important;
+  background-image: linear-gradient(180deg, #16658f 0%, #0d4567 100%) !important;
+  color: #f0f9ff !important;
+  text-shadow: none !important;
+  box-shadow: 0 3px 0 #082c44, 0 8px 18px rgba(2, 12, 24, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+html[data-theme="light"] .ui-btn--cyan {
+  border-color: #7ab8d9 !important;
+  background-color: #e6f4fc !important;
+  background-image: linear-gradient(180deg, #ffffff 0%, #dff1fb 100%) !important;
+  color: #0c4a6e !important;
+  box-shadow: 0 3px 0 #9ec7df, 0 6px 14px rgba(15, 41, 66, 0.10) !important;
+}
+
+/* Role 4: Carved Coral Stone (Exit / Danger) */
+.ui-btn--coral,
+#game-play-view #game-btn-back {
+  border: 1.5px solid #fda4af !important;
+  background-color: #e11d48 !important;
+  background-image: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #be123c 100%) !important;
+  color: #fff1f2 !important;
+  text-shadow: 0 1px 1px rgba(76, 5, 25, 0.45) !important;
+  box-shadow: 0 3px 0 #881337, 0 8px 16px rgba(76, 5, 25, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.ui-btn--sm {
+  min-height: 38px;
+  padding: 7px 15px;
+  font-size: 0.88rem;
+  border-radius: 11px;
+}
+
+.ui-btn--lg {
+  min-height: 48px;
+  padding: 11px 26px;
+  font-size: 1.06rem;
+  border-radius: 14px;
+}
+
+.ui-btn--xl {
+  min-height: 54px;
+  padding: 12px 30px;
+  font-size: 1.12rem;
+  border-radius: 16px;
+}
+
+.ui-btn--wide {
+  width: 100%;
+}
+
+.ui-btn:hover:not(:disabled),
+html #game-play-view #submit-ans-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.05);
+}
+
+.ui-btn:active:not(:disabled),
+html #game-play-view #submit-ans-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.ui-btn:focus-visible,
+.ui-back-pill:focus-visible {
+  outline: 3px solid #fde047 !important;
+  outline-offset: 3px !important;
+}
+
+.ui-btn:disabled,
+html #game-play-view #submit-ans-btn:disabled {
+  opacity: 0.48 !important;
+  filter: saturate(0.45) !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+/* Specific button placements & contract dimensions */
+#login-screen .login-panel #login-btn {
+  display: flex !important;
+  width: 56% !important;
+  min-width: 180px;
+  margin: 10px auto 0 !important;
+}
+
+#register-screen .register-panel #register-btn {
+  display: flex !important;
+  width: min(52%, 250px) !important;
+  margin: 8px auto 0 !important;
+}
+
+#game-config-view .student-learning-continue {
+  width: clamp(228px, 21vw, 300px) !important;
+  min-height: 56px !important;
+  padding: 12px 24px !important;
+  border-radius: 999px !important;
+  font-size: clamp(1rem, 1.25vw, 1.15rem) !important;
+}
+
+html #game-play-view #submit-ans-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: min(100%, 226px) !important;
+  min-height: 52px !important;
+  margin: 12px auto 0 !important;
+  padding: 10px 18px !important;
+  border-radius: 15px !important;
+}
+
+html #game-play-view #submit-ans-btn::before,
+html #game-play-view #submit-ans-btn::after,
+html #game-play-view #submit-ans-text::before,
+html #game-play-view #submit-ans-text::after {
+  content: none !important;
+  display: none !important;
+}
+
+html #game-play-view #submit-ans-img {
+  display: none !important;
+}
+
+html #game-play-view #submit-ans-text {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  font-size: 1.08rem !important;
+  font-weight: 900 !important;
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  color: inherit !important;
+}
+
+#exam-select-screen .btn-start-massive {
+  width: min(100%, 310px) !important;
+  margin: 18px auto 0 !important;
+  display: flex !important;
+}
+
+.exam-submit-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--temple-gold-line);
+}
+
+.exam-submit-btn {
+  min-width: 260px;
+}
+
+#result-modal .result-return-btn {
+  width: min(100%, 268px) !important;
+  min-height: 50px !important;
+  margin: 10px auto 0 !important;
+  border-radius: 15px !important;
+}
+
+#shop-modal .lucky-spin-button {
+  width: 332px !important;
+}
+
+#shop-modal .notebook-tab.active {
+  outline: 3px solid #fde047 !important;
+  outline-offset: 2px;
+}
+
+/* Unified Back / Return Navigation Pill across ALL Student Stations */
+.ui-back-pill,
+#game-config-view [data-learning-back-map],
+#game-config-view > .student-learning-back-map,
+#exam-select-screen .station-back-link,
+#exam-play-screen #exam-btn-back.utility-close-button.admin-compose-back,
+#treasure-modal[data-ui-context="student"] #treasure-close-button,
+#quest-modal[data-ui-context="student"] .modal-back-link,
+#guide-modal:not([data-ui-context="admin"]) #guide-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 40px !important;
+  padding: 7px 16px !important;
+  border: 1.5px solid var(--temple-gold-line) !important;
+  border-radius: var(--ds-radius-pill) !important;
+  background: linear-gradient(145deg, rgba(9, 43, 68, 0.92), rgba(5, 25, 42, 0.96)) !important;
+  color: #f0f9ff !important;
+  font-family: var(--ds-font-sans) !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: 0 6px 16px rgba(2, 12, 24, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  cursor: pointer;
+}
+
+/* Hide fallback back button whenever the Student Learning HUD renders its own [data-learning-back-map] */
+#game-config-view:has(.student-learning-hud) > .student-learning-back-map--fallback {
+  display: none !important;
+}
+
+.ui-back-pill--danger,
+#exam-play-screen #exam-btn-back.utility-close-button.admin-compose-back {
+  border-color: rgba(253, 164, 175, 0.78) !important;
+  background: linear-gradient(145deg, rgba(159, 18, 57, 0.94), rgba(88, 12, 36, 0.96)) !important;
+  color: #fff1f2 !important;
+}
+
+html[data-theme="light"] :is(
+  .ui-back-pill:not(.ui-back-pill--danger),
+  #game-config-view [data-learning-back-map],
+  #game-config-view > .student-learning-back-map,
+  #exam-select-screen .station-back-link,
+  #treasure-modal[data-ui-context="student"] #treasure-close-button,
+  #quest-modal[data-ui-context="student"] .modal-back-link,
+  #guide-modal:not([data-ui-context="admin"]) #guide-close
+) {
+  border-color: #c28e2c !important;
+  background: linear-gradient(180deg, #ffffff, #e6f4fc) !important;
+  color: #0f2942 !important;
+  box-shadow: 0 6px 14px rgba(15, 41, 66, 0.14) !important;
+}
+
+/* Maintain fallback silence when HUD is active even in Light Mode */
+html[data-theme="light"] #game-config-view:has(.student-learning-hud) > .student-learning-back-map--fallback {
+  display: none !important;
+}
+
+/* ============================================================================
+   3. STUDENT WORLD — "ĐỀN CỔ BÁNH RĂNG & QUẦN ĐẢO NGỌC LAM"
+   ============================================================================ */
+
+/* 3A. Scenic 16:9 Temple Station Backgrounds */
+.exam-bg,
+#exam-select-screen.exam-bg,
+#exam-play-screen.exam-bg {
+  background-image: url('../public/station_exam_temple_bg.webp') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+#quest-modal[data-ui-context="student"] {
+  background:
+    linear-gradient(180deg, rgba(4, 19, 34, 0.42), rgba(4, 19, 34, 0.62)),
+    url('../public/station_quest_temple_bg.webp') center / cover no-repeat !important;
+  backdrop-filter: none !important;
+}
+
+#treasure-modal[data-ui-context="student"] {
+  background:
+    linear-gradient(180deg, rgba(4, 19, 34, 0.44), rgba(4, 19, 34, 0.64)),
+    url('../public/station_treasure_temple_bg.webp') center / cover no-repeat !important;
+  backdrop-filter: none !important;
+}
+
+#guide-modal:not([data-ui-context="admin"]) {
+  background:
+    linear-gradient(180deg, rgba(4, 19, 34, 0.54), rgba(4, 19, 34, 0.74)),
+    url('../public/station_treasure_temple_bg.webp') center / cover no-repeat !important;
+}
+
+html[data-theme="light"] #quest-modal[data-ui-context="student"] {
+  background:
+    linear-gradient(180deg, rgba(226, 244, 253, 0.44), rgba(210, 237, 250, 0.58)),
+    url('../public/station_quest_temple_bg.webp') center / cover no-repeat !important;
+}
+
+html[data-theme="light"] #treasure-modal[data-ui-context="student"] {
+  background:
+    linear-gradient(180deg, rgba(226, 244, 253, 0.44), rgba(210, 237, 250, 0.58)),
+    url('../public/station_treasure_temple_bg.webp') center / cover no-repeat !important;
+}
+
+/* Gameplay island backdrop softly visible behind the temple chamber */
+#game-screen .game-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(4, 18, 32, 0.52), rgba(4, 18, 32, 0.68)),
+    url('../public/student-practice-space.png') center / cover no-repeat;
+  pointer-events: none;
+}
+
+#game-screen.theme-vietnamese .game-bg-layer {
+  background:
+    linear-gradient(180deg, rgba(5, 28, 22, 0.50), rgba(4, 20, 16, 0.68)),
+    url('../public/vietnamese_adventure_bg.webp') center / cover no-repeat;
+}
+
+/* Grade 4 Tiếng Việt Config View always uses the Ancient Banyan Rune Island */
+#game-screen.theme-vietnamese #game-config-view:has(.student-learning-shell--mockup),
+#game-config-view:has(.student-learning-shell--mockup[data-classlevel="4"][data-subject="Tiếng Việt"]) {
+  background: #08281f url('../public/vietnamese_adventure_bg.webp') center / cover no-repeat !important;
+}
+
+/* 3B. Replace ALL Cyberpunk Sci-Fi Neon Frames on #game-config-view with Carved Temple Stone & Gold Trim */
+#game-config-view .student-learning-hud__profile,
+#game-config-view .student-learning-path--approved-frame,
+#game-config-view .student-learning-achievements,
+#game-config-view .student-learning-mission-card {
+  background-image: linear-gradient(155deg, rgba(8, 36, 59, 0.90), rgba(5, 22, 38, 0.95)) !important;
+  background-size: 100% 100% !important;
+  border: 1.5px solid var(--temple-gold-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 14px 34px rgba(2, 12, 24, 0.46), inset 0 0 0 1px var(--temple-cyan-rune) !important;
+}
+
+#game-config-view .student-learning-hud__profile::before,
+#game-config-view .student-learning-hud__profile::after {
+  display: none !important;
+}
+
+#game-screen.theme-vietnamese #game-config-view :is(
+  .student-learning-hud__profile,
+  .student-learning-path--approved-frame,
+  .student-learning-achievements,
+  .student-learning-mission-card
+) {
+  background-image: linear-gradient(155deg, rgba(9, 46, 37, 0.90), rgba(5, 26, 21, 0.95)) !important;
+  box-shadow: 0 14px 34px rgba(2, 16, 12, 0.48), inset 0 0 0 1px var(--temple-jade-rune) !important;
+}
+
+#game-config-view .student-learning-hud__profile {
+  padding: 12px 18px !important;
+}
+
+html[data-theme="light"] #game-config-view :is(
+  .student-learning-hud__profile,
+  .student-learning-path--approved-frame,
+  .student-learning-achievements,
+  .student-learning-mission-card
+) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(235, 247, 253, 0.96)) !important;
+  border-color: #c8922b !important;
+  color: #0f253e !important;
+  box-shadow: 0 12px 28px rgba(15, 41, 66, 0.16), inset 0 1px 0 #ffffff !important;
+}
+
+/* 3C. Unified Student Station Shells (Giải đề, Nhiệm vụ, Kho báu, Hướng dẫn) */
+#exam-select-screen .station-shell,
+#quest-modal[data-ui-context="student"] .station-shell,
+#treasure-modal[data-ui-context="student"] .station-shell {
+  border: 1.5px solid var(--temple-gold-line) !important;
+  border-radius: var(--ds-radius-xl) !important;
+  background: linear-gradient(155deg, rgba(8, 34, 56, 0.88), rgba(5, 21, 36, 0.93)) !important;
+  box-shadow: var(--temple-shadow), inset 0 0 0 1px var(--temple-cyan-rune) !important;
+}
+
+#exam-select-screen .station-shell::before,
+#quest-modal[data-ui-context="student"] .station-shell::before,
+#treasure-modal[data-ui-context="student"] .station-shell::before {
+  border-color: rgba(235, 189, 84, 0.22) !important;
+  border-radius: 16px !important;
+}
+
+/* Consistent top-left back button alignment across Student Station Shells */
+#exam-select-screen .station-back-link,
+#quest-modal[data-ui-context="student"] .modal-back-link,
+#treasure-modal[data-ui-context="student"] #treasure-close-button {
+  position: absolute !important;
+  top: 18px !important;
+  left: 22px !important;
+  right: auto !important;
+  z-index: 25 !important;
+}
+
+/* Exam Play Paper — Unified Temple Scholar Scroll & Embedded Header */
+#exam-play-screen .exam-paper {
+  position: relative !important;
+  border: 1.5px solid var(--temple-gold-line) !important;
+  border-radius: var(--ds-radius-xl) !important;
+  background: linear-gradient(160deg, rgba(8, 34, 56, 0.93), rgba(5, 22, 38, 0.96)) !important;
+  box-shadow: var(--temple-shadow), inset 0 0 0 1px var(--temple-cyan-rune) !important;
+}
+
+#exam-play-screen .exam-paper__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+#exam-play-screen #exam-btn-back.admin-compose-back {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+}
+
+/* Guide Modal — Temple Codex for Students vs Flat Studio Card for Admin */
+#guide-modal .sci-fi-panel {
+  width: min(92vw, 860px) !important;
+  max-width: 860px !important;
+  border: 1.5px solid var(--temple-gold-line) !important;
+  border-radius: var(--ds-radius-xl) !important;
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  box-shadow: var(--temple-shadow), inset 0 0 0 1px var(--temple-cyan-rune) !important;
+}
+
+/* 3D. Student 3-Layer High-Contrast Light Mode (Clean Ivory/Sky Shell + Crisp White Cards) */
+html[data-theme="light"] :is(
+  #exam-select-screen .station-shell,
+  #quest-modal[data-ui-context="student"] .station-shell,
+  #treasure-modal[data-ui-context="student"] .station-shell,
+  #exam-play-screen .exam-paper
+) {
+  background: linear-gradient(160deg, rgba(235, 247, 253, 0.95), rgba(217, 239, 250, 0.96)) !important;
+  border-color: #c8922b !important;
+  color: #0f253e !important;
+  box-shadow: 0 20px 44px rgba(15, 41, 66, 0.18), inset 0 1px 0 #ffffff !important;
+}
+
+html[data-theme="light"] #exam-select-screen .screen-title-row {
+  background: linear-gradient(180deg, #ffffff, #d9effb) !important;
+  border: 1.5px solid #96c3de !important;
+  box-shadow: 0 6px 16px rgba(15, 41, 66, 0.08) !important;
+}
+
+html[data-theme="light"] #exam-select-screen .title-glow {
+  color: #0f3d5e !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #exam-select-screen .period-select {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1.5px solid #a8cde3 !important;
+  color: #0f253e !important;
+  box-shadow: 0 6px 14px rgba(15, 41, 66, 0.06) !important;
+}
+
+html[data-theme="light"] #exam-select-screen .period-select label {
+  color: #18344e !important;
+}
+
+html[data-theme="light"] #exam-select-screen .period-select .btn-opt {
+  background: #f4f9fd !important;
+  border: 1.5px solid #9ec5de !important;
+  color: #182a42 !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="light"] #exam-select-screen .period-select .btn-opt.active {
+  background: linear-gradient(180deg, #fef3c7, #fde68a) !important;
+  border-color: #d97706 !important;
+  color: #78350f !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme="light"] :is(
+  #quest-modal[data-ui-context="student"] .quest-item-card,
+  #quest-modal[data-ui-context="student"] .quest-gift-box,
+  #exam-play-screen .exam-q-item,
+  #treasure-modal[data-ui-context="student"] .data-table,
+  #exam-select-screen .subject-box
+) {
+  background: #ffffff !important;
+  border: 1.5px solid #9fc5de !important;
+  color: #0f253e !important;
+  box-shadow: 0 6px 16px rgba(15, 41, 66, 0.08) !important;
+}
+
+html[data-theme="light"] #exam-select-screen .subject-box[aria-pressed="true"] {
+  background: linear-gradient(180deg, #fffbeb, #fef3c7) !important;
+  border-color: #d97706 !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25), 0 8px 18px rgba(180, 83, 9, 0.14) !important;
+}
+
+/* ============================================================================
+   4. TEACHER PORTAL — "ADMIN STUDIO" FLAT MODERN SHELL + SHARED SIDEBAR RAIL
+   ============================================================================ */
+
+/* 4A. Shared Left Admin Studio Navigation Rail (.admin-studio-rail) */
+.admin-studio-rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: var(--admin-rail-w);
+  min-width: var(--admin-rail-w);
+  max-width: var(--admin-rail-w);
+  height: 100%;
+  min-height: 0;
+  padding: 12px 9px;
+  background: var(--admin-studio-rail-bg);
+  border-right: 1px solid var(--admin-studio-border);
+  color: var(--admin-studio-ink);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  z-index: 12;
+}
+
+.admin-studio-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-studio-rail[hidden] {
+  display: none !important;
+}
+
+.admin-studio-rail__brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 10px;
+  border-bottom: 1px solid var(--admin-studio-border);
+}
+
+.admin-studio-rail__logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.admin-studio-rail__brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.admin-studio-rail__brand-copy strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--admin-studio-ink);
+  white-space: nowrap;
+}
+
+.admin-studio-rail__brand-copy small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--admin-studio-muted);
+}
+
+.admin-studio-rail__list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.admin-studio-rail__item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--admin-studio-muted);
+  font-family: var(--ds-font-sans);
+  font-size: 0.81rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-studio-rail__item:hover {
+  background: var(--admin-studio-accent-soft);
+  color: var(--admin-studio-ink);
+}
+
+.admin-studio-rail__item.is-active {
+  background: var(--admin-studio-accent-soft);
+  border-color: rgba(14, 165, 233, 0.42);
+  color: var(--admin-studio-ink);
+  font-weight: 800;
+}
+
+html[data-theme="light"] .admin-studio-rail__item.is-active {
+  background: #ffffff;
+  border-color: #7cc4e8;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 6px rgba(15, 41, 66, 0.06);
+}
+
+.admin-studio-rail__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.admin-studio-rail__icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-studio-rail__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact vertical icon+short-label App-Rail on 1024px–1359px so 4-col student grids & composer panels keep generous width */
+@media (max-width: 1359px) {
+  .admin-studio-rail {
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  .admin-studio-rail__brand {
+    justify-content: center;
+    padding: 2px 0 6px;
+  }
+  .admin-studio-rail__brand-copy {
+    display: none;
+  }
+  .admin-studio-rail__list {
+    gap: 2px;
+  }
+  .admin-studio-rail__item {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 4px 2px;
+    text-align: center;
+    border-radius: 9px;
+  }
+  .admin-studio-rail__label {
+    font-size: 0;
+    line-height: 1;
+  }
+  .admin-studio-rail__label::after {
+    content: attr(data-short);
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+}
+
+/* 4B. Admin Studio Container 1: Trang chủ Quản lý (#admin-home-dashboard) */
+#admin-home-dashboard:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: var(--admin-rail-w) minmax(0, 1fr) !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  background: var(--admin-studio-bg) !important;
+  overflow: hidden !important;
+}
+
+#admin-home-dashboard .admin-home-main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.6vh, 18px);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(14px, 2vh, 22px) clamp(18px, 2.4vw, 32px);
+  overflow-y: auto;
+}
+
+#admin-home-dashboard .admin-home-header {
+  background: var(--admin-studio-card) !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+#admin-home-dashboard .admin-home-card {
+  background: var(--admin-studio-card) !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-left: 4px solid var(--admin-studio-accent) !important;
+  border-radius: var(--ds-radius-md) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+  color: var(--admin-studio-ink) !important;
+}
+
+#admin-home-dashboard .admin-home-card:hover {
+  border-color: var(--admin-studio-accent) !important;
+  background: var(--admin-studio-card-alt) !important;
+}
+
+#admin-home-dashboard .admin-home-card h2,
+#admin-home-dashboard .admin-home-header h1 {
+  color: var(--admin-studio-ink) !important;
+  text-shadow: none !important;
+}
+
+#admin-home-dashboard .admin-home-card p,
+#admin-home-dashboard .admin-home-subtitle {
+  color: var(--admin-studio-muted) !important;
+  text-shadow: none !important;
+}
+
+/* 4C. Admin Studio Container 2: Soạn Đề / Phiếu / Câu hỏi (#admin-compose-screen) */
+#admin-compose-screen {
+  padding: 0 !important;
+  background: var(--admin-studio-bg) !important;
+}
+
+#admin-compose-screen .admin-compose-shell {
+  display: grid !important;
+  grid-template-columns: var(--admin-rail-w) minmax(216px, 248px) minmax(0, 1fr) !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--admin-studio-bg) !important;
+  box-shadow: none !important;
+}
+
+#admin-compose-screen .admin-compose-sidebar {
+  background: var(--admin-studio-sidebar-bg) !important;
+  border-right: 1px solid var(--admin-studio-border) !important;
+  border-radius: 0 !important;
+}
+
+#admin-compose-screen .admin-compose-main {
+  background: var(--admin-studio-bg) !important;
+  overflow-y: auto !important;
+}
+
+/* 4D. Admin Studio Container 3: Lộ trình, Học sinh, Nhiệm vụ, Thi đua, Kho báu, Cài đặt (#treasure-modal[data-ui-context="admin"]) */
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) {
+  padding: 0 !important;
+  background: var(--admin-studio-bg) !important;
+  backdrop-filter: none !important;
+}
+
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) > .admin-panel.station-shell {
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 10px 10px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--admin-studio-bg) !important;
+  box-shadow: none !important;
+  display: grid !important;
+  grid-template-columns: var(--admin-rail-w) minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  column-gap: 14px !important;
+  row-gap: 10px !important;
+  align-items: stretch !important;
+}
+
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) > .admin-panel.station-shell::before {
+  display: none !important;
+}
+
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) #admin-studio-rail-modal {
+  grid-column: 1 !important;
+  grid-row: 1 / -1 !important;
+}
+
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) .station-shell__title-row {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 10px 0 0 !important;
+  padding: 10px 16px !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  background: var(--admin-studio-card) !important;
+  box-shadow: none !important;
+}
+
+#treasure-modal[data-ui-context="admin"]:not(.team-board-fullscreen) #treasure-content-area {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Sub-layout A: Quản lý Học sinh (players uses display:contents on #treasure-content-area & .admin-roster-workspace) */
+#treasure-modal[data-ui-context="admin"][data-management-workspace="players"]:not(.team-board-fullscreen) > .admin-panel.station-shell {
+  grid-template-columns: var(--admin-rail-w) clamp(204px, 20vw, 252px) minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  column-gap: 10px !important;
+  row-gap: 0 !important;
+  padding: 0 10px 0 0 !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="players"] .station-shell__title-row {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 8px 0 0 !important;
+  padding: 8px 10px 4px !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-bottom: 0 !important;
+  border-radius: 14px 14px 0 0 !important;
+  background: var(--admin-studio-sidebar-bg) !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="players"] .admin-roster-sidebar {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  margin: 0 0 8px !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 14px 14px !important;
+  background: var(--admin-studio-sidebar-bg) !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="players"] .admin-roster-main {
+  grid-column: 3 !important;
+  grid-row: 1 / -1 !important;
+  margin: 8px 0 !important;
+  border: 1px solid var(--admin-studio-border) !important;
+  border-radius: 14px !important;
+}
+
+/* Sub-layout B: Quản lý Kho báu (treasure has #admin-tabs alongside .station-shell__title-row) */
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"]:not(.team-board-fullscreen) > .admin-panel.station-shell {
+  grid-template-columns: var(--admin-rail-w) minmax(0, 1fr) auto !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] .station-shell__title-row {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #admin-tabs {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  margin: 10px 0 0 !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #treasure-content-area {
+  grid-column: 2 / -1 !important;
+  grid-row: 2 !important;
+}
+
+@media (max-width: 1120px) {
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"]:not(.team-board-fullscreen) > .admin-panel.station-shell {
+    grid-template-columns: var(--admin-rail-w) minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) !important;
+  }
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #admin-tabs {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+    justify-self: start !important;
+  }
+  #treasure-modal[data-ui-context="admin"][data-management-workspace="treasure"] #treasure-content-area {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+  }
+}
+
+/* Sub-layout C: Quản lý Nhiệm vụ / Thi đua chi tiết ([data-quest-detail] hides .station-shell__title-row) */
+#treasure-modal[data-ui-context="admin"][data-quest-detail]:not(.team-board-fullscreen) > .admin-panel.station-shell {
+  grid-template-columns: var(--admin-rail-w) minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  padding: 0 10px 0 0 !important;
+}
+
+#treasure-modal[data-ui-context="admin"][data-quest-detail]:not(.team-board-fullscreen) #treasure-content-area {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  padding: 10px 0 !important;
+}
+
+#treasure-modal.team-board-fullscreen .admin-studio-rail {
+  display: none !important;
+}
+
+/* 4E. Admin Studio Crisp 3-Layer Light Mode & Learning-Path Surface Unification */
+html[data-theme="light"] :is(#admin-home-dashboard, #admin-compose-screen, #treasure-modal[data-ui-context="admin"]) {
+  color: #182a42;
+}
+
+#treasure-modal[data-ui-context="admin"] .learning-release-workspace--mockup {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-theme="light"] :is(#admin-compose-screen, #treasure-modal[data-ui-context="admin"]) :is(
+  .admin-student-card,
+  .admin-roster-stat,
+  .personal-quest-card,
+  .personal-quest-stat,
+  .team-competition-card,
+  .team-dashboard-stat,
+  .team-form-section,
+  .settings-panel,
+  .settings-overview-card,
+  .settings-field,
+  .exam-composer__section,
+  .exam-question-card,
+  .exam-library-card,
+  .exam-library-stat,
+  .template-library-card,
+  .question-library-card,
+  .admin-compose-card,
+  .admin-compose-module-panel,
+  .learning-release-list-panel,
+  .learning-release-summary-card,
+  .learning-release-filter-panel,
+  .learning-release-status-panel
+) {
+  background: #ffffff !important;
+  border-color: #cbdbe9 !important;
+  color: #182a42 !important;
+  box-shadow: 0 3px 10px rgba(15, 41, 66, 0.05) !important;
+}
+
+html[data-theme="light"] #guide-modal[data-ui-context="admin"] {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
+html[data-theme="light"] #guide-modal[data-ui-context="admin"] .sci-fi-panel {
+  background: #ffffff !important;
+  border-color: #cbdbe9 !important;
+  color: #182a42 !important;
+  box-shadow: 0 20px 48px rgba(15, 41, 66, 0.18) !important;
+}

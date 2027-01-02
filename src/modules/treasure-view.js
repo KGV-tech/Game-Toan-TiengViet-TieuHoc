@@ -561,10 +561,10 @@
             const tableArea = document.getElementById('print-2k-table-area');
 
             if (type === 'leaderboard') {
-                container.style.background = 'url("./public/leaderboard_bg.webp") no-repeat center center';
+                container.style.background = 'url("./public/station_treasure_temple_bg.webp") no-repeat center center';
                 content.style.paddingTop = '600px';
             } else {
-                container.style.background = 'url("./public/history_bg.webp") no-repeat center center';
+                container.style.background = 'url("./public/station_treasure_temple_bg.webp") no-repeat center center';
                 content.style.paddingTop = '400px';
             }
             container.style.backgroundSize = 'cover';
