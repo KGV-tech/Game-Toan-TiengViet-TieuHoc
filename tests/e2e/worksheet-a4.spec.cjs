@@ -24,12 +24,14 @@ test('Dàn trang phiếu tự động, giữ thứ tự và in đúng số trang
   const margins=await p.locator('.exam-print__question > .exam-print__parts').evaluateAll(
     els=>els.map(el=>parseFloat(getComputedStyle(el).marginLeft)));
   expect(margins).toHaveLength(10);
-  for(const px of margins) expect(px).toBeCloseTo(96/2.54,2);
+  // WebKit quantizes CSS lengths to fractions of a pixel. Allow < 0.05px.
+  const precision = browserName === 'webkit' ? 1 : 2;
+  for(const px of margins) expect(px).toBeCloseTo(96/2.54,precision);
   await expect(p.locator('#status')).toHaveText('2 trang · 5 + 5 câu');
   const choices=p.locator('.exam-print__subquestion-options');
   await expect(choices).toHaveCount(12);
   for(const px of await choices.evaluateAll(rows=>rows.map(row=>parseFloat(getComputedStyle(row).marginLeft))))
-    expect(px).toBeCloseTo(5*96/25.4,2);
+    expect(px).toBeCloseTo(5*96/25.4,precision);
   if (browserName === 'chromium') await p.pdf({preferCSSPageSize:true,path:test.info().outputPath('defaults.pdf')});
   await p.locator('#limit').fill('5');
   await expect(sheets).toHaveCount(2);

@@ -389,7 +389,7 @@ test('Admin mở Quản Lý Lộ trình học từ Trang chủ Quản lý, chuy�
       lessonReleaseByClass: { '4': { math: 'g4-math-hk1-b12' } },
       practicePass: { math: { enabled: false, score: 8 }, vietnamese: { enabled: false, score: 8 } }
     };
-    app.admin.renderAdminHomeDashboard();
+    app.auth.updateHeader();
     app.router.open('map-screen');
   });
 

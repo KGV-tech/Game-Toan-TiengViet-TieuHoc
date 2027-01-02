@@ -36,11 +36,17 @@ for(const width of [1280,1440,1024]) test(`ten tiles remain visible and reversib
   const q=await play(page);
   const tiles=page.locator('#game-options-container .selection-tile');
   await expect(tiles).toHaveCount(10);
+  const choose = async item => {
+    if (!test.info().project.use.hasTouch) return item.click();
+    await expect(item).toBeInViewport();
+    const box = await item.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
   for(const tile of await tiles.all()) await expect(tile).toBeInViewport();
-  await tiles.first().click(); await expect(tiles.first()).toHaveAttribute('aria-pressed','true');
-  await tiles.first().click(); await expect(tiles.first()).toHaveAttribute('aria-pressed','false');
+  await choose(tiles.first()); await expect(tiles.first()).toHaveAttribute('aria-pressed','true');
+  await choose(tiles.first()); await expect(tiles.first()).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#submit-ans-btn')).toBeDisabled();
-  for(const id of q.correctIds) await page.locator(`[data-selection-id="${id}"]`).click();
+  for(const id of q.correctIds) await choose(page.locator(`[data-selection-id="${id}"]`));
   if(width===1280) await page.screenshot({path:'.tmp/multi-select-1280.png'});
   await page.evaluate(()=>app.game.submitAnswer());
   expect(await page.evaluate(()=>app.game.state.score)).toBe(1);
@@ -101,6 +107,12 @@ test('saved active Vietnamese selection configuration is used and tampered promp
     app.data.markQuestionsSeen=()=>{};app.daily.getEnergy=()=>5;app.daily.spendEnergy=async()=>true;
     app.game.openConfig('vietnamese');app.game.getSelectedLearningLessonId=()=>template.lesson;app.game.isTopicLocked=()=>false;app.game.isStudentProgressionLocked=()=>false;
     app.game.state.selectedTopics=[template.topic];app.game.state.selectedLessons=[template.lesson];
+    await app.game.startPlay();
+    // The current curriculum uses three formats. Saved selections remain a fallback.
+    const current = app.game.state.questions;
+    if (current.length !== 10 || current.some(item => item.selectionItems)) return {unexpectedRound:true};
+    window.VietnameseParameterHistory = undefined;
+    app.game.state.questions = [];
     await app.game.startPlay();
     const q=app.game.state.questions.find(item=>item.selectionItems);
     if(!q) return {missing:true};

@@ -42,25 +42,52 @@
         }
     };
 
+    const ready = new Set();
+    const pending = new Map();
+    const groups = { math: [], vietnamese: [], shared: [] };
+    const registryReady = subject => subject === 'shared' || typeof (subject === 'math'
+        ? window.Grade4MathTemplates : window.Grade4VietnameseTemplates)?.generateQuestion === 'function';
+    function loadGroup(subject) {
+        if (ready.has(subject)) return Promise.resolve(true);
+        if (pending.has(subject)) return pending.get(subject);
+        const sources = groups[subject];
+        const requests = sources.map(src => new Promise(resolve => {
+            const script = document.createElement('script');
+            script.async = false;
+            script.src = src;
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        }));
+        const result = Promise.all(requests).then(results => {
+            pending.delete(subject);
+            const firstError = results.indexOf(false);
+            if (firstError !== -1) {
+                // Reload dependent scripts after their missing prerequisite.
+                groups[subject] = sources.slice(firstError);
+                return false;
+            }
+            if (!registryReady(subject)) return false;
+            ready.add(subject);
+            return true;
+        });
+        pending.set(subject, result);
+        return result;
+    }
+    window.isSubjectReady = subject => ready.has(subject);
+    window.retrySubjectAssets = subject => ['math', 'vietnamese'].includes(subject)
+        ? loadGroup(subject) : Promise.resolve(false);
     const load = () => {
         trackedStyleLinks.forEach(link => {
             if (link.sheet) promoteDeferredStylesheet(link);
         });
-        const scripts = [...document.querySelectorAll('script[type="application/x-game-template"]')];
-        const pending = scripts.map(source => new Promise(resolve => {
-            const script = document.createElement('script');
-            script.async = false;
-            script.src = source.dataset.src;
-            script.addEventListener('load', () => resolve(true), { once: true });
-            script.addEventListener('error', () => resolve(false), { once: true });
-            document.head.appendChild(script);
-        }));
-        Promise.all(pending).then(results => resolveTemplates(
-            results.every(Boolean)
-            && typeof window.Grade4MathTemplates?.generateQuestion === 'function'
-            && (!window.app?.scope?.isSubjectActive('vietnamese') || typeof window.Grade4VietnameseTemplates?.generateQuestion === 'function')
-            && (!window.app?.scope?.isClassActive('5') || typeof window.Grade5PracticeTemplates?.generateQuestion === 'function')
-        ));
+        for (const source of document.querySelectorAll('script[type="application/x-game-template"]')) {
+            const src = source.dataset.src;
+            const group = src.includes('vietnamese') ? 'vietnamese' : src.includes('/math/') ? 'math' : 'shared';
+            groups[group].push(src);
+        }
+        Promise.all([loadGroup('shared'), loadGroup('math'), loadGroup('vietnamese')])
+            .then(([shared, math, vietnamese]) => resolveTemplates(shared && (math || vietnamese)));
     };
 
     window.addEventListener('load', () => {

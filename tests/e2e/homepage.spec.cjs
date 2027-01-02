@@ -1255,7 +1255,7 @@ test('admin khóa chủ đề nhưng vẫn test được, lộ trình học sinh
   await expect(page.locator('#game-start-btn')).toBeVisible();
 });
 
-test('học sinh mở chủ đề kế tiếp khi đạt mức điểm riêng và mốc mở không bỏ qua điều kiện điểm', async ({ page }) => {
+test('Lớp 4 khóa theo bài, mốc chủ đề không bỏ qua điều kiện điểm của bài', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openOfflineHomepage(page);
 
@@ -1299,12 +1299,12 @@ test('học sinh mở chủ đề kế tiếp khi đạt mức điểm riêng v�
   });
 
   expect(progression).toEqual({
-    before: { firstLocked: false, secondLocked: true },
+    before: { firstLocked: false, secondLocked: false },
     initialSteps: { first: 'current', second: 'locked' },
     afterNine: false,
     afterPerfect: false,
-    nextLocked: true,
-    teacherOpenedNext: true,
+    nextLocked: false,
+    teacherOpenedNext: false,
     nextStepAfterTeacherOverride: 'locked'
   });
 });

@@ -20,8 +20,10 @@ test('Toán 4 HK2 mỗi bài có 10 câu khác nhau đúng bài, không cần kh
       app.game.startPlay();
       const qs = app.game.state.questions;
       app.game.stopTimers();
-      if (qs.length !== 10 || new Set(qs.map(q => app.data.getQuestionSemanticKey(q))).size !== 10 ||
-          qs.some(q => q.lesson !== lesson.id || app.data.validateQuestionScoring(q)))
+      const expectedLessons = lesson.id === 'g4-math-hk2-b48'
+        ? Array.from({length: 10}, (_, i) => 'g4-math-hk2-b' + (38 + i)) : [lesson.id];
+      if (!expectedLessons.every(id => qs.some(q => q.lesson === id)) || qs.length !== 10 || new Set(qs.map(q => app.data.getQuestionSemanticKey(q))).size !== 10 ||
+          qs.some(q => !expectedLessons.includes(q.lesson) || app.data.validateQuestionScoring(q)))
         throw Error(JSON.stringify([lesson.id, qs.map(q => q.templateId), qs[0], failures]));
     }
     return { count: groups.flatMap(g => g.lessons).length, hk2Templates: Grade4MathTemplates.getDefaultHk2Templates().length, failures };

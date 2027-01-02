@@ -17,7 +17,7 @@ const HIDDEN_INITIAL_IMAGES = [
 
 async function blockExternalScripts(page) {
   await page.route('https://cdn.jsdelivr.net/**', route =>
-    route.fulfill({ contentType: 'application/javascript', body: '' })
+    route.fulfill({ contentType: route.request().resourceType() === 'stylesheet' ? 'text/css' : 'application/javascript', body: '' })
   );
 }
 
@@ -108,7 +108,10 @@ test.describe('tablet landscape touch bootstrap', () => {
     await blockExternalScripts(page);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    expect(await page.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(0);
+    // Windows WebKit can report zero even when Playwright emulates touch.
+    if (test.info().project.use.browserName === 'chromium') {
+      expect(await page.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(0);
+    }
     await page.locator('#link-to-register').tap();
     await expect(page.locator('#register-screen')).toHaveClass(/active/);
     await page.locator('#link-to-login').tap();
@@ -278,10 +281,14 @@ test('kéo thả câu trả lời bằng touch trên tablet ngang', async ({ bro
   } else {
     await page.evaluate(({ sx, sy, tx, ty }) => {
       const srcEl = document.elementFromPoint(sx, sy);
-      const mkTouch = (x, y) => new Touch({ identifier: 1, target: srcEl, clientX: x, clientY: y, pageX: x, pageY: y });
-      srcEl.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mkTouch(sx, sy)], changedTouches: [mkTouch(sx, sy)] }));
-      srcEl.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mkTouch(tx, ty)], changedTouches: [mkTouch(tx, ty)] }));
-      srcEl.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [mkTouch(tx, ty)] }));
+      // WebKit exposes Touch without a constructible Touch class.
+      const touchEvent = (type, init) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        touches: init.touches, changedTouches: init.changedTouches, targetTouches: init.touches
+      });
+      const mkTouch = (x, y) => ({ identifier: 1, target: srcEl, clientX: x, clientY: y, pageX: x, pageY: y });
+      srcEl.dispatchEvent(touchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mkTouch(sx, sy)], changedTouches: [mkTouch(sx, sy)] }));
+      srcEl.dispatchEvent(touchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mkTouch(tx, ty)], changedTouches: [mkTouch(tx, ty)] }));
+      srcEl.dispatchEvent(touchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [mkTouch(tx, ty)] }));
     }, { sx, sy, tx, ty });
   }
 

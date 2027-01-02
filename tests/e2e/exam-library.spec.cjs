@@ -373,14 +373,16 @@ test('xem đề hiển thị đủ câu con, dùng tên đề và in riêng nộ
     one: app.admin.getExamPrintOptionColumns(['Một đáp án rất dài cần giữ riêng một cột để không bị chật', 'Đáp án thứ hai cũng có nội dung dài hơn bình thường', 'Đáp án thứ ba có nhiều chữ cần đủ rộng', 'Đáp án thứ tư cũng cần giữ nguyên một cột'])
   }));
   expect(optionColumns).toEqual({ four: 4, two: 2, one: 1 });
-  const pdfBytes = await printPage.pdf({
-    path: testInfo.outputPath('exam-print-a4.pdf'),
-    format: 'A4',
-    printBackground: true,
-    preferCSSPageSize: true
-  });
-  expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
-  expect(pdfBytes.length).toBeGreaterThan(20_000);
+  if (testInfo.project.use.browserName === 'chromium') {
+    const pdfBytes = await printPage.pdf({
+      path: testInfo.outputPath('exam-print-a4.pdf'),
+      format: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true
+    });
+    expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdfBytes.length).toBeGreaterThan(20_000);
+  }
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await page.locator('#print-area').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 });

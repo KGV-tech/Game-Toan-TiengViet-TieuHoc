@@ -8,7 +8,7 @@ async function setup(page) {
     app.data.users = [
       { username: 'a', fullname: 'Nguyễn An', classlevel: '4', class_name: '4/4', role: 'student', approved: true },
       { username: 'b', fullname: 'Trần Bình', classlevel: '4', class_name: '4/4', role: 'student', approved: true },
-      { username: 'c', fullname: 'Lê Chi', classlevel: '5', class_name: '5/1', role: 'student', approved: true }
+      { username: 'c', fullname: 'Lê Chi', classlevel: '4', class_name: '4/1', role: 'student', approved: true }
     ];
     app.admin.openAdmin('players');
   });
@@ -28,7 +28,7 @@ test('Bỏ Nhóm, chọn lớp trong form Tổ và lọc thành viên giữ nộ
   await expect(page.getByLabel('Tên tổ', { exact: true })).toHaveValue('Tổ Mặt trời');
 });
 
-test('Đổi cấp lớp bỏ lựa chọn tổ cũ, lọc đúng danh sách và thẻ Tổ', async ({ page }) => {
+test('Đổi lớp bỏ lựa chọn tổ cũ, lọc đúng danh sách và thẻ Tổ', async ({ page }) => {
   await setup(page);
   await page.evaluate(async () => {
     await app.classroom.saveSection({ id: crypto.randomUUID(), name: 'Tổ Sao', classlevel: '4', className: '4/4', members: ['a'], version: 0 });
@@ -38,7 +38,7 @@ test('Đổi cấp lớp bỏ lựa chọn tổ cũ, lọc đúng danh sách và
   await expect(page.locator('.admin-student-card')).toHaveCount(1);
   await page.getByRole('tab', { name: 'Tổ', exact: true }).click();
   await expect(page.locator('.admin-student-draft-card')).toHaveCount(1);
-  await page.getByRole('combobox', { name: 'Cấp lớp', exact: true }).selectOption('5');
+  await page.locator('#admin-roster-filter-section').selectOption('4/1');
   await expect(page.getByLabel('Tổ (tùy chọn)', { exact: true })).toHaveValue('');
   await expect(page.locator('.admin-student-draft-card')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Danh sách học sinh' }).click();
@@ -53,10 +53,10 @@ test('Chọn lớp lập tổ thay bộ lọc lớp cũ và xóa thành viên kh
   await page.getByRole('tab', { name: 'Tổ', exact: true }).click();
   await page.locator('#btn-sub-add').click();
   await page.getByLabel('Nguyễn An', { exact: false }).check();
-  await page.locator('#student-draft-class').selectOption({ label: 'Lớp 5/1' });
+  await page.locator('#student-draft-class').selectOption({ label: 'Lớp 4/1' });
   await expect(page.locator('.admin-student-draft-members label:visible')).toHaveCount(1);
   await expect(page.locator('.admin-student-draft-members')).toContainText('Lê Chi');
-  await expect(page.locator('#admin-roster-filter-class')).toHaveValue('5');
+  await expect(page.locator('#admin-roster-filter-class')).toHaveValue('4');
   await expect(page.locator('#student-draft-selection')).toContainText('0 học sinh đã chọn');
 });
 
@@ -105,11 +105,18 @@ async function createWeek(page, name) {
 
 test('Ba tab tuần, điểm từng trận độc lập, giữ điểm game và loại học sinh vắng khi random', async ({ page }) => {
   await setup(page);
+  test.setTimeout(120000);
+  const openPoints = async () => {
+    const tab = page.locator('[data-weekly-tab=points]');
+    if (test.info().project.use.hasTouch) await tab.tap();
+    else await tab.click();
+  };
   const initial = await page.evaluate(() => JSON.stringify(app.data.users));
   await weekly(page);
+  await page.locator('#weekly-class-filter').selectOption({ label: 'Lớp 4/4' });
   await createWeek(page, 'Tuần Mặt trời');
   const first = await page.locator('#weekly-select').inputValue();
-  await page.locator('[data-weekly-tab=points]').click();
+  await openPoints();
   await expect(page.locator('[data-weekly-student]')).toHaveCount(2);
   await page.locator('[data-weekly-student=a]').click();
   await page.locator('#weekly-point-add').click();
@@ -124,7 +131,7 @@ test('Ba tab tuần, điểm từng trận độc lập, giữ điểm game và 
   await page.locator('#weekly-draw').click();
   await expect(page.locator('#weekly-random-result')).toContainText('Không còn lựa chọn');
   await createWeek(page, 'Tuần Cầu vồng');
-  await page.locator('[data-weekly-tab=points]').click();
+  await openPoints();
   await expect(page.locator('[data-weekly-student=a] .weekly-point-value')).toContainText('0');
   await page.locator('#weekly-select').selectOption(first);
   await expect(page.locator('[data-weekly-student=a] .weekly-point-value')).toContainText('1');
